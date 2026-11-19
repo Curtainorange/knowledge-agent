@@ -1,0 +1,49 @@
+<Slide style={{ width: 1280, height: 720, padding: '60px 60px 0 60px', background: '#F5F5F5', fontFamily: 'Microsoft YaHei' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 18 }}>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>开发过程汇报 · 手机端 / 对话 / 找书</Text>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>2026-11-19</Text>
+    </Box>
+
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#081F5C', marginTop: 14, fontFamily: 'Noto Serif SC' }}>最容易省掉的一步，恰恰最值钱</Text>
+    <Box style={{ width: 1160, height: 1, background: '#D4D7E0', marginTop: 12 }} />
+
+    <Box style={{ flexDirection: 'row', marginTop: 48, gap: 58 }}>
+        <Box style={{ width: 520, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#20346B' }}>先写功能，回头再补检查</Text>
+            <Text style={{ fontSize: 18, color: '#20346B', marginTop: 24, lineHeight: 1.75 }}>
+                检查是照着自己刚写完的样子补的。它证明的是「代码和我想的一样」，不是「这件事真的对了」。
+            </Text>
+            <Text style={{ fontSize: 18, color: '#20346B', marginTop: 18, lineHeight: 1.75 }}>
+                改错了，它照样是绿的。
+            </Text>
+            <Text style={{ fontSize: 16, color: '#737FA1', marginTop: 18, lineHeight: 1.75 }}>
+                例：手机上「滑到最右，最后一项永远是半淡的」。这种问题看代码看不出来，也不会有任何报错。
+            </Text>
+        </Box>
+
+        <Box style={{ width: 1, background: '#D4D7E0' }} />
+
+        <Box style={{ width: 520, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#334EAC' }}>先写一条会失败的检查</Text>
+            <Text style={{ fontSize: 18, color: '#20346B', marginTop: 24, lineHeight: 1.75 }}>
+                先写一条能判断「好了没」的检查，拿到旧代码上跑。它报错，我才知道它测的是真事。
+            </Text>
+            <Text style={{ fontSize: 18, color: '#20346B', marginTop: 18, lineHeight: 1.75 }}>
+                例：「滚到最右时，最后一项的右边缘必须在屏幕内」。旧代码 3 项红，改完全绿。
+            </Text>
+            <Text style={{ fontSize: 16, color: '#737FA1', marginTop: 18, lineHeight: 1.75 }}>
+                顺序反过来，这条检查才有信息量——它替我挡住了「看着像好了」。
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ width: 1160, height: 72, background: '#334EAC', borderRadius: 2, flexDirection: 'row', alignItems: 'center', padding: '0 28px', marginTop: 72 }}>
+        <Text style={{ fontSize: 20, color: '#FFFFFF', lineHeight: 1.5 }}>
+            检查的价值不在它过了，在它<span style={{ fontWeight: 'bold' }}>曾经红过</span>。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', bottom: 24, right: 60 }}>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>05</Text>
+    </Box>
+</Slide>

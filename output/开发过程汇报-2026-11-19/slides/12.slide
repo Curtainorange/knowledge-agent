@@ -1,0 +1,53 @@
+<Slide style={{ width: 1280, height: 720, padding: '60px 60px 0 60px', background: '#F5F5F5', fontFamily: 'Microsoft YaHei' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 18 }}>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>开发过程汇报 · 手机端 / 对话 / 找书</Text>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>2026-11-19</Text>
+    </Box>
+
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#081F5C', marginTop: 14, fontFamily: 'Noto Serif SC' }}>一句话，被读成了两个命令</Text>
+    <Box style={{ width: 1160, height: 1, background: '#D4D7E0', marginTop: 12 }} />
+
+    <Box style={{ flexDirection: 'row', marginTop: 32 }}>
+        <Box style={{ width: 552, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#737FA1' }}>以前：命中一个词就动手</Text>
+
+            <Box style={{ background: '#334EAC', borderRadius: 8, padding: '14px 18px', marginTop: 14 }}>
+                <Text style={{ fontSize: 18, color: '#FFFFFF', lineHeight: 1.7 }}>我想学人工智能，帮我收集材料，制定一个学习计划。</Text>
+            </Box>
+
+            <Box style={{ background: '#FFFFFF', border: '1px solid #D4D7E0', borderRadius: 8, padding: '14px 18px', marginTop: 12 }}>
+                <Text style={{ fontSize: 18, color: '#20346B', lineHeight: 1.7 }}>先定一个学习目标吧，然后再说「生成周计划」。</Text>
+            </Box>
+
+            <Text style={{ fontSize: 17, color: '#20346B', marginTop: 16, lineHeight: 1.75 }}>
+                句子里出现了「学习计划」四个字，系统就直接去拆计划了。前半句「我想学人工智能」从头到尾没进过任何判断。
+            </Text>
+        </Box>
+
+        <Box style={{ width: 552, flexDirection: 'column', marginLeft: 56 }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#334EAC' }}>现在：整句一起看</Text>
+
+            <Box style={{ background: '#334EAC', borderRadius: 8, padding: '14px 18px', marginTop: 14 }}>
+                <Text style={{ fontSize: 18, color: '#FFFFFF', lineHeight: 1.7 }}>我想学人工智能，帮我收集材料，制定一个学习计划。</Text>
+            </Box>
+
+            <Box style={{ background: '#FFFFFF', border: '1px solid #D4D7E0', borderRadius: 8, padding: '14px 18px', marginTop: 12 }}>
+                <Text style={{ fontSize: 18, color: '#20346B', lineHeight: 1.7 }}>材料在这：李宏毅《生成式人工智能导论》等三门；按 4 个月排，前 6 周补基础。</Text>
+            </Box>
+
+            <Text style={{ fontSize: 17, color: '#20346B', marginTop: 16, lineHeight: 1.75 }}>
+                整句交给模型，让它说清「要做什么」和「参数是什么」。本地匹配只作为一句参考意见递过去，不再是判官。
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ width: 1160, height: 64, background: '#334EAC', flexDirection: 'row', alignItems: 'center', padding: '0 28px', marginTop: 84 }}>
+        <Text style={{ fontSize: 19, color: '#FFFFFF', lineHeight: 1.5 }}>
+            关键词的问题不是判错，是<span style={{ fontWeight: 'bold' }}>它不知道句子里还有别的东西</span>。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', bottom: 24, right: 60 }}>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>12</Text>
+    </Box>
+</Slide>

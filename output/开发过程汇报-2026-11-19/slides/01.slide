@@ -1,0 +1,23 @@
+<Slide style={{ width: 1280, height: 720, padding: '0 60px', background: '#041133', fontFamily: 'Microsoft YaHei', flexDirection: 'column', justifyContent: 'center' }}>
+    <Text style={{ fontSize: 15, color: '#A3AFDA', letterSpacing: 3 }}>项目改动记录　·　2026 年 11 月</Text>
+
+    <Box style={{ flexDirection: 'column', marginTop: 30 }}>
+        <Text style={{ fontSize: 76, fontWeight: 'bold', color: '#F5F5F5', lineHeight: 1.2, fontFamily: 'Noto Serif SC' }}>
+            从发现一个问题，
+        </Text>
+        <Text style={{ fontSize: 76, fontWeight: 'bold', color: '#F5F5F5', lineHeight: 1.2, fontFamily: 'Noto Serif SC' }}>
+            到它真的能用
+        </Text>
+    </Box>
+
+    <Text style={{ fontSize: 22, color: '#A3AFDA', marginTop: 28, lineHeight: 1.6 }}>
+        手机端 · 对话框 · 找书下载：三段改动，同一个做法
+    </Text>
+
+    <Box style={{ width: 1160, height: 1, background: '#2A3560', marginTop: 64 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 56, marginTop: 20 }}>
+        <Text style={{ fontSize: 16, color: '#737FA1' }}>汇报人　周宇航</Text>
+        <Text style={{ fontSize: 16, color: '#737FA1' }}>2026 年 11 月 19 日</Text>
+    </Box>
+</Slide>

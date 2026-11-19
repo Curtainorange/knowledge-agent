@@ -1,0 +1,49 @@
+<Slide style={{ width: 1280, height: 720, padding: '60px 60px 0 60px', background: '#F5F5F5', fontFamily: 'Microsoft YaHei' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 18 }}>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>开发过程汇报 · 手机端 / 对话 / 找书</Text>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>2026-11-19</Text>
+    </Box>
+
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#081F5C', marginTop: 14, fontFamily: 'Noto Serif SC' }}>改完，还有一半没解决</Text>
+    <Box style={{ width: 1160, height: 1, background: '#D4D7E0', marginTop: 12 }} />
+
+    <Box style={{ flexDirection: 'row', marginTop: 30 }}>
+        <Box style={{ width: 773, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 19, color: '#081F5C', fontWeight: 'bold', lineHeight: 1.6 }}>
+                导航总宽 <span style={{ color: '#334EAC' }}>700 → 632px</span>，一屏能看到的从 4 项半变成 5 项。
+            </Text>
+
+            <Box style={{ flexDirection: 'column', marginTop: 26 }}>
+                <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#081F5C' }}>收窄，再加两侧渐隐</Text>
+                <Text style={{ fontSize: 17, color: '#20346B', marginTop: 8, lineHeight: 1.75 }}>
+                    每一项的边距和字号各收一点；两侧加一道渐隐，告诉用户「右边还有」。
+                </Text>
+            </Box>
+
+            <Box style={{ flexDirection: 'column', marginTop: 22 }}>
+                <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#081F5C' }}>只加渐隐会坏得更难看</Text>
+                <Text style={{ fontSize: 17, color: '#20346B', marginTop: 8, lineHeight: 1.75 }}>
+                    遮罩固定在容器上。滑到最右时，最后一项正好落在渐隐带里——能滑到，但永远半淡。改成按滚动位置撤掉两端。
+                </Text>
+            </Box>
+
+            <Box style={{ flexDirection: 'column', marginTop: 22 }}>
+                <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#081F5C' }}>还没解决的，写进待办</Text>
+                <Text style={{ fontSize: 17, color: '#20346B', marginTop: 8, lineHeight: 1.75 }}>
+                    仍有 4 项要横滑。彻底做法是「5 个主入口 + 更多」，要动 10 个页面的导航，这次没做。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 200, flexDirection: 'column', marginLeft: 187 }}>
+            <Image src="assets/mobile_after.png" style={{ width: 200, height: 415, objectFit: 'cover', border: '1px solid #D4D7E0' }} />
+            <Text style={{ fontSize: 14, color: '#737FA1', marginTop: 10, lineHeight: 1.5 }}>
+                同页改完：导航在底部，输入框完整
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', bottom: 24, right: 60 }}>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>10</Text>
+    </Box>
+</Slide>

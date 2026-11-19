@@ -1,0 +1,60 @@
+<Slide style={{ width: 1280, height: 720, padding: '60px 60px 0 60px', background: '#F5F5F5', fontFamily: 'Microsoft YaHei' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 18 }}>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>开发过程汇报 · 手机端 / 对话 / 找书</Text>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>2026-11-19</Text>
+    </Box>
+
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#081F5C', marginTop: 14, fontFamily: 'Noto Serif SC' }}>根因不在导航，在顶栏</Text>
+    <Box style={{ width: 1160, height: 1, background: '#D4D7E0', marginTop: 12 }} />
+
+    <Box style={{ flexDirection: 'row', marginTop: 40 }}>
+        <Box style={{ width: 340, flexDirection: 'column' }}>
+            <Box style={{ width: 340, height: 290, border: '1px solid #C9CEDD', background: '#FFFFFF', position: 'relative' }}>
+                <Box style={{ position: 'absolute', top: 0, left: 0, width: 338, height: 40, background: '#DCE0EF', flexDirection: 'row', alignItems: 'center', padding: '0 12px' }}>
+                    <Text style={{ fontSize: 15, color: '#20346B' }}>顶栏（带毛玻璃）</Text>
+                </Box>
+                <Box style={{ position: 'absolute', top: 40, left: 0, width: 338, height: 34, background: '#334EAC', flexDirection: 'row', alignItems: 'center', padding: '0 12px' }}>
+                    <Text style={{ fontSize: 14, color: '#FFFFFF' }}>底部导航　9 项</Text>
+                </Box>
+                <Text style={{ position: 'absolute', top: 175, left: 0, width: 338, fontSize: 15, color: '#9AA2BC', textAlign: 'center' }}>内容区</Text>
+            </Box>
+            <Text style={{ fontSize: 16, color: '#737FA1', marginTop: 14 }}>改前：导航紧贴在顶栏下面</Text>
+        </Box>
+
+        <Box style={{ width: 340, flexDirection: 'column', marginLeft: 40 }}>
+            <Box style={{ width: 340, height: 290, border: '1px solid #C9CEDD', background: '#FFFFFF', position: 'relative' }}>
+                <Box style={{ position: 'absolute', top: 0, left: 0, width: 338, height: 40, background: '#DCE0EF', flexDirection: 'row', alignItems: 'center', padding: '0 12px' }}>
+                    <Text style={{ fontSize: 15, color: '#20346B' }}>顶栏（不再带效果）</Text>
+                </Box>
+                <Text style={{ position: 'absolute', top: 130, left: 0, width: 338, fontSize: 15, color: '#9AA2BC', textAlign: 'center' }}>内容区</Text>
+                <Box style={{ position: 'absolute', bottom: 0, left: 0, width: 338, height: 34, background: '#334EAC', flexDirection: 'row', alignItems: 'center', padding: '0 12px' }}>
+                    <Text style={{ fontSize: 14, color: '#FFFFFF' }}>底部导航　9 项</Text>
+                </Box>
+            </Box>
+            <Text style={{ fontSize: 16, color: '#737FA1', marginTop: 14 }}>改后：导航回到屏幕底部</Text>
+        </Box>
+
+        <Box style={{ width: 384, flexDirection: 'column', marginLeft: 56 }}>
+            <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#081F5C', lineHeight: 1.4 }}>顶栏盖了一层毛玻璃</Text>
+            <Text style={{ fontSize: 17, color: '#20346B', marginTop: 14, lineHeight: 1.75 }}>
+                在网页的规矩里，元素只要带了这类效果，它就会变成里面所有「固定定位」元素的参照物。
+            </Text>
+            <Text style={{ fontSize: 17, color: '#20346B', marginTop: 12, lineHeight: 1.75 }}>
+                导航写的是「贴底」，量出来的却是顶栏的底边——于是跑到了页面顶部。
+            </Text>
+            <Text style={{ fontSize: 17, color: '#20346B', marginTop: 12, lineHeight: 1.75 }}>
+                改法一句话：把毛玻璃挪到顶栏背后单独一层，顶栏自己不再带效果。
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ width: 1160, height: 60, background: '#334EAC', flexDirection: 'row', alignItems: 'center', padding: '0 28px', marginTop: 48 }}>
+        <Text style={{ fontSize: 19, color: '#FFFFFF', lineHeight: 1.5 }}>
+            「贴底」这两个字没改过。改的是<span style={{ fontWeight: 'bold' }}>它贴着谁的底</span>。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', bottom: 24, right: 60 }}>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>09</Text>
+    </Box>
+</Slide>

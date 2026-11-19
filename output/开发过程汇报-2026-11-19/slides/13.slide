@@ -1,0 +1,83 @@
+<Slide style={{ width: 1280, height: 720, padding: '60px 60px 0 60px', background: '#F5F5F5', fontFamily: 'Microsoft YaHei' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 18 }}>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>开发过程汇报 · 手机端 / 对话 / 找书</Text>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>2026-11-19</Text>
+    </Box>
+
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#081F5C', marginTop: 14, fontFamily: 'Noto Serif SC' }}>现在每句话都要过一遍模型</Text>
+    <Box style={{ width: 1160, height: 1, background: '#D4D7E0', marginTop: 12 }} />
+
+    <Box style={{ flexDirection: 'row', marginTop: 30 }}>
+        <Box style={{ width: 430, flexDirection: 'column' }}>
+            <Box style={{ flexDirection: 'row' }}>
+                <Text style={{ width: 34, fontSize: 20, fontWeight: 'bold', color: '#334EAC' }}>1</Text>
+                <Box style={{ flex: 1, flexDirection: 'column' }}>
+                    <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#081F5C' }}>说一句话</Text>
+                    <Text style={{ fontSize: 15, color: '#20346B', marginTop: 4, lineHeight: 1.7 }}>原话不动，可以来回多轮。</Text>
+                </Box>
+            </Box>
+            <Box style={{ flexDirection: 'row', marginTop: 26 }}>
+                <Text style={{ width: 34, fontSize: 20, fontWeight: 'bold', color: '#334EAC' }}>2</Text>
+                <Box style={{ flex: 1, flexDirection: 'column' }}>
+                    <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#081F5C' }}>模型判断</Text>
+                    <Text style={{ fontSize: 15, color: '#20346B', marginTop: 4, lineHeight: 1.7 }}>要做什么、参数是什么，由它说。</Text>
+                </Box>
+            </Box>
+            <Box style={{ flexDirection: 'row', marginTop: 26 }}>
+                <Text style={{ width: 34, fontSize: 20, fontWeight: 'bold', color: '#334EAC' }}>3</Text>
+                <Box style={{ flex: 1, flexDirection: 'column' }}>
+                    <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#081F5C' }}>本地匹配只当线索</Text>
+                    <Text style={{ fontSize: 15, color: '#20346B', marginTop: 4, lineHeight: 1.7 }}>作为一句「按字面的初判」递过去，不当判官。</Text>
+                </Box>
+            </Box>
+            <Box style={{ flexDirection: 'row', marginTop: 26 }}>
+                <Text style={{ width: 34, fontSize: 20, fontWeight: 'bold', color: '#334EAC' }}>4</Text>
+                <Box style={{ flex: 1, flexDirection: 'column' }}>
+                    <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#081F5C' }}>交给对应能力去做</Text>
+                    <Text style={{ fontSize: 15, color: '#20346B', marginTop: 4, lineHeight: 1.7 }}>结果以卡片回写在这条对话里。</Text>
+                </Box>
+            </Box>
+
+            <Box style={{ borderLeft: '2px solid #C9CEDD', paddingLeft: 14, marginTop: 22 }}>
+                <Text style={{ fontSize: 15, color: '#737FA1', lineHeight: 1.7 }}>
+                    模型挂了、或答不出来：退回本地结论，并在记录里标一笔「这次是兜底判的」——不装作正常。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 670, flexDirection: 'column', marginLeft: 60 }}>
+            <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#081F5C' }}>同一天在真机上跑的 5 句</Text>
+
+            <Box style={{ borderTop: '1px solid #D4D7E0', marginTop: 10 }}>
+                <Box style={{ flexDirection: 'row', height: 62, borderBottom: '1px solid #D4D7E0', alignItems: 'center' }}>
+                    <Text style={{ width: 300, fontSize: 16, color: '#081F5C' }}>帮我找一些学人工智能的材料</Text>
+                    <Text style={{ flex: 1, fontSize: 16, color: '#20346B' }}>搜了 3 轮，给带链接的材料；注明没进知识库</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 62, borderBottom: '1px solid #D4D7E0', alignItems: 'center' }}>
+                    <Text style={{ width: 300, fontSize: 16, color: '#081F5C' }}>我想学 AI，帮我收集材料，制定计划</Text>
+                    <Text style={{ flex: 1, fontSize: 16, color: '#20346B' }}>直接给材料 + 4 个月时间表，不再说「做不了」</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 62, borderBottom: '1px solid #D4D7E0', alignItems: 'center' }}>
+                    <Text style={{ width: 300, fontSize: 16, color: '#081F5C' }}>生成周计划</Text>
+                    <Text style={{ flex: 1, fontSize: 16, color: '#20346B' }}>短命令也过模型，判成「拆周计划」</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 62, borderBottom: '1px solid #D4D7E0', alignItems: 'center' }}>
+                    <Text style={{ width: 300, fontSize: 16, color: '#081F5C' }}>我最近看书总觉得记不住</Text>
+                    <Text style={{ flex: 1, fontSize: 16, color: '#20346B' }}>判成健康诊断，先问清再诊断</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 62, borderBottom: '1px solid #D4D7E0', alignItems: 'center' }}>
+                    <Text style={{ width: 300, fontSize: 16, color: '#081F5C' }}>今天心情不错，随便聊聊</Text>
+                    <Text style={{ flex: 1, fontSize: 16, color: '#20346B' }}>普通聊天，不弹任何卡片</Text>
+                </Box>
+            </Box>
+
+            <Text style={{ fontSize: 17, color: '#20346B', marginTop: 20, lineHeight: 1.75 }}>
+                代价是每句话多一次模型调用，几十毫秒、一点成本；换来的是不替用户做他没要求的事。
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', bottom: 24, right: 60 }}>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>13</Text>
+    </Box>
+</Slide>

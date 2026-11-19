@@ -1,0 +1,73 @@
+<Slide style={{ width: 1280, height: 720, padding: '60px 60px 0 60px', background: '#F5F5F5', fontFamily: 'Microsoft YaHei' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 18 }}>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>开发过程汇报 · 手机端 / 对话 / 找书</Text>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>2026-11-19</Text>
+    </Box>
+
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#081F5C', marginTop: 14, fontFamily: 'Noto Serif SC' }}>从一句话，到一本书</Text>
+    <Box style={{ width: 1160, height: 1, background: '#D4D7E0', marginTop: 12 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 20, marginTop: 30 }}>
+        <Box style={{ width: 275, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#334EAC' }}>1</Text>
+            <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#081F5C', marginTop: 4 }}>说一句</Text>
+            <Text style={{ fontSize: 14, color: '#20346B', marginTop: 6, lineHeight: 1.7 }}>「我想读《三体》，能下吗」</Text>
+        </Box>
+        <Box style={{ width: 275, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#334EAC' }}>2</Text>
+            <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#081F5C', marginTop: 4 }}>模型判</Text>
+            <Text style={{ fontSize: 14, color: '#20346B', marginTop: 6, lineHeight: 1.7 }}>这是找书——不是聊书，也不是要建议</Text>
+        </Box>
+        <Box style={{ width: 275, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#334EAC' }}>3</Text>
+            <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#081F5C', marginTop: 4 }}>查本地书单</Text>
+            <Text style={{ fontSize: 14, color: '#20346B', marginTop: 6, lineHeight: 1.7 }}>11,348 本存在本地；不联网，不花模型额度</Text>
+        </Box>
+        <Box style={{ width: 275, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#334EAC' }}>4</Text>
+            <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#081F5C', marginTop: 4 }}>给链接</Text>
+            <Text style={{ fontSize: 14, color: '#20346B', marginTop: 6, lineHeight: 1.7 }}>卡片带书名、分类，和一个「打开下载页」</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 40 }}>
+        <Box style={{ width: 560, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#081F5C' }}>为什么只给链接，不给文件</Text>
+            <Text style={{ fontSize: 16, color: '#20346B', marginTop: 12, lineHeight: 1.8 }}>
+                · 那批链接全是网盘分享页，要过倒计时和验证，程序抓不到直链
+            </Text>
+            <Text style={{ fontSize: 16, color: '#20346B', marginTop: 8, lineHeight: 1.8 }}>
+                · 原始两万四千条里有多少是死链，我不知道
+            </Text>
+            <Text style={{ fontSize: 16, color: '#20346B', marginTop: 8, lineHeight: 1.8 }}>
+                · 这批是未授权电子书
+            </Text>
+            <Text style={{ fontSize: 16, color: '#081F5C', marginTop: 14, lineHeight: 1.8 }}>
+                所以：卡片只给「打开下载页」，由用户自己下。能做和该做，是两件事。
+            </Text>
+        </Box>
+
+        <Box style={{ width: 560, flexDirection: 'column', marginLeft: 40 }}>
+            <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#081F5C' }}>顺手修掉一次抢答</Text>
+            <Text style={{ fontSize: 16, color: '#20346B', marginTop: 12, lineHeight: 1.8 }}>
+                第一次说这句话，回的是一张「读这个主要是为了什么」的确认卡——找书被当成了求建议。
+            </Text>
+            <Text style={{ fontSize: 16, color: '#20346B', marginTop: 10, lineHeight: 1.8 }}>
+                原因：需求确认会把所有判定都接管，而书名恰好是它一个槽位的合法答案。
+            </Text>
+            <Text style={{ fontSize: 16, color: '#081F5C', marginTop: 10, lineHeight: 1.8 }}>
+                改法：找书、找材料这两件事，不进确认流程。
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ width: 1160, height: 64, background: '#334EAC', flexDirection: 'row', alignItems: 'center', padding: '0 28px', marginTop: 40 }}>
+        <Text style={{ fontSize: 19, color: '#FFFFFF', lineHeight: 1.5 }}>
+            难点从来不在「找到」，在<span style={{ fontWeight: 'bold' }}>「知道去哪拿」</span>。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', bottom: 24, right: 60 }}>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>15</Text>
+    </Box>
+</Slide>

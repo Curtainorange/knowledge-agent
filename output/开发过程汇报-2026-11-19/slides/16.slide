@@ -1,0 +1,30 @@
+<Slide style={{ width: 1280, height: 720, padding: '0 60px', background: '#041133', fontFamily: 'Microsoft YaHei', flexDirection: 'column', justifyContent: 'center' }}>
+    <Text style={{ fontSize: 15, color: '#A3AFDA', letterSpacing: 3 }}>小结</Text>
+
+    <Text style={{ fontSize: 56, fontWeight: 'bold', color: '#F5F5F5', marginTop: 20, fontFamily: 'Noto Serif SC' }}>三件事，同一个做法</Text>
+
+    <Box style={{ flexDirection: 'column', marginTop: 44 }}>
+        <Box style={{ flexDirection: 'row' }}>
+            <Text style={{ width: 64, fontSize: 19, fontWeight: 'bold', color: '#8F9BC7' }}>01</Text>
+            <Text style={{ fontSize: 20, color: '#F5F5F5', lineHeight: 1.6 }}>先量再改——三件事都是从「把问题写成数字」开始的</Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', marginTop: 22 }}>
+            <Text style={{ width: 64, fontSize: 19, fontWeight: 'bold', color: '#8F9BC7' }}>02</Text>
+            <Text style={{ fontSize: 20, color: '#F5F5F5', lineHeight: 1.6 }}>该由模型判断的，就不留在规则里</Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', marginTop: 22 }}>
+            <Text style={{ width: 64, fontSize: 19, fontWeight: 'bold', color: '#8F9BC7' }}>03</Text>
+            <Text style={{ fontSize: 20, color: '#F5F5F5', lineHeight: 1.6 }}>没做完的写进待办：4 项横滑、iOS 三样、自动下载</Text>
+        </Box>
+    </Box>
+
+    <Text style={{ fontSize: 18, color: '#A3AFDA', marginTop: 44, lineHeight: 1.7 }}>
+        今天讲的每个数字，日志里都能查到是哪一天、为什么改。
+    </Text>
+
+    <Box style={{ width: 1160, height: 1, background: '#2A3560', marginTop: 48 }} />
+    <Box style={{ flexDirection: 'row', gap: 56, marginTop: 20 }}>
+        <Text style={{ fontSize: 16, color: '#737FA1' }}>周宇航</Text>
+        <Text style={{ fontSize: 16, color: '#737FA1' }}>2026 年 11 月 19 日</Text>
+    </Box>
+</Slide>

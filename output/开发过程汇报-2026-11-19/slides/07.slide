@@ -1,0 +1,49 @@
+<Slide style={{ width: 1280, height: 720, padding: '60px 60px 0 60px', background: '#F5F5F5', fontFamily: 'Microsoft YaHei' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 18 }}>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>开发过程汇报 · 手机端 / 对话 / 找书</Text>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>2026-11-19</Text>
+    </Box>
+
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#081F5C', marginTop: 14, fontFamily: 'Noto Serif SC' }}>桌面上看不出来的三个问题</Text>
+    <Box style={{ width: 1160, height: 1, background: '#D4D7E0', marginTop: 12 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 48, marginTop: 28 }}>
+        <Box style={{ width: 200, flexDirection: 'column' }}>
+            <Image src="assets/mobile_before.png" style={{ width: 200, height: 415, objectFit: 'cover', border: '1px solid #D4D7E0' }} />
+            <Text style={{ fontSize: 14, color: '#737FA1', marginTop: 10, lineHeight: 1.5 }}>
+                375 宽实拍：导航贴到了顶上
+            </Text>
+        </Box>
+
+        <Box style={{ width: 912, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 18, color: '#20346B', lineHeight: 1.7 }}>
+                我先在桌面浏览器里看了一遍——都正常。这三个问题，<span style={{ color: '#334EAC', fontWeight: 'bold' }}>只有手机那个尺寸下才出现</span>。
+            </Text>
+
+            <Box style={{ flexDirection: 'column', marginTop: 26 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#081F5C' }}>一　导航跑到了页面顶上</Text>
+                <Text style={{ fontSize: 17, color: '#20346B', marginTop: 6, lineHeight: 1.7 }}>
+                    它应该贴在屏幕最下面。实际却盖住了标题和账号——用户打开页面第一眼看到的是导航，不是内容。
+                </Text>
+            </Box>
+
+            <Box style={{ flexDirection: 'column', marginTop: 22 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#081F5C' }}>二　手机上找不到「退出」</Text>
+                <Text style={{ fontSize: 17, color: '#20346B', marginTop: 6, lineHeight: 1.7 }}>
+                    手机样式里把退出按钮藏了，本意只针对阅读页，结果全站都藏了；底部导航里又没有「我的」，等于没有出口。
+                </Text>
+            </Box>
+
+            <Box style={{ flexDirection: 'column', marginTop: 22 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#081F5C' }}>三　键盘一弹，输入框被压住</Text>
+                <Text style={{ fontSize: 17, color: '#20346B', marginTop: 6, lineHeight: 1.7 }}>
+                    输入框被压在键盘下面，打字时看不见自己打的是什么。这条在电脑上永远碰不到，鼠标也点不出来。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', bottom: 24, right: 60 }}>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>07</Text>
+    </Box>
+</Slide>

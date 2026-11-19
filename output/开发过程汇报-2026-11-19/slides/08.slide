@@ -1,0 +1,61 @@
+<Slide style={{ width: 1280, height: 720, padding: '60px 60px 0 60px', background: '#F5F5F5', fontFamily: 'Microsoft YaHei' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 18 }}>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>开发过程汇报 · 手机端 / 对话 / 找书</Text>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>2026-11-19</Text>
+    </Box>
+
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#081F5C', marginTop: 14, fontFamily: 'Noto Serif SC' }}>我没有用眼睛看，我用数字看</Text>
+    <Box style={{ width: 1160, height: 1, background: '#D4D7E0', marginTop: 12 }} />
+
+    <Box style={{ flexDirection: 'column', marginTop: 26 }}>
+        <Box style={{ flexDirection: 'row', height: 96, borderBottom: '1px solid #D4D7E0' }}>
+            <Text style={{ width: 64, fontSize: 26, fontWeight: 'bold', color: '#334EAC' }}>1</Text>
+            <Box style={{ flex: 1, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#081F5C' }}>造一个真的手机尺寸</Text>
+                <Text style={{ fontSize: 17, color: '#20346B', marginTop: 8, lineHeight: 1.7 }}>
+                    自动化的浏览器最小只能开到 492 宽，直接开 375 会被撑到 492 再裁掉。套一层壳，才拿到真的 375×812。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', height: 96, borderBottom: '1px solid #D4D7E0' }}>
+            <Text style={{ width: 64, fontSize: 26, fontWeight: 'bold', color: '#334EAC' }}>2</Text>
+            <Box style={{ flex: 1, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#081F5C' }}>每页只收四个数</Text>
+                <Text style={{ fontSize: 17, color: '#20346B', marginTop: 8, lineHeight: 1.7 }}>
+                    13 个页面逐页跑：横向溢出多少、有没有元素跑出屏幕、按钮是不是小到点不准、导航一共多宽。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', height: 96, borderBottom: '1px solid #D4D7E0' }}>
+            <Text style={{ width: 64, fontSize: 26, fontWeight: 'bold', color: '#334EAC' }}>3</Text>
+            <Box style={{ flex: 1, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#081F5C' }}>结论要落到哪个元素、差多少</Text>
+                <Text style={{ fontSize: 17, color: '#20346B', marginTop: 8, lineHeight: 1.7 }}>
+                    13 页溢出全是 0，也没有一条报错。唯一超标的是导航：9 项加起来 700px，屏幕只有 375px。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', height: 96, borderBottom: '1px solid #D4D7E0' }}>
+            <Text style={{ width: 64, fontSize: 26, fontWeight: 'bold', color: '#334EAC' }}>4</Text>
+            <Box style={{ flex: 1, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#081F5C' }}>改到哪一步，剩下的也写清楚</Text>
+                <Text style={{ fontSize: 17, color: '#20346B', marginTop: 8, lineHeight: 1.7 }}>
+                    收窄每项、两侧加渐隐，总宽 700 → 632，一屏能看到 5 项。还有 4 项要横滑，这条进待办，不装作解决了。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ width: 1160, height: 60, background: '#334EAC', flexDirection: 'row', alignItems: 'center', padding: '0 28px', marginTop: 32 }}>
+        <Text style={{ fontSize: 19, color: '#FFFFFF', lineHeight: 1.5 }}>
+            页面没有横向滚动条，<span style={{ fontWeight: 'bold' }}>不等于所有东西都看得见</span>——导航自己就是一条能左右滑的条。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', bottom: 24, right: 60 }}>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>08</Text>
+    </Box>
+</Slide>

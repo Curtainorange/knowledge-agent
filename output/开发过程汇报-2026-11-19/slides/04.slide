@@ -1,0 +1,76 @@
+<Slide style={{ width: 1280, height: 720, padding: '60px 60px 0 60px', background: '#F5F5F5', fontFamily: 'Microsoft YaHei' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 18 }}>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>开发过程汇报 · 手机端 / 对话 / 找书</Text>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>2026-11-19</Text>
+    </Box>
+
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#081F5C', marginTop: 14, fontFamily: 'Noto Serif SC' }}>一次改动，固定走六步</Text>
+    <Box style={{ width: 1160, height: 1, background: '#D4D7E0', marginTop: 12 }} />
+
+    <Text style={{ fontSize: 18, color: '#20346B', marginTop: 26, lineHeight: 1.6 }}>
+        这六步是三个月里固定下来的。每次省掉其中一步，都吃过亏。
+    </Text>
+
+    <Box style={{ flexDirection: 'row', gap: 18, marginTop: 44 }}>
+        <Box style={{ flex: 1, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#334EAC' }}>1</Text>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#081F5C', marginTop: 6 }}>抄下原话</Text>
+            <Text style={{ fontSize: 15, color: '#20346B', marginTop: 10, lineHeight: 1.7 }}>不急着写方案。先把他说的那句话原样抄下来，一字不改；方向写错，后面全白做。</Text>
+        </Box>
+        <Box style={{ width: 1, height: 180, background: '#D4D7E0', marginTop: 4 }} />
+        <Box style={{ flex: 1, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#334EAC' }}>2</Text>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#081F5C', marginTop: 6 }}>划范围</Text>
+            <Text style={{ fontSize: 15, color: '#20346B', marginTop: 10, lineHeight: 1.7 }}>一次最多动 5 个文件。不是讲规范，是为了出错时一条命令退回去，不用整段重写。</Text>
+        </Box>
+        <Box style={{ width: 1, height: 180, background: '#D4D7E0', marginTop: 4 }} />
+        <Box style={{ flex: 1, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#334EAC' }}>3</Text>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#081F5C', marginTop: 6 }}>先让它失败</Text>
+            <Text style={{ fontSize: 15, color: '#20346B', marginTop: 10, lineHeight: 1.7 }}>先写一条能判断这件事的检查，在旧代码上跑。它必须报错，才说明它测的是真事。</Text>
+        </Box>
+        <Box style={{ width: 1, height: 180, background: '#D4D7E0', marginTop: 4 }} />
+        <Box style={{ flex: 1, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#334EAC' }}>4</Text>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#081F5C', marginTop: 6 }}>只改一处</Text>
+            <Text style={{ fontSize: 15, color: '#20346B', marginTop: 10, lineHeight: 1.7 }}>顺手看到别的问题，记在待办里，这一轮不动。一动就牵扯一片，退不回去。</Text>
+        </Box>
+        <Box style={{ width: 1, height: 180, background: '#D4D7E0', marginTop: 4 }} />
+        <Box style={{ flex: 1, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#334EAC' }}>5</Text>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#081F5C', marginTop: 6 }}>真机跑一遍</Text>
+            <Text style={{ fontSize: 15, color: '#20346B', marginTop: 10, lineHeight: 1.7 }}>在真手机上走一遍。尺寸、键盘、模型输出这些，自动检查全绿了也可能不能用。</Text>
+        </Box>
+        <Box style={{ width: 1, height: 180, background: '#D4D7E0', marginTop: 4 }} />
+        <Box style={{ flex: 1, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#334EAC' }}>6</Text>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#081F5C', marginTop: 6 }}>写下来</Text>
+            <Text style={{ fontSize: 15, color: '#20346B', marginTop: 10, lineHeight: 1.7 }}>当天写进日志：改了什么、为什么、验到哪一步。下次同类问题先查这里。</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 56, marginTop: 52, borderTop: '1px solid #D4D7E0', paddingTop: 22 }}>
+        <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            <Text style={{ fontSize: 44, fontWeight: 'bold', color: '#081F5C', lineHeight: 1 }}>74</Text>
+            <Text style={{ fontSize: 16, color: '#737FA1', paddingBottom: 3 }}>天</Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            <Text style={{ fontSize: 44, fontWeight: 'bold', color: '#081F5C', lineHeight: 1 }}>336</Text>
+            <Text style={{ fontSize: 16, color: '#737FA1', paddingBottom: 3 }}>次提交</Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            <Text style={{ fontSize: 44, fontWeight: 'bold', color: '#081F5C', lineHeight: 1 }}>37</Text>
+            <Text style={{ fontSize: 16, color: '#737FA1', paddingBottom: 3 }}>篇日志</Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            <Text style={{ fontSize: 44, fontWeight: 'bold', color: '#081F5C', lineHeight: 1 }}>1225</Text>
+            <Text style={{ fontSize: 16, color: '#737FA1', paddingBottom: 3 }}>条自动检查</Text>
+        </Box>
+    </Box>
+
+    <Text style={{ fontSize: 18, color: '#737FA1', marginTop: 12, lineHeight: 1.6 }}>这些数字不是成绩单。它们的用处是：出问题时能查到哪天改的、为什么改、怎么退回去。</Text>
+
+    <Box style={{ position: 'absolute', bottom: 24, right: 60 }}>
+        <Text style={{ fontSize: 14, color: '#737FA1' }}>04</Text>
+    </Box>
+</Slide>

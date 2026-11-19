@@ -1,0 +1,10 @@
+<Slide style={{ width: 1280, height: 720, padding: '0 60px', background: '#041133', fontFamily: 'Microsoft YaHei', flexDirection: 'row', alignItems: 'center' }}>
+    <Text style={{ width: 300, fontSize: 168, fontWeight: 'bold', color: '#1E2C5A', lineHeight: 1, fontFamily: 'Noto Serif SC' }}>04</Text>
+
+    <Box style={{ flexDirection: 'column', width: 800 }}>
+        <Text style={{ fontSize: 52, fontWeight: 'bold', color: '#F5F5F5', lineHeight: 1.3, fontFamily: 'Noto Serif SC' }}>找书</Text>
+        <Text style={{ fontSize: 20, color: '#A3AFDA', marginTop: 18, lineHeight: 1.6 }}>
+            用户说的不是书名，是「我想读《三体》，能下吗」。这一章讲这句话怎么走到一个下载链接。
+        </Text>
+    </Box>
+</Slide>
