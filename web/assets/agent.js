@@ -1586,8 +1586,8 @@ window.CCA = (function () {
     sync();
   }
 
-  /* placeholder 的 Ctrl+Enter 提示由 app.js 的 dropCtrlEnterHint() 统一处理（全站共享），
-     这里不再重复一份——两处文案迟早会分叉。 */
+  /* placeholder 里「Shift + Enter 换行」那行的窄屏过滤由 app.js 的 dropModifierEnterHint()
+     统一处理（全站共享），这里不再重复一份——两处文案迟早会分叉。 */
 
   function bind() {
     bindKeyboardInset();
@@ -1614,8 +1614,10 @@ window.CCA = (function () {
     document.getElementById('agent-send').addEventListener('click', function () {
       send(null);
     });
-    document.getElementById('agent-input').addEventListener('keydown', function (event) {
-      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+    var input = document.getElementById('agent-input');
+    input.addEventListener('keydown', function (event) {
+      // 回车即发送、Shift+Enter 换行；输入法选字回车由 CC.enterIntent 挡掉（全站同一份判定）
+      if (CC.enterIntent(event) === 'send') {
         event.preventDefault();
         send(null);
       }

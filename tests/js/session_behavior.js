@@ -289,6 +289,25 @@ function makeEnv(opts) {
       classes['at-end'] === true && classes['at-start'] === false, JSON.stringify(classes));
   });
 
+  await scenario('K. 回车语义：Enter 提交 / Shift+Enter 换行 / 输入法选字回车不提交', async () => {
+    /* 登录、注册、对话、找书共用 CC.enterIntent。中文输入法里按回车是「选字上屏」，
+       把它当成发送，会把没输完的半截拼音（或半截密码）直接提交出去。
+       这类判定只有运行时能测：页面里看得到 keydown 绑定，看不出它判没判组合态。 */
+    const env = makeEnv({ route: () => ({ status: 200, body: {} }) });
+    const intent = env.CC.enterIntent;
+    check('导出了 enterIntent（否则输入框回车全部失效）', typeof intent === 'function');
+    check('Enter → send', intent({ key: 'Enter' }) === 'send');
+    check('Shift+Enter → newline', intent({ key: 'Enter', shiftKey: true }) === 'newline');
+    check('输入法组合中（isComposing）→ ignore',
+      intent({ key: 'Enter', isComposing: true }) === 'ignore');
+    check('老 WebKit / 安卓输入法（keyCode 229）→ ignore',
+      intent({ key: 'Enter', keyCode: 229 }) === 'ignore');
+    check('组合中按 Shift+Enter 同样不发送',
+      intent({ key: 'Enter', shiftKey: true, isComposing: true }) === 'ignore');
+    check('普通字符键 → ignore', intent({ key: 'a' }) === 'ignore');
+    check('空事件 → ignore', intent(null) === 'ignore');
+  });
+
   console.log('');
   console.log(failed === 0 ? '全部通过' : `失败 ${failed} 项`);
   process.exit(failed === 0 ? 0 : 1);

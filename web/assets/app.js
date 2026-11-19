@@ -340,25 +340,25 @@ window.CC = (function () {
     }
   });
 
-  /* 手机上没有 Ctrl 键：placeholder 里「Ctrl + Enter 发送」那行是纯噪音，还白占一行高度，
-     而窄屏输入框只有几十像素高，多一行就把真正该看的示例挤出可见区。
+  /* 手机上没有 Shift 键：placeholder 里「Enter 发送，Shift + Enter 换行」那行对触屏是纯噪音，
+     还白占一行高度，而窄屏输入框只有几十像素高，多一行就把真正该看的示例挤出可见区。
      按行过滤而不是整段重写：文案以后改了不用两处同步。放共享层是因为每个页面都引 app.js。 */
-  function dropCtrlEnterHint() {
+  function dropModifierEnterHint() {
     if (!window.matchMedia || !window.matchMedia('(max-width:720px)').matches) {
       return;
     }
     var boxes = document.querySelectorAll('.composer textarea');
     for (var i = 0; i < boxes.length; i++) {
       var text = boxes[i].getAttribute('placeholder');
-      if (!text || text.indexOf('Ctrl') === -1) {
+      if (!text || text.indexOf('Shift') === -1) {
         continue;
       }
       boxes[i].setAttribute('placeholder', text.split('\n').filter(function (line) {
-        return line.indexOf('Ctrl') === -1;
+        return line.indexOf('Shift') === -1;
       }).join('\n'));
     }
   }
-  dropCtrlEnterHint();
+  dropModifierEnterHint();
 
   /* 底部导航在 375 宽下装不下 9 项（总宽 632px、可视 375px），两侧用 CSS 渐隐提示
      「屏幕外还有」。但遮罩固定在容器上，滑到最右端时最后一项会一直半淡——看不清，
@@ -498,9 +498,28 @@ window.CC = (function () {
     startNotifyPolling();
   }
 
+  /* 输入框的回车语义（全站唯一实现：登录 / 注册 / 对话 / 找书共用）
+   *   'send'    回车提交
+   *   'newline' Shift+Enter 换行（textarea）
+   *   'ignore'  其余按键，以及中文输入法的选字回车
+   * 输入法那条是重点：拼音还在候选框里按回车是「选字」，不是「发送」。
+   * isComposing 覆盖 Chrome / Safari / Edge，keyCode 229 覆盖部分安卓输入法与老 WebKit；
+   * 只判其中一个，另一类环境会当场发出半截拼音。
+   * 写成纯函数而不是各页面各绑一次，是因为这种判定一旦分叉，测的就不是线上跑的那份。 */
+  function enterIntent(event) {
+    if (!event || event.key !== 'Enter') {
+      return 'ignore';
+    }
+    if (event.isComposing || event.keyCode === 229) {
+      return 'ignore';
+    }
+    return event.shiftKey ? 'newline' : 'send';
+  }
+
   return {
     $: $,
     esc: esc,
+    enterIntent: enterIntent,
     token: token,
     refreshToken: refreshToken,
     username: username,
