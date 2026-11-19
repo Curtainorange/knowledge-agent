@@ -91,9 +91,11 @@
     $('#auth-username').focus();
   });
 
+  /* 用户名 / 密码框回车即提交，登录与注册共用这一套判定（CC.enterIntent 会挡掉
+     输入法选字回车，否则中文输入法下按回车选字会把没输完的密码直接提交出去）。 */
   function bindEnter(el) {
     el.addEventListener('keydown', function (event) {
-      if (event.key === 'Enter') {
+      if (CC.enterIntent(event) === 'send') {
         event.preventDefault();
         submit();
       }

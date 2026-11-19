@@ -50,7 +50,7 @@
       </div>
       <div class="log" id="mine-log"></div>
       <div class="composer">
-        <textarea id="mine-input" placeholder="用一句模糊的话描述你要找的东西，例如：之前存的那段讲查询优化的内容&#10;Ctrl + Enter 发送"></textarea>
+        <textarea id="mine-input" placeholder="用一句模糊的话描述你要找的东西，例如：之前存的那段讲查询优化的内容&#10;Enter 发送，Shift + Enter 换行"></textarea>
         <button id="mine-send" class="primary">挖掘</button>
       </div>
       <div class="meta">
@@ -69,7 +69,7 @@
       </div>
       <div class="log" id="find-log"></div>
       <div class="composer">
-        <textarea id="find-input" placeholder="描述你记得的部分：情节、人物、作者、封面、读它的场景都行&#10;Ctrl + Enter 发送"></textarea>
+        <textarea id="find-input" placeholder="描述你记得的部分：情节、人物、作者、封面、读它的场景都行&#10;Enter 发送，Shift + Enter 换行"></textarea>
         <button id="find-send" class="primary">去网上找</button>
       </div>
       <div class="meta">
@@ -465,8 +465,9 @@
   });
 
   $('#mine-send').addEventListener('click', send);
+  // 回车即发送、Shift+Enter 换行；输入法选字回车由 CC.enterIntent 挡掉
   $('#mine-input').addEventListener('keydown', function (event) {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+    if (CC.enterIntent(event) === 'send') {
       event.preventDefault();
       send();
     }
@@ -474,7 +475,7 @@
 
   $('#find-send').addEventListener('click', sendFind);
   $('#find-input').addEventListener('keydown', function (event) {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+    if (CC.enterIntent(event) === 'send') {
       event.preventDefault();
       sendFind();
     }

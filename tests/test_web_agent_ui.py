@@ -68,6 +68,26 @@ def test_send_is_mutually_exclusive():
     assert "if (!message || state.sending)" in js
 
 
+def test_enter_key_submits_in_every_input():
+    """回车即发送：对话 / 登录注册 / 找书三处必须共用同一份判定（CC.enterIntent）。
+
+    为什么纯函数测试不够：纯函数绿了、页面却还挂在 Ctrl+Enter 上，用户按回车照样没反应。
+    这条钉的是「绑了谁」；判定本身（含输入法选字回车）由 tests/js/session_behavior.js 的场景 K 覆盖。
+    """
+    js = _agent_js()
+    assert "CC.enterIntent(event)" in js
+    # 旧的 Ctrl+Enter-only 绑定不该回来——它正是「回车没反应」的成因
+    assert "event.ctrlKey || event.metaKey" not in js
+    login = (ROOT / "web" / "login.html").read_text(encoding="utf-8")
+    assert "CC.enterIntent(event)" in login
+    mine = (ROOT / "web" / "mine.html").read_text(encoding="utf-8")
+    assert mine.count("CC.enterIntent(event)") == 2  # mine-input + find-input
+    # placeholder 不该再教用户按 Ctrl
+    for page in ("app.html", "mine.html"):
+        html = (ROOT / "web" / page).read_text(encoding="utf-8")
+        assert "Ctrl + Enter" not in html
+
+
 def test_workbench_has_no_capability_buttons():
     """工作台不再摆「能力快捷入口」按钮，改为由副驾主动开场。
 
