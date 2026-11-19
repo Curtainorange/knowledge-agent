@@ -60,6 +60,67 @@ def test_parse_txt_without_heading_is_single_chapter(tmp_path):
     assert len(parsed.chapters) == 1
 
 
+def test_parse_txt_splits_chapters_wrapped_in_brackets(tmp_path):
+    """章节标题被【】包起来是网文 txt 的常见写法（《玄鉴仙族》即如此）。
+
+    旧正则要求「第」紧跟行首，于是 `【第一章 初入】` 一个都认不出来，
+    6MB 的书在阅读器里只剩一条「全文」——目录是空的。
+    """
+    from app.books.parser import parse_txt
+
+    path = tmp_path / "wrapped.txt"
+    path.write_text(
+        "书名：测试\n"
+        "【第一章 初入】\n正文一\n"
+        "【第二章 李家】\n正文二\n"
+        "【第三章 鉴子】\n正文三\n",
+        encoding="utf-8",
+    )
+    parsed = parse_txt(path)
+    titles = [c["title"] for c in parsed.chapters]
+    assert titles == ["开篇", "第一章 初入", "第二章 李家", "第三章 鉴子"], titles
+
+
+def test_parse_txt_accepts_fullwidth_indented_heading(tmp_path):
+    """全角缩进的裸标题（`　　第一章 初入`）也要认出来——手机上很多 txt 是这格式。
+
+    但正文段同样以全角空格缩进，所以只能收「短且不带句子标点」的行：
+    「　　第二卷长鲸月落结尾。」是正文，必须留在正文里，不能变成目录条目。
+    """
+    from app.books.parser import parse_txt
+
+    path = tmp_path / "indent.txt"
+    path.write_text(
+        "　　第一章 初入\n正文一\n"
+        "　　第二卷长鲸月落结尾。\n正文二\n",
+        encoding="utf-8",
+    )
+    parsed = parse_txt(path)
+    titles = [c["title"] for c in parsed.chapters]
+    assert "第一章 初入" in titles, titles
+    assert all("长鲸月落结尾" not in t for t in titles), titles
+
+
+def test_parse_txt_reads_author_from_header(tmp_path):
+    """txt 头部的 `作者：` 要抽出来，否则书架一律显示「佚名」。"""
+    from app.books.parser import parse_txt
+
+    path = tmp_path / "meta.txt"
+    path.write_text("书名：玄鉴仙族\n作者：季越人\n【第一章 初入】\n正文\n", encoding="utf-8")
+    parsed = parse_txt(path)
+    assert parsed.author == "季越人"
+
+
+def test_parse_txt_ignores_author_mention_in_body(tmp_path):
+    """正文深处的「作者：」是叙述，不是元信息——只看开头那段。"""
+    from app.books.parser import parse_txt
+
+    path = tmp_path / "body.txt"
+    path.write_text("开头正文。\n" * 400 + "作者：不该被抽\n", encoding="utf-8")
+    parsed = parse_txt(path)
+    assert parsed.author == ""
+
+
 def _make_epub(tmp_path):
     container = (
         '<?xml version="1.0"?>'

@@ -20,10 +20,35 @@ from xml.etree import ElementTree as ET
 from bs4 import BeautifulSoup
 
 # 常见章节标题：中文章回体 / 英文 Chapter / 序跋附录
+#
+# 中文章节标题常被符号包起来（`【第一章 初入】`、`<第二章 李家>`），网文 txt 里这比裸标题
+# 还常见。旧正则要求「第」紧跟行首，于是整本书的标题一个也认不出来，目录只剩「全文」。
+_WRAP_OPEN = "【<《[（(「『〔"
+_WRAP_CLOSE = "】>》]）」』〕"
+_WRAP_OPEN_RE = re.escape(_WRAP_OPEN)  # 字符类里用，re.escape 会转义 `[`
+_WRAP_CLOSE_RE = re.escape(_WRAP_CLOSE)
+_CN_DIGITS = "0-9一二三四五六七八九十百千万零两〇"
+
 _CHAPTER_PATTERNS = [
-    re.compile(r"^[ \t]*(第[0-9一二三四五六七八九十百千万零两]+[章节回卷篇部][^\n]{0,60})", re.M),
-    re.compile(r"^[ \t]*(Chapter|CHAPTER)\s+[0-9IVXLC]+[^\n]{0,60}", re.M),
-    re.compile(r"^[ \t]*(序章|楔子|前言|引子|后记|尾声|附录|番外)[^\n]{0,60}", re.M),
+    # 第X章 / 节 / 回 / 卷 / 篇 / 部（半角缩进，可带包裹符号）
+    re.compile(
+        r"^[ \t]*[" + _WRAP_OPEN_RE + r"]?[ \t]*第[" + _CN_DIGITS + r"]+[章节回卷篇部][^\n]{0,80}",
+        re.M,
+    ),
+    # 全角缩进的标题：正文段同样以全角空格缩进，所以只收「短行且不带句子标点」的，
+    # 否则「　　第二卷长鲸月落结尾。」这种正文句会被切成目录条目（实测会多出假章节）。
+    re.compile(
+        r"^[\u3000 \t]+[" + _WRAP_OPEN_RE + r"]?[ \t]*第[" + _CN_DIGITS + r"]+[章节回卷篇部]"
+        r"[^\n。！？，；：、…]{0,40}$",
+        re.M,
+    ),
+    re.compile(
+        r"^[ \t]*[" + _WRAP_OPEN_RE + r"]?[ \t]*(Chapter|CHAPTER)[ \t]+[0-9IVXLC]+[^\n]{0,80}", re.M
+    ),
+    re.compile(
+        r"^[ \t]*[" + _WRAP_OPEN_RE + r"]?[ \t]*(序章|楔子|前言|引子|后记|尾声|附录|番外)[^\n]{0,80}",
+        re.M,
+    ),
 ]
 
 _CHAPTER_TITLE_MAX = 80
@@ -63,12 +88,29 @@ def _read_with_encoding(path: Path) -> str:
     return data.decode("utf-8", errors="replace")
 
 
+def _clean_title(raw: str) -> str:
+    """去掉标题首尾的装饰符号与空白：`【第一章 初入】` → `第一章 初入`。"""
+    title = raw.strip()
+    while title and title[0] in _WRAP_OPEN:
+        title = title[1:].lstrip()
+    while title and title[-1] in _WRAP_CLOSE:
+        title = title[:-1].rstrip()
+    return title
+
+
+def _heading_offset(raw: str) -> int:
+    """标题在原始行里的起始偏移（跳过缩进），保证 char_start 落在「第」上。"""
+    return len(raw) - len(raw.lstrip(" \t\u3000"))
+
+
 def _split_chapters(text: str) -> list[dict]:
     """按章节标题切分；识别不到时整本作为单章。"""
     positions: list[tuple[int, str]] = []
     for pattern in _CHAPTER_PATTERNS:
         for match in pattern.finditer(text):
-            positions.append((match.start(), match.group(1).strip()))
+            raw = match.group(0)
+            # 记「第」的位置而不是行首空格：正文渲染从 char_start 开始，多带的缩进会漂
+            positions.append((match.start() + _heading_offset(raw), _clean_title(raw)))
 
     # 去重（同一位置可能被多个模式命中），按位置排序
     unique: dict[int, str] = {}
@@ -97,12 +139,22 @@ def _split_chapters(text: str) -> list[dict]:
     return chapters
 
 
+# txt 头部元信息里的作者行（`作者：季越人`）。只在开头 2000 字内找：
+# 正文深处偶然出现的「作者：」是叙述，抽出来会把书卡署名弄错。
+_AUTHOR_RE = re.compile(r"^[ \t\u3000]*作\s*者[：:][ \t]*(\S[^\n]{0,30})$", re.M)
+
+
+def _guess_author(text: str) -> str:
+    match = _AUTHOR_RE.search(text[:2000])
+    return match.group(1).strip() if match else ""
+
+
 def parse_txt(path: Path, title: str | None = None) -> ParsedBook:
     raw = _read_with_encoding(path)
     text = raw.replace("\r\n", "\n").replace("\r", "\n")
     return ParsedBook(
         title=title or path.stem,
-        author="",
+        author=_guess_author(text),
         chapters=_split_chapters(text),
         full_text=text,
     )
