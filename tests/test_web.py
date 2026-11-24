@@ -254,10 +254,13 @@ def test_pages_declare_ios_home_icon(client):
 
 
 def test_nav_entries_cover_all_capabilities(client):
-    """顶栏导航 8 入口齐全——移动端底部横滑条与它同源复用，缺一项手机上就进不去。"""
+    """顶栏导航 9 入口齐全——移动端底部横滑条与它同源复用，缺一项手机上就进不去。
+
+    曾有 app.html 漏了「L1 挖掘」入口（其他页 9 项、它 8 项），切换页面时底部导航
+    项数跳动；旧断言只查 8 个 key，这个缺口一直没被拦下。这里把 9 项都钉住。"""
     for path in NAV_PAGES:
         body = client.get(path).text
-        for key in ("app", "knowledge", "books", "conflicts", "brief", "l4", "l5", "notify"):
+        for key in ("app", "knowledge", "books", "mine", "conflicts", "brief", "l4", "l5", "notify"):
             assert f'data-nav="{key}"' in body, (path, key)
 
 
