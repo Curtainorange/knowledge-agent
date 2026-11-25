@@ -221,7 +221,10 @@ function makeEnv(opts) {
       offsetWidth: 70,
       parentNode: nav,
       classList: { added: false, add() { this.added = true; } },
-      getAttribute: (n) => (n === 'data-nav' ? key : null)
+      getAttribute: (n) => (n === 'data-nav' ? key : null),
+      querySelector: () => null,
+      insertBefore: () => {},
+      firstChild: null
     }));
     const env = makeEnv({
       page: 'notify',
@@ -248,7 +251,10 @@ function makeEnv(opts) {
       offsetWidth: 70,
       parentNode: nav,
       classList: { added: false, add() { this.added = true; } },
-      getAttribute: (n) => (n === 'data-nav' ? key : null)
+      getAttribute: (n) => (n === 'data-nav' ? key : null),
+      querySelector: () => null,
+      insertBefore: () => {},
+      firstChild: null
     }));
     const env = makeEnv({
       page: 'app',

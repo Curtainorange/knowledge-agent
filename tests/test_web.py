@@ -509,7 +509,7 @@ def test_mobile_nav_converges_to_four_tabs(client):
     桌面 9 项平铺所以「更多」藏掉，移动端反过来只留 对话/知识库/书籍/更多。"""
     css = client.get("/assets/style.css").text
     assert '.nav a[data-nav="more"]{display:none}' in css      # 桌面隐藏「更多」
-    assert '.nav a[data-nav="more"]{display:inline-flex}' in css  # 移动端显示
+    assert '.nav a[data-nav="more"]{display:flex}' in css      # 移动端显示（竖排 tab）
     for key in ("mine", "conflicts", "brief", "l4", "l5", "notify"):
         assert f'.nav a[data-nav="{key}"]' in css, key         # 移动端藏次要 6 项
 
@@ -538,3 +538,15 @@ def test_pwa_install_bar_only_on_entry_pages(client):
     js = client.get("/assets/app.js").text
     assert "page !== 'home'" in js
     assert "page !== 'login'" in js
+
+
+def test_mobile_tab_bar_icons_injected(client):
+    """4 个主 tab 带图标（移动 App Tab Bar 观感）：图标由 app.js 注入（改 10 个
+    HTML 不划算），CSS 用 .tab-ico 承载，图标用 currentColor 让选中态变色跟随。"""
+    js = client.get("/assets/app.js").text
+    assert "injectTabIcons" in js
+    assert "TAB_ICONS" in js
+    assert 'stroke="currentColor"' in js
+
+    css = client.get("/assets/style.css").text
+    assert ".tab-ico" in css

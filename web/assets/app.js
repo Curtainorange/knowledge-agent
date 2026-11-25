@@ -252,6 +252,29 @@ window.CC = (function () {
     nav.appendChild(a);
   }
 
+  /* 4 个主 tab 的图标（stroke=currentColor，选中态变色时图标跟着变）。
+     只注入主 tab；次要 6 项移动端被 CSS 藏掉，桌面横排胶囊不需要图标。 */
+  var TAB_ICONS = {
+    app: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 4h12a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/></svg>',
+    knowledge: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 5h14v11H3z"/><path d="M3 8h14"/><path d="M7 8v8"/><path d="M13 8v8"/></svg>',
+    books: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 3h5a3 3 0 0 1 3 3v11H6a2 2 0 0 1-2-2z"/><path d="M16 3h-5a3 3 0 0 0-3 3v11h6a2 2 0 0 0 2-2z"/></svg>',
+    more: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="4" cy="10" r="1.4"/><circle cx="10" cy="10" r="1.4"/><circle cx="16" cy="10" r="1.4"/></svg>'
+  };
+
+  function injectTabIcons() {
+    var links = document.querySelectorAll('.nav a');
+    for (var i = 0; i < links.length; i++) {
+      var key = links[i].getAttribute('data-nav');
+      if (!TAB_ICONS[key] || links[i].querySelector('.tab-ico')) {
+        continue;
+      }
+      var ico = document.createElement('span');
+      ico.className = 'tab-ico';
+      ico.innerHTML = TAB_ICONS[key];
+      links[i].insertBefore(ico, links[i].firstChild);
+    }
+  }
+
   /* 二级页（从「更多」进入的 6 个能力页）移动端顶部给返回键：底部 4 tab 里没有
      它们的位置，没有返回键用户会困在页里。返回键桌面隐藏（桌面 9 项仍平铺）。 */
   var SECONDARY_PAGES = ['mine', 'conflicts', 'brief', 'l4', 'l5', 'notify'];
@@ -402,6 +425,7 @@ window.CC = (function () {
   }
   dropModifierEnterHint();
   injectMoreTab();
+  injectTabIcons();
   injectBackButton();
 
   /* 底部导航在 375 宽下装不下 9 项（总宽 632px、可视 375px），两侧用 CSS 渐隐提示

@@ -922,21 +922,28 @@ a.ghost:hover{border-color:var(--accent);color:var(--accent);box-shadow:var(--sh
   .nav a[data-nav="l4"],
   .nav a[data-nav="l5"],
   .nav a[data-nav="notify"]{display:none}
-  .nav a[data-nav="more"]{display:inline-flex}
+  .nav a[data-nav="more"]{display:flex}
   .nav{
     position:fixed;left:0;right:0;bottom:0;z-index:80;margin:0;
     display:flex;gap:2px;
-    padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));
+    padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));
     background:rgba(255,255,255,.92);
     -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
     border-top:1px solid var(--border);
     box-shadow:0 -4px 16px rgba(26,32,51,.08);
   }
+  /* Tab Bar 竖排：图标在上、文字在下；选中态「图标+文字变主色」，
+     不再用桌面那套胶囊背景（竖排 tab 挂个大胶囊很笨重）。 */
   .nav a{
     flex:1 1 0;min-width:0;
-    display:inline-flex;align-items:center;justify-content:center;
-    min-height:44px;padding:10px 12px;font-size:13.5px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;
+    min-height:50px;padding:5px 4px;font-size:11px;
+    border-radius:10px;color:var(--muted-2);
   }
+  .nav a .tab-ico{width:22px;height:22px;display:flex}
+  .nav a .tab-ico svg{width:100%;height:100%}
+  .nav a.active{background:none;color:var(--accent);box-shadow:none;font-weight:600}
 
   /* 内容让出底部导航 */
   body{
@@ -1208,4 +1215,12 @@ main.single.workbench{grid-template-columns:250px minmax(0,1fr);max-width:1120px
   button.primary:hover:not(:disabled){color:#fff;opacity:1;box-shadow:0 3px 10px rgba(79,70,229,.32)}
   button.danger:hover:not(:disabled){background:none;border-color:#f2caca;color:var(--danger)}
   button.link:hover:not(:disabled){border:none;background:none;color:var(--accent);box-shadow:none}
+}
+
+/* 移动端竖排 tab 的选中态是「主色文字、无背景」，与桌面胶囊不同。
+   触屏上 tap 后 hover 会粘住，若沿用上面的 active:hover（accent-grad 胶囊），
+   选中 tab 会闪出一个笨重胶囊。这里把移动端 tab 的 hover 还原成它的无背景态。 */
+@media(hover:none) and (max-width:720px), (hover:none) and (max-height:480px){
+  .nav a:hover{background:none;color:var(--muted-2)}
+  .nav a.active:hover{background:none;color:var(--accent)}
 }
