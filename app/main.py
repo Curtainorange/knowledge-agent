@@ -253,6 +253,11 @@ def notify_page() -> FileResponse:
     return _page("notify.html")
 
 
+@app.get("/more.html", include_in_schema=False)
+def more_page() -> FileResponse:
+    return _page("more.html")
+
+
 # ---- PWA（安装到手机桌面）----
 # Service Worker 必须挂在**根路径**：放 /assets 下 scope 只覆盖 /assets/，
 # 整站页面都不受它控制，安装引导也就无从谈起。

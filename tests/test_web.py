@@ -6,7 +6,7 @@ from tests.helpers import auth_headers
 PAGES = (
     "/", "/index.html", "/login.html", "/app.html", "/knowledge.html", "/mine.html",
     "/conflicts.html", "/brief.html", "/l4.html", "/l5.html", "/notify.html",
-    "/books.html", "/reader.html", "/reading_log.html",
+    "/books.html", "/reader.html", "/reading_log.html", "/more.html",
 )
 
 
@@ -225,7 +225,7 @@ def test_nav_links_to_l5_and_notify_everywhere(client):
 
 NAV_PAGES = (
     "/app.html", "/knowledge.html", "/mine.html", "/books.html", "/reading_log.html",
-    "/conflicts.html", "/brief.html", "/l4.html", "/l5.html", "/notify.html",
+    "/conflicts.html", "/brief.html", "/l4.html", "/l5.html", "/notify.html", "/more.html",
 )
 
 
@@ -491,3 +491,50 @@ def test_app_does_not_rely_on_root_path():
         "前缀由 Nginx 剥掉）；若确实要引入，请同时补 .env.example、deploy/README "
         "与一条正向断言，别只改这一处。"
     )
+
+
+def test_more_page_collects_capabilities_and_account(client):
+    """「更多」页承载移动端收敛导航收纳的 6 个次要能力 + 账号操作。"""
+    body = client.get("/more.html").text
+    for path in ("mine.html", "conflicts.html", "brief.html", "l4.html", "l5.html", "notify.html"):
+        assert path in body, path
+    assert 'id="more-logout"' in body
+    assert 'id="more-name"' in body
+
+
+def test_mobile_nav_converges_to_four_tabs(client):
+    """移动端底部导航收敛为 4 tab：次要 6 项藏掉、「更多」项显示。
+
+    「更多」项由 app.js 注入（改 10 个 HTML 不划算），CSS 按 data-nav 收放：
+    桌面 9 项平铺所以「更多」藏掉，移动端反过来只留 对话/知识库/书籍/更多。"""
+    css = client.get("/assets/style.css").text
+    assert '.nav a[data-nav="more"]{display:none}' in css      # 桌面隐藏「更多」
+    assert '.nav a[data-nav="more"]{display:inline-flex}' in css  # 移动端显示
+    for key in ("mine", "conflicts", "brief", "l4", "l5", "notify"):
+        assert f'.nav a[data-nav="{key}"]' in css, key         # 移动端藏次要 6 项
+
+    js = client.get("/assets/app.js").text
+    assert "injectMoreTab" in js
+
+
+def test_secondary_pages_hide_tab_bar_and_show_back(client):
+    """二级能力页（挖掘/冲突/简报/路径修正/诊断/通知）移动端不放底部 4 tab，
+    顶部返回键替代——否则用户在页里找不到回「更多」的路。"""
+    css = client.get("/assets/style.css").text
+    for page in ("mine", "conflicts", "brief", "l4", "l5", "notify"):
+        assert f'body[data-page="{page}"] .nav' in css, page
+    assert ".back-btn" in css
+
+    js = client.get("/assets/app.js").text
+    assert "injectBackButton" in js
+    assert "SECONDARY_PAGES" in js
+
+
+def test_pwa_install_bar_only_on_entry_pages(client):
+    """PWA 安装引导只在「进入产品前」的首页/登录页出现。
+
+    登录后工作页顶部是对话头 / 用户卡等真实内容，悬浮横幅一盖就遮掉——
+    引导的目的是「装到桌面」，在首页 / 登录页提示一次已足够，不该在工作页打扰。"""
+    js = client.get("/assets/app.js").text
+    assert "page !== 'home'" in js
+    assert "page !== 'login'" in js

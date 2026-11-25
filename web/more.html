@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-title" content="认知副驾">
+<link rel="manifest" href="manifest.webmanifest">
+<title>更多 · 认知副驾</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="more">
+
+<header class="topbar">
+  <div class="brand">认知副驾<span class="sub">更多</span></div>
+  <nav class="nav">
+    <a href="app.html" data-nav="app">对话</a>
+    <a href="knowledge.html" data-nav="knowledge">知识库</a>
+    <a href="books.html" data-nav="books">书籍</a>
+    <a href="mine.html" data-nav="mine">L1 挖掘</a>
+    <a href="conflicts.html" data-nav="conflicts">冲突检测</a>
+    <a href="brief.html" data-nav="brief">认知简报</a>
+    <a href="l4.html" data-nav="l4">路径修正</a>
+    <a href="l5.html" data-nav="l5">健康诊断</a>
+    <a href="notify.html" data-nav="notify">通知</a>
+  </nav>
+  <div class="who">
+    <span class="who-name" id="who-name"></span>
+    <button id="btn-logout">退出</button>
+  </div>
+</header>
+
+<main class="single">
+  <div class="card profile-card">
+    <div class="profile-avatar" id="more-avatar">学</div>
+    <div class="profile-meta">
+      <div class="profile-name" id="more-name">学习者</div>
+      <div class="meta">个人知识学习智能体</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>能力</h2>
+    <div class="more-list">
+      <a href="mine.html" class="more-item">
+        <span class="more-icon c-purple">寻</span>
+        <span class="more-body"><b>L1 挖掘</b><i>按线索找回知识</i></span>
+      </a>
+      <a href="conflicts.html" class="more-item">
+        <span class="more-icon c-coral">辨</span>
+        <span class="more-body"><b>冲突检测</b><i>找出立场冲突</i></span>
+      </a>
+      <a href="brief.html" class="more-item">
+        <span class="more-icon c-teal">思</span>
+        <span class="more-body"><b>认知简报</b><i>该问没问的问题</i></span>
+      </a>
+      <a href="l4.html" class="more-item">
+        <span class="more-icon c-blue">径</span>
+        <span class="more-body"><b>路径修正</b><i>目标与偏离归因</i></span>
+      </a>
+      <a href="l5.html" class="more-item">
+        <span class="more-icon c-amber">诊</span>
+        <span class="more-body"><b>健康诊断</b><i>学习病根与建议</i></span>
+      </a>
+      <a href="notify.html" class="more-item">
+        <span class="more-icon c-pink">铃</span>
+        <span class="more-body"><b>通知</b><i>推送与偏好</i></span>
+      </a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>账号</h2>
+    <button id="more-logout" class="danger">退出登录</button>
+  </div>
+</main>
+
+<div id="toast"></div>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = CC.$;
+
+  $('#more-logout').addEventListener('click', function () {
+    CC.clearSession();
+    location.href = 'login.html';
+  });
+
+  (async function boot() {
+    if (!(await CC.requireAuth())) {
+      return;
+    }
+    var name = CC.username() || '学习者';
+    $('#more-name').textContent = name;
+    $('#more-avatar').textContent = name.charAt(0).toUpperCase();
+  })();
+})();
+</script>
+</body>
+</html>

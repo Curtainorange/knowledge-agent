@@ -58,10 +58,18 @@ function makeEnv(opts) {
        syncNavEdges 直接返回，不干扰别的场景） */
     '.nav': opts.nav || null
   };
+  /* injectMoreTab 会给 .nav 注入「更多」项（移动端 4 tab 收敛）。mock 的 nav 只 stub 了
+     渐隐测试用到的字段，这里补上注入用到的两个 API，让注入在沙箱里安静落地。 */
+  const nav = opts.nav || null;
+  if (nav) {
+    if (!nav.querySelector) { nav.querySelector = () => null; }
+    if (!nav.appendChild) { nav.appendChild = () => {}; }
+  }
   const document = {
     querySelector: (sel) => elements[sel] || null,
     /* 导航项只有测「底部横滑条定位」时才需要；其余场景给空数组（app.js 循环零次） */
     querySelectorAll: (sel) => (sel === '.nav a' && opts.navLinks) ? opts.navLinks : [],
+    createElement: () => ({ href: '', textContent: '', className: '', setAttribute() {}, appendChild() {}, insertBefore() {}, addEventListener() {} }),
     body: { getAttribute: () => opts.page || 'knowledge' }
   };
   const location = {

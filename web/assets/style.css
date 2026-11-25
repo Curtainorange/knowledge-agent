@@ -91,6 +91,8 @@ header.topbar::before{
   background:var(--accent-grad);color:#fff;font-weight:600;
   box-shadow:0 2px 8px rgba(79,70,229,.32);
 }
+/* 「更多」只在移动端收敛导航时出现（桌面 9 项已平铺，不需要收纳） */
+.nav a[data-nav="more"]{display:none}
 .who{display:flex;align-items:center;gap:10px;margin-left:auto}
 .who-name{
   font-size:13px;color:var(--text-2);max-width:180px;overflow:hidden;
@@ -514,6 +516,42 @@ mark.flash{outline:2px solid var(--accent);outline-offset:1px}
 }
 .more-menu button:hover{background:var(--accent-weak);color:var(--accent)}
 
+/* 「更多」页：用户卡 + 能力列表 + 账号 */
+.profile-card{display:flex;align-items:center;gap:14px}
+.profile-avatar{
+  width:44px;height:44px;border-radius:50%;flex:0 0 auto;
+  background:var(--accent-grad);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;font-weight:600;
+}
+.profile-meta{display:flex;flex-direction:column;min-width:0}
+.profile-name{font-size:17px;font-weight:600;color:var(--text);line-height:1.3}
+.more-list{display:flex;flex-direction:column}
+.more-item{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 0;text-decoration:none;
+  border-bottom:1px solid var(--border);
+}
+.more-item:last-child{border-bottom:none}
+.more-item:hover{background:var(--accent-weak)}
+.more-icon{
+  width:32px;height:32px;border-radius:9px;flex:0 0 auto;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:600;
+}
+.more-body{display:flex;flex-direction:column;flex:1;min-width:0}
+.more-body b{font-size:14.5px;font-weight:600;color:var(--text);line-height:1.4}
+.more-body i{font-size:12.5px;font-style:normal;color:var(--muted);line-height:1.4}
+.more-icon.c-purple{background:#EEEDFE;color:#534AB7}
+.more-icon.c-coral{background:#FAECE7;color:#993C1D}
+.more-icon.c-teal{background:#E1F5EE;color:#0F6E56}
+.more-icon.c-blue{background:#E6F1FB;color:#185FA5}
+.more-icon.c-amber{background:#FAEEDA;color:#854F0B}
+.more-icon.c-pink{background:#FBEAF0;color:#993556}
+
+/* 二级页返回键：桌面隐藏（9 项仍平铺），移动端顶栏左侧显示 */
+.back-btn{display:none}
+
 /* PWA 安装引导轻提示条（app.js 动态插入；可关，不强拦） */
 #pwa-install{
   position:fixed;left:12px;right:12px;bottom:16px;z-index:90;
@@ -870,44 +908,34 @@ a.ghost:hover{border-color:var(--accent);color:var(--accent);box-shadow:var(--sh
    账号再折第三行，顶栏吃掉 40% 的屏幕高度（375 高的横屏只剩 200px 内容）。
    矮视口一律走紧凑布局，对「把桌面窗口压成一条」也成立，不算误伤。 */
 @media(max-width:720px),(max-height:480px){
-  /* 顶栏瘦身：导航脱出到屏幕底部，只留品牌与账号 */
+  /* 顶栏瘦身：只留品牌，账号（用户名/退出）收到「更多」页 */
   header.topbar{padding:10px 14px;gap:10px}
   .brand .sub{display:none}
-  .who-name{max-width:110px}
+  .who{display:none}
 
-  /* 底部导航条：fixed + 横向滚动 + scroll-snap；刘海/手势条用 env() 避让 */
+  /* 底部导航：收敛为 4 个固定 tab（对话/知识库/书籍/更多），次要能力收进「更多」。
+     不再横滚、不需要渐隐——一眼看到全部入口，才是移动 App 的 Tab Bar 观感。
+     「更多」项由 app.js 注入（改 HTML 会波及 10 个页面，注入只动一处）。 */
+  .nav a[data-nav="mine"],
+  .nav a[data-nav="conflicts"],
+  .nav a[data-nav="brief"],
+  .nav a[data-nav="l4"],
+  .nav a[data-nav="l5"],
+  .nav a[data-nav="notify"]{display:none}
+  .nav a[data-nav="more"]{display:inline-flex}
   .nav{
     position:fixed;left:0;right:0;bottom:0;z-index:80;margin:0;
     display:flex;gap:2px;
-    overflow-x:auto;overflow-y:hidden;
-    scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;
     padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));
     background:rgba(255,255,255,.92);
     -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
     border-top:1px solid var(--border);
     box-shadow:0 -4px 16px rgba(26,32,51,.08);
-    /* 两侧渐隐：9 项在 375 宽下总宽 632px，且滚动条被隐藏——
-       没有这个提示，用户不会知道屏幕外还有 4 项。
-       遮罩挂在滚动容器上，位置固定、不随内容滚动；14px 边距保证文字不被削。 */
-    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%);
-    mask-image:linear-gradient(to right,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%);
   }
-  .nav::-webkit-scrollbar{display:none}
-  /* 滑到两端时撤掉对应一侧的渐隐（.at-start / .at-end 由 app.js 按 scrollLeft 切换），
-     否则最右一项永远半淡。两端都不溢出（桌面压成一条的矮窗口）时两侧都不渐变。 */
-  .nav.at-start{
-    -webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 18px),transparent 100%);
-    mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 18px),transparent 100%);
-  }
-  .nav.at-end{
-    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 18px,#000 100%);
-    mask-image:linear-gradient(to right,transparent 0,#000 18px,#000 100%);
-  }
-  .nav.at-start.at-end{-webkit-mask-image:none;mask-image:none}
   .nav a{
-    flex:0 0 auto;scroll-snap-align:center;
+    flex:1 1 0;min-width:0;
     display:inline-flex;align-items:center;justify-content:center;
-    min-height:44px;min-width:44px;padding:10px 12px;font-size:13.5px;
+    min-height:44px;padding:10px 12px;font-size:13.5px;
   }
 
   /* 内容让出底部导航 */
@@ -915,6 +943,27 @@ a.ghost:hover{border-color:var(--accent);color:var(--accent);box-shadow:var(--sh
     padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));
     font-size:15px;
   }
+
+  /* 二级页（从「更多」进入的能力页）：底部不放 4 tab，顶部返回键替代。
+     桌面 9 项仍平铺，这些规则只在移动端收走导航。 */
+  body[data-page="mine"] .nav,
+  body[data-page="conflicts"] .nav,
+  body[data-page="brief"] .nav,
+  body[data-page="l4"] .nav,
+  body[data-page="l5"] .nav,
+  body[data-page="notify"] .nav{display:none}
+  body[data-page="mine"],
+  body[data-page="conflicts"],
+  body[data-page="brief"],
+  body[data-page="l4"],
+  body[data-page="l5"],
+  body[data-page="notify"]{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .back-btn{
+    display:inline-flex;align-items:center;
+    color:var(--accent);font-size:14px;font-weight:500;
+    text-decoration:none;padding:8px 8px 8px 0;
+  }
+  .back-btn::before{content:"‹";font-size:20px;line-height:1;margin-right:3px}
 
   /* 触控目标补课：按钮/输入 ≥44px；输入框 16px 防 iOS 聚焦缩放 */
   button,button.sm{min-height:44px;padding:10px 16px;font-size:14px}

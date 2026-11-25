@@ -237,6 +237,42 @@ window.CC = (function () {
     }
   }
 
+  /* 移动端导航收敛：注入「更多」tab。改 HTML 会波及 10 个页面，注入只动这一处。
+     桌面端 9 项已平铺，CSS 里 `.nav a[data-nav="more"]{display:none}` 把这项藏掉；
+     移动端反过来——次要 6 项藏掉，只剩 对话/知识库/书籍/更多 四个 tab。 */
+  function injectMoreTab() {
+    var nav = document.querySelector('.nav');
+    if (!nav || document.querySelector('.nav a[data-nav="more"]')) {
+      return;
+    }
+    var a = document.createElement('a');
+    a.href = 'more.html';
+    a.setAttribute('data-nav', 'more');
+    a.textContent = '更多';
+    nav.appendChild(a);
+  }
+
+  /* 二级页（从「更多」进入的 6 个能力页）移动端顶部给返回键：底部 4 tab 里没有
+     它们的位置，没有返回键用户会困在页里。返回键桌面隐藏（桌面 9 项仍平铺）。 */
+  var SECONDARY_PAGES = ['mine', 'conflicts', 'brief', 'l4', 'l5', 'notify'];
+
+  function injectBackButton() {
+    var page = document.body.getAttribute('data-page');
+    if (SECONDARY_PAGES.indexOf(page) === -1) {
+      return;
+    }
+    var bar = document.querySelector('.topbar');
+    if (!bar || bar.querySelector('.back-btn')) {
+      return;
+    }
+    var a = document.createElement('a');
+    a.className = 'back-btn';
+    a.href = 'more.html';
+    a.setAttribute('aria-label', '返回更多');
+    a.textContent = '返回';
+    bar.insertBefore(a, bar.firstChild);
+  }
+
   /* 高亮当前页对应的导航项。
      手机上底部导航是 8 项的横向滚动条（375px 屏只看得到约 4 项），靠后的页面
      （冲突 / 简报 / 路径修正 / 诊断 / 通知）高亮项默认停在屏幕外——用户既看不出
@@ -310,6 +346,12 @@ window.CC = (function () {
     if ($('#pwa-install')) {
       return;
     }
+    // 安装引导只在「进入产品前」的首页/登录页出现：登录后的工作页顶部是
+    // 对话头/用户卡等真实内容，悬浮横幅一盖就把它们遮掉（移动端尤其明显）。
+    var page = document.body.getAttribute('data-page');
+    if (page !== 'home' && page !== 'login') {
+      return;
+    }
     var bar = document.createElement('div');
     bar.id = 'pwa-install';
     bar.innerHTML = '<span>把「认知副驾」装到手机桌面，随时打开</span>' +
@@ -359,6 +401,8 @@ window.CC = (function () {
     }
   }
   dropModifierEnterHint();
+  injectMoreTab();
+  injectBackButton();
 
   /* 底部导航在 375 宽下装不下 9 项（总宽 632px、可视 375px），两侧用 CSS 渐隐提示
      「屏幕外还有」。但遮罩固定在容器上，滑到最右端时最后一项会一直半淡——看不清，
