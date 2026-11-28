@@ -393,6 +393,56 @@ def test_confidence_is_clamped():
     assert CapabilityRoute(capability="l1", confidence=-2).confidence == 0.0
 
 
+# ---- 低置信度门禁 -----------------------------------------------------------
+#
+# 模型分流的 confidence 字段不能只是「算了、埋点了、然后丢一边」——它必须用来
+# 拦截：模型自己都没把握的判定，不执行任何能力。判错一个能力的代价远大于多聊一轮，
+# 尤其是 knowledge_add（往库里写）、research / book_find（联网检索）这类有副作用的动作，
+# 做错了就是往用户数据里塞噪音。落回 chat 不丢信息（通用对话自带知识库上下文），
+# 只是把「没听懂」显式地交给下一轮。
+
+
+def test_low_confidence_model_route_falls_back_to_chat(session):
+    """模型判了个能力但 confidence 很低 → 回落通用对话，不执行那个能力。"""
+    router, _ = _router(
+        session,
+        ['{"capability":"knowledge_add","args":{"title":"x","content":"y"},"confidence":0.3}'],
+    )
+    route = router.route("帮我看看这个", user_id="u1")
+    assert route.capability == "chat"
+    # 仍标 model：是模型判的、被门禁拦下，与「模型挂了」的 fallback 要能区分
+    assert route.source == "model"
+
+
+def test_low_confidence_chat_is_untouched(session):
+    """低置信度落到 chat 本身就是最保守分支，门禁不该做二次处理。"""
+    router, _ = _router(session, ['{"capability":"chat","args":{},"confidence":0.2}'])
+    route = router.route("随便聊聊", user_id="u1")
+    assert route.capability == "chat"
+
+
+def test_high_confidence_is_not_guarded(session):
+    """高置信度判定照常执行，门禁不得误伤。"""
+    router, _ = _router(session, ['{"capability":"l4_plan","args":{},"confidence":0.8}'])
+    route = router.route("生成周计划", user_id="u1")
+    assert route.capability == "l4_plan"
+
+
+def test_local_and_fallback_bypass_guard(session):
+    """门禁只管模型判定：本地规则（confidence=1.0）与模型挂掉后的兜底都不该被拦。"""
+    from app.llm.exceptions import NonRetryableLLMError
+
+    class Boom(LLMProvider):
+        def chat(self, *, model, reasoning, messages, tools=None, response_format=None,
+                 task_type="default"):
+            raise NonRetryableLLMError("模型挂了")
+
+    router = CapabilityRouter(ModelGateway(provider=Boom()), session)
+    route = router.route("生成周计划", user_id="u1")
+    assert route.capability == "l4_plan"
+    assert route.source == "fallback"
+
+
 def test_known_capabilities_cover_catalog():
     for spec in CAPABILITY_CATALOG:
         assert spec.capability in KNOWN_CAPABILITIES, spec.capability

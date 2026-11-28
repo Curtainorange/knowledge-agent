@@ -52,6 +52,14 @@ KNOWN_CAPABILITIES: tuple[str, ...] = (
 # 未识别 / 判定不明确时的归宿。**所有兜底都落到这里**。
 FALLBACK_CAPABILITY = "chat"
 
+# 模型分流的置信度门禁：低于这个值的判定不执行能力、回落通用对话。
+# 判错一个能力的代价远大于多聊一轮——尤其 knowledge_add（往库里写）、
+# research / book_find（联网检索）这类有副作用的动作，做错了就是往用户数据里塞噪音。
+# 落回 chat 不丢信息（通用对话自带知识库上下文），只是把「没听懂」显式交给下一轮。
+# 这是「判不准就退到最保守分支」的落地。阈值依赖真实模型的 confidence 分布，
+# 真机验证后可按需再调（Mock 测不出真实 confidence 的取值习惯）。
+MIN_MODEL_CONFIDENCE = 0.5
+
 # 目前已经真正接进对话的能力。其余能力路由层认得、但由 copilot 回一张「去哪儿」的引导卡，
 # 而不是假装做完了——「路由认得」与「能力已接入」必须分开，否则用户会以为功能坏了。
 WIRED_CAPABILITIES: frozenset[str] = frozenset({
@@ -686,4 +694,18 @@ class CapabilityRouter:
                 reason="分流输出无法解析，回落通用对话", source="fallback",
             )
         route.source = "model"
+        # 低置信度门禁：模型自己都没把握的判定，不执行任何能力，回落通用对话。
+        # 只看 model 路径——local（命令式规则，confidence=1.0 且判得窄）与 fallback
+        # （模型挂了才走的兜底）都不该被这道门拦。
+        if route.capability != FALLBACK_CAPABILITY and route.confidence < MIN_MODEL_CONFIDENCE:
+            logger.info(
+                "capability routing low-confidence: %s -> chat (confidence=%.2f)",
+                route.capability, route.confidence,
+            )
+            return CapabilityRoute(
+                capability=FALLBACK_CAPABILITY,
+                confidence=route.confidence,
+                reason=f"模型置信度过低（{route.confidence:.2f}），回落通用对话",
+                source="model",
+            )
         return route
