@@ -469,3 +469,25 @@ def test_cost_is_recorded_for_routing(session):
     from app.llm.prompts import AGENT_ROUTE
 
     assert rows[0].prompt_version == AGENT_ROUTE.version
+
+
+def test_route_prompt_enumerates_all_known_capabilities():
+    """分流 prompt 的能力枚举必须与 KNOWN_CAPABILITIES 完全对齐。
+
+    漏了某个能力，模型分流层就永远判不出它（只能靠本地 hint 盲猜或直接不可达）；
+    多了某个能力，模型输出后会被 _coerce 收敛成 chat。这一处是「接新能力改五处」里
+    最容易被漏的——router 的 KNOWN / WIRED / CATALOG、copilot 的 handlers 都改了，
+    唯独 prompt 枚举忘了，能力在模型面前等于不存在。
+    """
+    import re
+
+    from app.llm.prompts import AGENT_ROUTE
+
+    m = re.search(r'"capability":"([^"]+)"', AGENT_ROUTE.text)
+    assert m is not None, "AGENT_ROUTE 里找不到 capability 枚举串"
+    enumerated = set(m.group(1).split("|"))
+
+    missing = set(KNOWN_CAPABILITIES) - enumerated
+    assert not missing, f"分流 prompt 枚举漏了这些能力：{sorted(missing)}"
+    extra = enumerated - set(KNOWN_CAPABILITIES) - {"chat"}
+    assert not extra, f"分流 prompt 枚举多了这些能力：{sorted(extra)}"

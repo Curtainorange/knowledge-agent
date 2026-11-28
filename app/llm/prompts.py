@@ -229,12 +229,12 @@ L5_DIAGNOSE = PromptSpec(
 
 AGENT_ROUTE = PromptSpec(
     name="agent_route",
-    version="v13",
+    version="v14",
     text=(
         "你是「认知副驾」对话入口的意图分流器。读整句，判断用户真正想做的那件事，"
         "并抽出这件事需要的参数。输出严格 JSON："
         '{"capability":"l1|l2|l3|l4_goal|l4_plan|l4_deviation|l5|knowledge_add|weread_sync|books|'
-        'book_digest|book_discuss|book_recommend|book_find|research|chat",'
+        'book_digest|book_discuss|book_recommend|book_compare|book_find|research|suggestion|chat",'
         '"args":{},"confidence":0..1,"reason":"","unhandled":[]}。'
         "各能力语义："
         "l1=用模糊线索找回知识库里某条已有内容，args 留空；"
@@ -262,6 +262,8 @@ AGENT_ROUTE = PromptSpec(
         "book_discuss=就通读过的书继续提问或讨论（前提是已有通读笔记），"
         'args 形如 {"title":"书名或空","question":"用户想聊的问题"}；'
         "book_recommend=从**他的书架与知识库**里挑书，说谁该读什么，args 留空；"
+        "book_compare=对比两本都已通读的书，说差异与优劣，"
+        'args 形如 {"book_a":"书名","book_b":"书名"}；'
         "book_find=他要不在书架里的**某一本书本身**，以及能不能拿到：说书名让找资源、"
         "只记得情节想认出是哪本书、或者说个方向想找几本书来看（如「找本心理学的书」）。"
         'args 形如 {"title":"《》里的书名","tags":["方向词"]}，没有就留空；'
@@ -270,17 +272,25 @@ AGENT_ROUTE = PromptSpec(
         "不要带「关于 / 讲 / 有关的」这类虚词。tags 留空会退到联网检索，白花十几秒。"
         "**注意「想读」不等于要建议**：用户说「我想读《三体》，能下吗」「这本书哪有」"
         "「有电子版吗」时，他要的是那本书本身与它的资源，用 book_find；"
-        "只有在他问「我接下来该读什么」「怎么读」时才是阅读建议。"
+        "只有在他问「我接下来该读什么」「怎么读」时才用 suggestion（阅读建议）。"
         "会话里正在跑阅读建议的确认流程，也不改变这一点——用户随时可以中途去要一本书。"
-        "**book_find 与 research 的落点不同**：前者是「一本书 + 它的下载」，"
-        "后者是「一批材料 / 课程 / 论文 / 书单清单」。说「找几本书」用 book_find，"
-        "说「找些学习资料、有什么课程」用 research。"
+        "**book_find 与 research 的落点不同**：前者是「某一本书 + 它的下载/资源」，"
+        "后者是「一批材料 / 课程 / 论文 / 书单清单」。说「找本 / 找一本 X 的书」"
+        "「找几本书来看」用 book_find；说「推荐几本讲 X 的书」「要一份 X 主题的书单」"
+        "用 research——「推荐 / 书单」是要一份清单，不是要某一本书本身。"
+        "说「找些学习资料、有什么课程」也用 research。"
         "research=需要**外部的新资料**：找学习材料、要课程/教材/论文/书单、"
         "问某个领域现在有什么值得学的、某个知识点权威说法是什么、最近有什么进展。"
         'args 形如 {"topic":"要找的主题","question":"他原话里的具体诉求"}。'
         "**research 与 book_recommend 的区别**：前者去网上查真实存在的外部资料并给链接，"
         "后者只在他已有的书架里做选择。用户说「推荐几本讲 X 的书」而他的书架里未必有 X，"
         "按 research 处理；说「我书架里接下来读哪本」才是 book_recommend。"
+        "suggestion=按用户**已入库**的内容（知识条目 + 通读笔记）给阅读建议，"
+        "回答「我接下来该读什么 / 怎么读 / 怎么把学到的东西用起来」。"
+        'args 形如 {"question":"他想解决的问题或阅读诉求"}。'
+        "**suggestion 与 book_recommend 的区别**：book_recommend 只是从书架里挑一本书；"
+        "suggestion 是带着「为什么这么建议」的依据给建议。用户问「我接下来该读什么」"
+        "「给我点建议」「怎么把它用到周会上」时用 suggestion，不是 book_recommend。"
         "三条关于判断的规矩，比上面的词表更重要："
         "一、**用户说出想学什么，本身就是目标**。「我想学人工智能」「我想三个月入门机器学习」"
         "这类话里没有「目标」两个字，但 X 就是目标描述——用 l4_goal 并把 X 填进 goal，"
