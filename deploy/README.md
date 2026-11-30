@@ -119,44 +119,62 @@ venv 建成后，所有依赖都装进 `E:\projects\renzhifujia\.venv`，
 
 venv 必须放在项目内，别放 `C:\Users\stu1\`——两个账号的用户目录不共享。
 
-## 2. 上传代码
+## 2. 打包与上传代码
 
-代码和模型分开打包——`models/` 在 `.gitignore` 里，不在提交包里，但**没有它语义检索会降级**。
+只打**运行期需要**的内容。`output/`（汇报 pptx 与视频，38.8MB）和 `UML课程/`（含 `plantuml.jar`
+21MB，共 38.7MB）服务器用不到；不排除时整包 79MB，排除后 5.4MB。`models/` 不在版本库里，
+但**没有它语义检索会降级**，所以模型单独打。
 
 ```bash
-# ① 代码：必须在**含最新提交的工作区**里打
-#    本项目同时开着多个 worktree（D:\知识学习智能体 在 loop/book-digest 分支，
-#    不含子路径改造的提交），在旧目录里打包会打出一个没有本次改动的包。
-cd /c/Users/Curtain/WorkBuddy/Worktrees/知识学习智能体/main-3a131297
-git log --oneline -1                       # 先确认是 b3b82fd 之后的提交
-git archive --format=zip -o /d/deploy-code.zip HEAD
-
-# ② 模型：数据文件不属于任何分支，从主目录拷
 cd /d/知识学习智能体
+git log --oneline -1          # 先确认打的是想要的那个提交
+git status --porcelain        # 包只含已提交内容：有代码改动没提交，打出来就是旧的
+
+# 一行式：HEAD 跟踪的顶层条目，减去 output / UML / UML课程
+git archive --format=zip -o /d/deploy-code.zip HEAD \
+  $(git -c core.quotepath=false ls-tree --name-only HEAD | grep -vxE 'output|UML|UML课程')
+
+# 模型（只有模型换了才需要）
 tar -czf /d/deploy-models.tar.gz models    # 约 24MB
 ```
+
+- 排除清单是**按 HEAD 的顶层条目自动派生**的，以后新增顶层目录会自己进包。手写白名单漏一个目录，
+  表现就是「代码更新了但行为没变」——本项目最贵的一类故障。
+- `-c core.quotepath=false` 不能省：默认中文目录名在 `ls-tree` 里是转义写法（`"UML\350..."`），
+  `grep -vx` 匹配不上，`UML课程/` 就会被打进去。
+- 打完自查：`ls -l /d/deploy-code.zip` 应在 5.4MB 左右；包内不许出现 `.env`、`*.db`、
+  `data/`、`models/`、`backups/`、`runtime/`，不许出现 `sk-` / `wrk-` / `SCT` 密钥。
 
 传到服务器三种方式，按条件选：
 
 1. **RDP 剪贴板**：直接在远程桌面里 `Ctrl+V` 粘贴文件（小文件最省事）；
 2. **RDP 驱动器映射**：远程桌面 → 显示选项 → 本地资源 → 详细信息 → 勾本地盘，
-   登录后服务器上会多出 `\\tsclient\D`，直接从中复制；
+   登录后服务器上会多出 `\\tsclient\D`，直接从中复制——**5MB 以上优先用这个，剪贴板传输会静默失败**；
 3. **共享文件夹 / 网盘**：文件大、网络稳时用。
 
-服务器上解压（先代码、后模型，都解到项目根）：
+服务器上解压（**先停服再覆盖**，都解到项目根）：
 
 ```cmd
 cd /d E:\projects\renzhifujia
-powershell -Command "Expand-Archive -Path '%USERPROFILE%\Desktop\deploy-code.zip' -DestinationPath '.' -Force"
+schtasks /end /tn cognition-copilot
+netstat -ano | findstr ":8010 "          rem 必须为空，否则 taskkill 掉占用的 PID
+powershell -Command "Expand-Archive -Path '\\tsclient\D\deploy-code.zip' -DestinationPath 'E:\projects\renzhifujia' -Force"
+dir app\main.py                          rem 验证解压真的落到了项目里
 tar -xzf "%USERPROFILE%\Desktop\deploy-models.tar.gz" -C .
+schtasks /run /tn cognition-copilot
 ```
+
+**`-DestinationPath` 必须写绝对路径，不要写 `.`。** 2026-11-30 实测踩过：`.` 指「当前目录」，
+当时 cmd 停在 `C:\Windows\System32`，整包被铺进了系统目录；而 System32 继承的 ACL 只给管理员
+「修改」不给「删除」，连 `move` 都被拒绝，清理极麻烦。同理 `cd` 之后要**看着提示符变了**再敲解压。
 
 > zip 用 PowerShell 解，别用 `tar -xf`：PATH 里若是 git 附带的 GNU tar，它不认 zip，
 > 会报 `not a tar archive`。`tar.gz` 两种 tar 都能解。
 
 `.env`、`dev.db`、`data\`、`models\` 都不在版本库里，**更新时不要覆盖它们**。
-有 git 且能访问远端时，直接 `git clone` 更省事，模型仍要单独拷。
-**已经手工拷过一次的目录**，不用重来——按 **9.0** 补成 git 仓库即可，拷进去的代码会被仓库版本替换。
+覆盖解压**不会删除**服务器上已被版本库删掉的文件——本项目 2026-11-09 之后代码目录没有删除记录，
+所以暂时无残留；将来若有删除，需要手工清掉对应文件。
+
 
 ## 3. 依赖与向量模型
 
