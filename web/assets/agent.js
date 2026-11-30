@@ -705,6 +705,24 @@ window.CCA = (function () {
       return '<div class="cf-block">' + head +
         (source.site ? '<span class="badge">' + esc(source.site) + '</span>' : '') + '</div>';
     }).join(''));
+    if ((card.local_books || []).length) {
+      /* 本地离线书目里同类、且真有 epub 的几本。
+         和上面的「参考来源」分两块：那边是去了解，这边是去拿，混排会让人点错。 */
+      parts.push('<div class="sg-refs-title">' + esc(card.local_title || '本地书目里能直接下') + '</div>');
+      parts.push(card.local_books.map(function (item) {
+        var head = '<strong>' + esc('《' + String(item.title || '') + '》') + '</strong>';
+        if (item.author) {
+          head += '<span class="meta">' + esc(item.author) + '</span>';
+        }
+        var rows = ['<div class="cf-block">' + head + '</div>'];
+        var res = safeHref(item.resource_url);
+        if (res && item.has_epub) {
+          rows.push('<div class="meta">有 epub：<a href="' + esc(res) +
+            '" target="_blank" rel="noopener noreferrer">打开下载页</a></div>');
+        }
+        return rows.join('');
+      }).join(''));
+    }
     if (card.note) {
       parts.push('<div class="notice">' + esc(card.note) + '</div>');
     }

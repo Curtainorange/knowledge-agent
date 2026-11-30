@@ -357,11 +357,14 @@ def execute_capability(
 
     if capability == "research":
         question = message or str((args or {}).get("question") or "")
+        topic = str((args or {}).get("topic") or "")
         result = research.advise(
             gateway=gateway, session=session, user_id=user_id,
-            question=question, topic=str((args or {}).get("topic") or ""),
+            question=question, topic=topic,
         )
-        return research_reply(result), research_card(key=key, result=result)
+        return research_reply(result), research_card(
+            key=key, result=result, local_books=_local_books_for(topic)
+        )
 
     if capability == "book_find":
         return _book_find(
@@ -453,6 +456,27 @@ def _execute_suggestion(
     intake.mark_ready_for_suggestion(ctx)
     intake.save(session, conversation=conversation, ctx=ctx)
     return sugg.reply_text(outcome), card
+
+
+def _local_books_for(topic: str) -> list:
+    """按方向词从离线书目里挑出**能直接下**的书，附在资料研究卡下面。
+
+    为什么要这一步：research 给的是「去哪了解」（外部来源，网页），而用户看到
+    「推荐几本讲 X 的书」时，真正想拿的往往是能进阅读器的那一本。目录里明明有、
+    却只给一堆网页链接，等于让他自己再搜一遍。
+
+    只在**有方向词**时查：`topic` 是模型从原句抽的（「心理学」），目录标签也按类目组织，
+    两边对得上。没有 topic 就去猜，只会捞出一批不相干的书。
+
+    匹配用的是 `catalog.browse` 的「互相包含」语义（「心理」能命中「心理学」），
+    所以 `topic` 带「书籍 / 书单」这类后缀也能命中，不必在这里再切词。
+    """
+    text = (topic or "").strip()
+    if not text:
+        return []
+    from app.books import catalog
+
+    return catalog.browse_catalog(tags=[text], limit=cards_mod.BOOK_FIND_ROWS)
 
 
 def _book_find(

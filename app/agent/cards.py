@@ -312,7 +312,7 @@ def recommend_reply(result) -> str:
 # 用户会误以为系统读过、也会误以为冲突检测会把它们算进去。
 
 
-def research_card(*, key: str, result) -> dict:
+def research_card(*, key: str, result, local_books=None) -> dict:
     sources = [
         {
             "title": (item.get("title") or item.get("url") or "")[:200],
@@ -328,12 +328,23 @@ def research_card(*, key: str, result) -> dict:
         # 「先拿材料再排计划」是最自然的下一步：这一句发出去就是一次 l4_plan。
         sends.append(_send("把这些材料排成周计划", f"帮我制定学习计划：{topic}"))
 
+    # 联网给的是「去哪了解」，本地离线书目给的是「去哪拿」。两者落点不同，
+    # 所以分两块放，不合并成一份列表——混在一起用户分不清哪条能直接下。
+    # 只取 epub 能读的那几本：网盘里只有 mobi/azw3 的条目给链接等于让人白下一份。
+    local = [
+        _resource_item(entry)
+        for entry in (local_books or [])
+        if getattr(entry, "has_epub", False)
+    ][:5]
+
     return {
         "kind": "research",
         "key": key,
         "state": result.state,          # ok | no_search | search_failed | failed
         "title": "参考来源" if sources else "",
         "sources": sources,
+        "local_books": local,
+        "local_title": "本地书目里这几本能直接下" if local else "",
         "queries": list(result.queries or [])[:5],
         "tool_calls": result.tool_calls,
         # 这句必须留在卡上：它是「外部资料 ≠ 你的知识」的唯一提示，
@@ -341,6 +352,7 @@ def research_card(*, key: str, result) -> dict:
         "note": result.note or "这些材料没有进你的知识库",
         "sends": sends,
     }
+
 
 
 def research_reply(result) -> str:

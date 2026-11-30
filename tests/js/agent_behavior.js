@@ -540,6 +540,29 @@ check('普通句子原样通过', bh('今天心情不错，随便聊聊') === '�
 check('单个星号不当粗体', bh('2 * 3 = 6') === '2 * 3 = 6');
 check('没闭合的 ** 原样保留', bh('**没写完') === '**没写完');
 
+/* ---- 资料研究卡：本地书目里能直接下的那几本 ------------------------------ */
+const researchWithLocal = CCA.renderCard({
+  kind: 'research', key: 'r1', state: 'ok', title: '参考来源',
+  sources: [{ title: 'OpenStax 心理学', url: 'https://openstax.org/x', site: 'openstax.org' }],
+  local_books: [{
+    title: '心理学与生活', author: '津巴多', tags: ['心理学'],
+    resource_url: 'https://pan.example/p/1', has_epub: true
+  }],
+  local_title: '本地书目里这几本能直接下',
+  queries: [], tool_calls: 1, note: '这些材料没有进你的知识库', sends: []
+});
+check('本地书目能直接下时给出下载页链接',
+  researchWithLocal.indexOf('打开下载页') !== -1 && researchWithLocal.indexOf('https://pan.example/p/1') !== -1);
+check('本地书目与参考来源分两节',
+  researchWithLocal.indexOf('本地书目里这几本能直接下') !== -1 && researchWithLocal.indexOf('参考来源') !== -1);
+
+const researchNoLocal = CCA.renderCard({
+  kind: 'research', key: 'r2', state: 'ok', title: '', sources: [], local_books: [],
+  queries: [], tool_calls: 0, note: '这些材料没有进你的知识库', sends: []
+});
+check('没有本地命中时不渲染光秃秃的下载分节',
+  researchNoLocal.indexOf('打开下载页') === -1 && researchNoLocal.indexOf('本地书目') === -1);
+
 console.log('');
 if (failed) {
   console.log('失败 ' + failed + ' 项');

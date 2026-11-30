@@ -293,3 +293,85 @@ def test_card_marks_external_and_keeps_links():
     assert card["sources"][0]["url"] == "https://zh.d2l.ai/"
     assert "没有进你的知识库" in card["note"]
     assert card["sends"] and "人工智能" in card["sends"][0]["message"]
+
+
+def test_card_attaches_local_epub_books_only():
+    """资料卡要顺带给「能直接下」的那几本；只有 mobi/azw3 的条目不进卡片。
+
+    为什么过滤而不是照原样列：上传白名单只认 .txt/.epub/.pdf，给一个 mobi 链接
+    等于让人白下一份、再以为阅读器坏了（与 book_find 同一条纪律）。
+    """
+    from app.agent.cards import research_card
+    from app.books.catalog import ResourceEntry
+
+    readable = ResourceEntry(
+        title="心理学与生活", author="津巴多", link="https://pan.example/p/1",
+        categories=("心理学",), formats=("epub", "mobi"),
+    )
+    mobi_only = ResourceEntry(
+        title="社会心理学", author="", link="https://pan.example/p/2",
+        categories=("心理学",), formats=("mobi",),
+    )
+    result = research.ResearchResult(text="推荐几本。", state="ok", topic="心理学")
+    card = research_card(key="k1", result=result, local_books=[readable, mobi_only])
+
+    assert [b["title"] for b in card["local_books"]] == ["心理学与生活"]
+    assert card["local_books"][0]["resource_url"] == "https://pan.example/p/1"
+    assert card["local_title"]
+
+    # 没有本地命中时不留空标题，免得前端渲染出一个光秃秃的分节
+    plain = research_card(key="k2", result=result, local_books=[])
+    assert plain["local_books"] == []
+    assert plain["local_title"] == ""
+
+
+def test_local_books_follow_topic_and_skip_empty(monkeypatch):
+    """方向词只认路由给的 `topic`：空 topic 不查目录——猜出来的书只会不相干。"""
+    from app.agent import turns
+    from app.books import catalog
+
+    seen: dict = {}
+    entry = catalog.ResourceEntry(
+        title="心理学与生活", link="https://pan.example/p/1",
+        categories=("心理学",), formats=("epub",),
+    )
+
+    def fake_browse(*, tags, limit):
+        seen["tags"] = list(tags)
+        seen["limit"] = limit
+        return [entry]
+
+    monkeypatch.setattr(catalog, "browse_catalog", fake_browse)
+
+    assert turns._local_books_for("心理学") == [entry]
+    assert seen["tags"] == ["心理学"]
+    assert turns._local_books_for("   ") == []
+
+
+def test_execute_research_carries_local_books_end_to_end(monkeypatch, session):
+    """整条链路：`execute_capability` 取到 topic → 查目录 → 落到卡片字段。
+
+    单测卡片、单测 `_local_books_for` 都通过，也可能因为分发里忘了传参而永远为空——
+    这类「单侧都对、合起来不通」本项目踩过两次，所以这里必须走一次真实分发。
+    """
+    from app.agent import research as research_mod
+    from app.agent import turns
+    from app.books import catalog
+
+    entry = catalog.ResourceEntry(
+        title="心理学与生活", author="津巴多", link="https://pan.example/p/1",
+        categories=("心理学",), formats=("epub",),
+    )
+    monkeypatch.setattr(
+        research_mod, "advise",
+        lambda **_: research_mod.ResearchResult(text="推荐几本。", state="ok", topic="心理学"),
+    )
+    monkeypatch.setattr(catalog, "browse_catalog", lambda **_: [entry])
+
+    _, card = turns.execute_capability(
+        "research", user_id="u1", session=session, gateway=None, key="k1",
+        args={"topic": "心理学"}, message="推荐几本心理学的书",
+    )
+
+    assert card["kind"] == "research"
+    assert [b["title"] for b in card["local_books"]] == ["心理学与生活"]
