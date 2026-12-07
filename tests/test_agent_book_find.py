@@ -57,7 +57,7 @@ def model_says(monkeypatch):
     def _apply(capability: str = "book_find", **args):
         from app.agent.router import CapabilityRoute
 
-        def _fake(self, text, *, user_id, history=None, hint=None):
+        def _fake(self, text, *, user_id, history=None, hint=None, pending=""):
             return CapabilityRoute(
                 capability=capability,
                 args=args,

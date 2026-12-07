@@ -164,6 +164,7 @@ def _strip_correction(text: str) -> str:
 logger = logging.getLogger(__name__)
 
 _TITLE_MAX = 256
+_CLARIFICATION_SOURCE = "agent_clarification"
 
 
 @dataclass
@@ -249,14 +250,17 @@ class Copilot:
         # 澄清态下不调模型分流：用户这句话极可能就是对追问的回答，
         # 再花一次调用猜意图既费钱又可能把澄清打断（命令式规则仍然生效）。
         clarifying = (conversation.state or "") == "clarifying"
+        pending = self._pending_prompt(conversation)
         route = self._router.route(
             message, user_id=user_id, allow_model=not clarifying or text_request,
             history=self._recent_dialogue(conversation),
+            pending=pending,
         )
         note_example = _NOTE_EXAMPLE.search(text) if route.capability == "knowledge_add" else None
         if note_example and not _TEXT_REQUEST.search(text[:note_example.start()]):
             text_request = False
-        if text_request or (leave_flow and not text[leave_flow.end():].strip(" ，,。.!！；;\t\n")):
+        only_leaving = leave_flow and not text[leave_flow.end():].strip(" ，,。.!！；;\t\n")
+        if only_leaving or (text_request and not route.clarification):
             route = CapabilityRoute(
                 capability=FALLBACK_CAPABILITY, confidence=1.0,
                 reason="用户要求先给文字回复或退出当前流程", source="local",
@@ -272,13 +276,15 @@ class Copilot:
         # 放在这里而不是 preflight，是因为它不是「前提不满足」（那是失败），
         # 而是流程的下一步——用户答完这几项，自然就往下走了。
         early = None
-        if (text_request or leave_flow) and route.capability == FALLBACK_CAPABILITY:
+        if route.clarification:
+            early = (route.clarification, None)
+        elif (text_request or leave_flow) and route.capability == FALLBACK_CAPABILITY:
             pass
         elif route.capability == "suggestion":
             early = self._suggestion_gate(
                 conversation, user_id=user_id, message=message, route=route
             )
-        elif (conversation.state or "") == "probing":
+        elif conversation.state == "probing" and route.answers_pending is not False:
             # 等复述态：用户这句话就是对"用一句话说说它是什么"的回答。
             # 复述只能靠说话（卡片里的文本框要另开一套提交交互），
             # 所以这条路必须由对话入口接住，否则用户说完会被当成普通聊天。
@@ -286,6 +292,7 @@ class Copilot:
         elif (
             route.source != "local"
             and route.capability not in INTAKE_BYPASS
+            and route.answers_pending is not False
             and self._intake_wants(message, conversation)
         ):
             # 确认期接管：用户大概率是在回答「想解决什么 / 目标 / 水平」，而不是闲聊。
@@ -307,7 +314,11 @@ class Copilot:
 
         if early is not None:
             reply, card = early
-            self._append_exchange(repo, conversation, message, reply, card)
+            if route.clarification:
+                repo.append_message(conversation, "user", message, source=SOURCE)
+                repo.append_message(conversation, "assistant", reply, source=_CLARIFICATION_SOURCE)
+            else:
+                self._append_exchange(repo, conversation, message, reply, card)
         elif self._runs_async(route.capability):
             # 开跑前先确认这事现在做得成：前提不满足就同步回提示卡，
             # 别先发 pending 卡、让后台跑一趟才发现做不了（用户会白等一个轮询周期）
@@ -528,6 +539,16 @@ class Copilot:
         intake.save(self._session, conversation=conversation, ctx=ctx)
         return reply, card
 
+    @staticmethod
+    def _pending_prompt(conversation) -> str:
+        if conversation.state == "probing":
+            return "理解度小题，等用户用自己的话复述当前材料"
+        context = intake.IntakeContext.from_dict(conversation.reading_context)
+        if context.awaiting:
+            labels = "、".join(intake.SLOT_LABELS.get(slot, slot) for slot in context.missing)
+            return f"阅读确认，等用户补充{labels}"
+        return ""
+
     def _intake_wants(self, message: str, conversation) -> bool:
         """这句话该不该当成「确认回答」而不是闲聊。
 
@@ -606,6 +627,15 @@ class Copilot:
     def _knowledge_add(self, repo, conversation, *, user_id, message, route):
         example = _NOTE_EXAMPLE.search(message)
         note = self._note_args(message[:example.start()] if example else message, route)
+        history = conversation.messages or []
+        if history and history[-1].get("source") == _CLARIFICATION_SOURCE:
+            content = route.args.get("content")
+            if isinstance(content, str) and content.strip():
+                content = content.strip()
+                # An answer like "B" selects earlier text. Store it only if we can find it verbatim.
+                if any(content in str(item.get("content") or "") for item in history[-6:]):
+                    note["content"] = content
+                    note["title"] = content.splitlines()[0][:_TITLE_MAX]
         if not note["content"]:
             card = note_empty_card()
             self._append_exchange(repo, conversation, message, card["note"], card)

@@ -142,6 +142,8 @@ class CapabilityRoute(BaseModel):
     confidence: float = 0.0
     reason: str = ""
     unhandled: list[str] = Field(default_factory=list)
+    clarification: str = ""
+    answers_pending: bool | None = None
     source: str = "model"  # local | model | fallback
 
     @model_validator(mode="before")
@@ -167,6 +169,10 @@ class CapabilityRoute(BaseModel):
         if not isinstance(fixed.get("reason"), str):
             fixed["reason"] = ""
         fixed["unhandled"] = _clean_unhandled(fixed.get("unhandled"))
+        question = fixed.get("clarification")
+        fixed["clarification"] = question.strip()[:180] if isinstance(question, str) else ""
+        if not isinstance(fixed.get("answers_pending"), bool):
+            fixed["answers_pending"] = None
         return fixed
 
 
@@ -596,6 +602,7 @@ class CapabilityRouter:
         user_id: str = "anonymous",
         allow_model: bool = True,
         history: list[dict] | None = None,
+        pending: str = "",
     ) -> CapabilityRoute:
         """分流一次。**唯一的判官是模型**，本地规则只提供先验线索。
 
@@ -632,7 +639,7 @@ class CapabilityRouter:
 
         try:
             return self._model_route(
-                text, user_id=user_id, history=history, hint=local
+                text, user_id=user_id, history=history, hint=local, pending=pending
             )
         except LLMError as exc:
             # 模型挂了不等于整轮对话该失败。这时本地先验是唯一还能用的判断，
@@ -650,7 +657,7 @@ class CapabilityRouter:
 
     def _model_route(
         self, text: str, *, user_id: str, history: list[dict] | None = None,
-        hint: CapabilityRoute | None = None,
+        hint: CapabilityRoute | None = None, pending: str = "",
     ) -> CapabilityRoute:
         """让模型判意图。`hint` 是本地规则的初判——只作参考，不预设结论。"""
         messages = [{"role": "system", "content": AGENT_ROUTE.text}]
@@ -668,6 +675,8 @@ class CapabilityRouter:
                 f"依据只是句子里出现了相关词。请按整句的真实意图判断，"
                 f"整句主意图是别的就覆盖它；没命中也不代表该归到 chat。"
             )
+        if pending:
+            parts.append(f"仍在等待的问答：{pending}。判断本轮是否在回答它。")
         parts.append(f"用户这句话是：\n{text}\n\n请输出路由 JSON。")
         messages.append({"role": "user", "content": "\n\n".join(parts)})
 
@@ -694,6 +703,8 @@ class CapabilityRouter:
                 reason="分流输出无法解析，回落通用对话", source="fallback",
             )
         route.source = "model"
+        if route.clarification:
+            return route.model_copy(update={"capability": FALLBACK_CAPABILITY, "args": {}, "unhandled": []})
         # 低置信度门禁：模型自己都没把握的判定，不执行任何能力，回落通用对话。
         # 只看 model 路径——local（命令式规则，confidence=1.0 且判得窄）与 fallback
         # （模型挂了才走的兜底）都不该被这道门拦。
@@ -707,5 +718,6 @@ class CapabilityRouter:
                 confidence=route.confidence,
                 reason=f"模型置信度过低（{route.confidence:.2f}），回落通用对话",
                 source="model",
+                answers_pending=route.answers_pending,
             )
         return route

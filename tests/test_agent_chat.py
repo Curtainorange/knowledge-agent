@@ -152,6 +152,51 @@ def test_explicit_topic_change_releases_reading_intake(client, session, provider
     assert not session.get(Conversation, cid).reading_context["awaiting"]
 
 
+def test_new_question_can_bypass_reading_intake_without_cancel_phrase(client, session, provider):
+    headers = auth_headers(client, "agent_intake_new_topic")
+    _seed_item(client, headers, "训练", "刻意练习需要反馈")
+    start = client.post("/api/v1/agent/start", json={}, headers=headers).json()
+    cid = start["conversation_id"]
+    assert start["messages"][0]["card"]["kind"] == "reading_intake"
+    provider.rows = [
+        json.dumps({"capability": "chat", "confidence": 0.9, "answers_pending": False}),
+        "机会成本是你为了一个选择而放弃的最佳替代收益。",
+    ]
+    answer = _send(client, headers, "什么是机会成本？用买咖啡举个生活例子。", cid)
+    assert answer["card"] is None
+    assert answer["reply"] == "机会成本是你为了一个选择而放弃的最佳替代收益。"
+    session.expire_all()
+    assert session.get(Conversation, cid).reading_context["awaiting"]
+
+
+def test_ambiguous_reference_asks_once_before_writing_and_resumes_after_answer(client, session, provider):
+    headers = auth_headers(client, "agent_ambiguous_reference")
+    provider.rows = [
+        json.dumps({"capability": "chat", "confidence": 0.9}),
+        "方案 A 是做错题，方案 B 是写概念卡，两种都可以。",
+        json.dumps({
+            "capability": "knowledge_add", "confidence": 0.3,
+            "args": {"content": "做错题"}, "clarification": "你想存方案 A（做错题）还是方案 B（写概念卡）？",
+        }),
+    ]
+    first = _send(client, headers, "我在考虑做错题或写概念卡，先说说这两个选项。")
+    cid = first["conversation_id"]
+    answer = _send(client, headers, "把刚才那个方案记下来。", cid)
+    assert answer["reply"] == "你想存方案 A（做错题）还是方案 B（写概念卡）？"
+    assert answer["card"] is None
+    assert provider.task_types.count("multi_turn_dialogue") == 1
+    assert session.query(KnowledgeItem).count() == 0
+    assert _messages(session, cid)[-1]["content"] == answer["reply"]
+
+    provider.rows = [json.dumps({
+        "capability": "knowledge_add", "confidence": 0.9,
+        "args": {"title": "写概念卡", "content": "写概念卡"},
+    })]
+    resumed = _send(client, headers, "B，写概念卡。", cid)
+    assert resumed["card"]["kind"] == "knowledge_created"
+    assert session.query(KnowledgeItem).one().title == "写概念卡"
+
+
 @pytest.mark.parametrize("connector", ["，同时给我", "，"])
 def test_note_and_example_share_one_reply(client, session, provider, connector):
     headers = auth_headers(client, "agent_note_example")
