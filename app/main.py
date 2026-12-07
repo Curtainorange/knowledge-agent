@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.endpoints import (
-    agent, auth, books, chat, doctor, events, health, knowledge, l1, l2, l3, l4, l5, preferences,
+    agent, auth, book_community, books, chat, doctor, events, health, knowledge, l1, l2, l3, l4, l5, preferences,
     push, weread,
 )
 from app.core import logging as core_logging
@@ -156,6 +156,7 @@ app.include_router(agent.router)
 app.include_router(chat.router)
 app.include_router(knowledge.router)
 app.include_router(books.router)
+app.include_router(book_community.router)
 app.include_router(weread.router)
 app.include_router(l1.router)
 app.include_router(l2.router)
