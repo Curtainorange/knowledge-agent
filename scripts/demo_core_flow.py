@@ -18,7 +18,7 @@
 
 ## 两种模式
 
-- `--mode mock`（默认）：清空两个 KEY，走 `MockProvider`。几秒跑完、不花钱，
+- `--mode mock`（默认）：清空两个 KEY，走回放结构化结果的 `DemoProvider`。几秒跑完、不花钱，
   适合每次改动后跑和 CI。
 - `--mode real`：用 `.env` 里的真实 KEY。会真的花 API 费用（约 30s / 轮），
   只在演示前或改了提示词之后跑。
@@ -76,6 +76,7 @@ settings.push_schedule_enabled = False    # 演示不需要定时推送
 # 轮询上限：mock 秒回，real 有模型延迟
 WAIT_MOCK = 90.0
 WAIT_REAL = 300.0
+PLAN_REQUEST = "生成周计划"
 
 # 自建的 engine 都要登记：SQLite 文件被连接占着时删不掉，
 # 而「删不掉」在 Windows 上只报一句不相干的 WinError 32（smoke_modules 踩过）。
@@ -111,6 +112,8 @@ def _evidence_ids_in(messages: list[dict]) -> list[str]:
 
 
 def _demo_text(task_type: str, messages: list[dict]) -> str:
+    if task_type == "capability_routing" and PLAN_REQUEST in messages[-1]["content"].splitlines():
+        return json.dumps({"capability": "l4_plan", "confidence": 0.99})
     if task_type == "reading_suggestion":
         ids = _evidence_ids_in(messages)[:2]
         return json.dumps({
@@ -498,7 +501,12 @@ def step5_plan(client, headers: dict, conversation_id: str, *, timeout: float) -
     if resp.status_code not in (200, 201):
         _fail(f"建目标失败 {resp.status_code}：{resp.text[:200]}")
 
-    _chat(client, headers, conversation_id, "生成周计划")
+    reply = _chat(client, headers, conversation_id, PLAN_REQUEST)
+    if reply.get("capability") != "l4_plan":
+        _fail(
+            f"周计划分流失败：期望 l4_plan，实际 {reply.get('capability')!r}"
+            f"（分流来源 {reply.get('decided_by') or '未知'}）"
+        )
     card = _wait_card(client, headers, conversation_id, "l4_plan", timeout=timeout)
     if card.get("state") != "ok":
         _fail(f"计划卡 state={card.get('state')}：{card.get('note')}")

@@ -67,6 +67,9 @@ jobs:
             echo "::warning title=pytest-tail::$line"
           done
 
+      - name: 核心流程端到端演示
+        run: python scripts/demo_core_flow.py --mode mock --repeat 2
+
       - name: 前端语法检查
         # node 随 ubuntu-latest 预装；这一步与 tests/js 的运行时验证互为补充
         run: |

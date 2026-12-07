@@ -39,6 +39,13 @@ def test_workflow_triggers_on_push_and_pr() -> None:
     assert "3.12" in text
 
 
+def test_workflow_runs_mock_core_flow() -> None:
+    """发布门禁默认执行完整的双轮 Mock 演示。"""
+    lines = WORKFLOW.read_text(encoding="utf-8").splitlines()
+    command = "run: python scripts/demo_core_flow.py --mode mock --repeat 2"
+    assert command in {line.strip() for line in lines}
+
+
 def test_workflow_is_valid_yaml() -> None:
     """结构层面再验一次：YAML 不合法的话 GitHub 会直接不跑，而且报错藏在网页上。
 
