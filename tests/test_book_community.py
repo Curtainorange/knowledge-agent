@@ -49,6 +49,14 @@ def test_readers_find_share_and_resolve_book_request(client, session, monkeypatc
         assert response.status_code == 201
     posts = client.get(f"{API}/posts", params={"title": "异乡读书笔记"}, headers=seeker).json()
     assert {post["kind"] for post in posts["items"]} == {"request", "share", "discussion"}
+    assert {post["kind"]: post["reply_count"] for post in posts["items"]} == {
+        "request": 1, "share": 0, "discussion": 0,
+    }
+    assert detail["reply_count"] == 1
+    filtered = client.get(f"{API}/posts", params={
+        "title": "异乡读书笔记", "kind": "discussion",
+    }, headers=seeker).json()
+    assert [post["kind"] for post in filtered["items"]] == ["discussion"]
 
 
 def test_community_rejects_invalid_links_and_shares_without_resources(client, session):

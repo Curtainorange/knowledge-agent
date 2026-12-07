@@ -1,7 +1,7 @@
 """书友社区的持久化与查询。社区帖子对已登录用户共享，状态变更限定发帖人。"""
 from unicodedata import normalize
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.domain.models.book import CommunityPost, CommunityReply
@@ -17,11 +17,16 @@ class BookCommunityRepository:
     def __init__(self, session: Session):
         self.session = session
 
-    def list_posts(self, title: str, offset: int, limit: int):
-        query = select(CommunityPost, User).join(User, CommunityPost.user_id == User.id)
+    def list_posts(self, title: str, offset: int, limit: int, *, kind: str | None = None):
+        reply_count = select(func.count()).select_from(CommunityReply).where(
+            CommunityReply.post_id == CommunityPost.id,
+        ).scalar_subquery()
+        query = select(CommunityPost, User, reply_count).join(User, CommunityPost.user_id == User.id)
         key = title_key(title)
         if key:
             query = query.where(CommunityPost.title_key.contains(key, autoescape=True))
+        if kind is not None:
+            query = query.where(CommunityPost.kind == kind)
         return self.session.execute(query.order_by(
             CommunityPost.created_at.desc(), CommunityPost.id.desc(),
         ).offset(offset).limit(limit)).all()
@@ -39,6 +44,11 @@ class BookCommunityRepository:
             .order_by(CommunityReply.created_at.desc(), CommunityReply.id.desc())
             .offset(offset).limit(limit),
         ).all()
+
+    def count_replies(self, post_id: str) -> int:
+        return self.session.scalar(select(func.count()).select_from(CommunityReply).where(
+            CommunityReply.post_id == post_id,
+        ))
 
     def add(self, entry: CommunityPost | CommunityReply) -> None:
         self.session.add(entry)

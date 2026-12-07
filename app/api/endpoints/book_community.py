@@ -13,6 +13,7 @@ from app.domain.models.user import User
 router = APIRouter(prefix="/api/v1/book-community", tags=["book-community"])
 Reader = Annotated[User, Depends(get_current_user)]
 DB = Annotated[Session, Depends(get_session)]
+PostKind = Literal["request", "share", "discussion"]
 _url_adapter = TypeAdapter(HttpUrl)
 _PAGE_SIZE = 20
 
@@ -30,7 +31,7 @@ class ReplyInput(BaseModel):
 
 
 class PostInput(ReplyInput):
-    kind: Literal["request", "share", "discussion"]
+    kind: PostKind
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
     book_author: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
 
@@ -84,10 +85,14 @@ def list_posts(
     reader: Reader, session: DB,
     title: Annotated[str, Query(max_length=200)] = "",
     offset: Annotated[int, Query(ge=0)] = 0,
+    kind: PostKind | None = None,
 ):
-    rows = BookCommunityRepository(session).list_posts(title, offset, _PAGE_SIZE + 1)
+    rows = BookCommunityRepository(session).list_posts(title, offset, _PAGE_SIZE + 1, kind=kind)
     return {
-        "items": [_post(post, author, reader) for post, author in rows[:_PAGE_SIZE]],
+        "items": [
+            {**_post(post, author, reader), "reply_count": count}
+            for post, author, count in rows[:_PAGE_SIZE]
+        ],
         "has_more": len(rows) > _PAGE_SIZE,
     }
 
@@ -118,6 +123,7 @@ def get_post(
     rows = repo.list_replies(post_id, offset, _PAGE_SIZE + 1)
     return {
         **_post(post, author, reader),
+        "reply_count": repo.count_replies(post_id),
         "replies": [_entry(reply, user) for reply, user in rows[:_PAGE_SIZE]],
         "has_more": len(rows) > _PAGE_SIZE,
         "has_resource_reply": repo.has_resource_reply(post_id),
