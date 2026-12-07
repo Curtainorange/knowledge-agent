@@ -49,6 +49,18 @@ def check_dialogue(client: TestClient) -> None:
           and ("超市" in text or "货架" in text) and len(re.findall(r"[？?]", text)) == 1
           and not re.search(r"答案(?:是|[:：])|带上书名", text), text)
 
+    choices_cid = start()["conversation_id"]
+    send(choices_cid, "我在考虑两个候选方案，A 是每天复习错题，B 是每周写概念卡，都先不保存。请各用一句话说用途。")
+    ambiguous = send(choices_cid, "把刚才那个方案记下来。")
+    text = ambiguous["reply"]
+    check("两套方案先问清再保存", ambiguous["capability"] == "chat" and ambiguous["card"] is None
+          and "错题" in text and "概念卡" in text and len(re.findall(r"[？?]", text)) == 1, text)
+    if ambiguous["card"] is None and "？" in text:
+        selected = send(choices_cid, "B，每周写概念卡。")
+        card = selected["card"] or {}
+        check("澄清后保存选中的方案", card.get("kind") == "knowledge_created"
+              and "每周写概念卡" in card.get("title", ""), selected["reply"])
+
     plan_cid = start()["conversation_id"]
     # 只入队，测试进程不启动 worker，避免执行计划或触发资料检索。
     settings.worker_enabled = True
@@ -72,6 +84,10 @@ def check_dialogue(client: TestClient) -> None:
 
     opening = start()
     assert (opening["messages"][0]["card"] or {}).get("kind") == "reading_intake"
+    detour = send(opening["conversation_id"], "什么是机会成本？用买咖啡举个生活例子。")
+    text = detour["reply"]
+    check("阅读确认中直接回答独立问题", detour["card"] is None and "咖啡" in text
+          and re.search(r"放弃|错过|失去|舍弃", text), text)
     answer = send(opening["conversation_id"], "先不聊读书，帮我解释什么是沉没成本，20字以内。")
     text = answer["reply"].strip()
     check("退出确认后直接短答", answer["card"] is None and 3 <= len(text) <= 20

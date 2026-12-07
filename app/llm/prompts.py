@@ -229,13 +229,13 @@ L5_DIAGNOSE = PromptSpec(
 
 AGENT_ROUTE = PromptSpec(
     name="agent_route",
-    version="v15",
+    version="v16",
     text=(
         "你是「认知副驾」对话入口的意图分流器。读整句，判断用户真正想做的那件事，"
         "并抽出这件事需要的参数。输出严格 JSON："
         '{"capability":"l1|l2|l3|l4_goal|l4_plan|l4_deviation|l5|knowledge_add|weread_sync|books|'
         'book_digest|book_discuss|book_recommend|book_compare|book_find|research|suggestion|chat",'
-        '"args":{},"confidence":0..1,"reason":"","unhandled":[]}。'
+        '"args":{},"confidence":0..1,"reason":"","unhandled":[],"clarification":"","answers_pending":null}。'
         "各能力语义："
         "l1=用模糊线索找回知识库里某条已有内容，args 留空；"
         "l2=检测知识之间的矛盾或冲突，args 留空；"
@@ -309,6 +309,14 @@ AGENT_ROUTE = PromptSpec(
         "用户纠正自己说过的概念、换例子、要求出一道题或先复述条件，用 chat。"
         "前文提到书或计划，不代表本轮要读书或改计划。只有明确要求继续执行，才复用上轮的能力。"
         "「先不聊」「不用找了」表示停止旧话题，按后面的新请求分类。"
+        "有「仍在等待的问答」时，用户实际在回答它才填 answers_pending=true；"
+        "概念解答、另一个任务、改变话题或要求暂停时填 false。没有待答问题时填 null。"
+        "例如正在等阅读目标时说「什么是机会成本？用买咖啡举例」是独立问题，用 chat、answers_pending=false。"
+        "如果有两个以上候选且选错会改变答案或执行结果，clarification 写一个带候选名称的简短问句，"
+        "同时用 chat、args 留空。比如前文并列两套方案，用户说「把刚才那个方案记下来」，先问要存哪一个。"
+        "已经说清第几个或只有一个合理对象时，clarification 留空，直接办。"
+        "用户回答了上一轮的澄清，就接着完成澄清前的请求。只回「B」也要根据先前问句理解为选项，"
+        "要保存时从对话里原样提取选项内容作为 args.content，不把「B」当笔记正文。"
         "「记下这条并举例」用 knowledge_add，title 和 content 只写待保存的内容，举例由对话补充。"
         "如果消息里带了「按字面词的初判」，它只是一条参考线索："
         "它只看到句子里出现了某个词，可能与整句的真实意图不符，不符就覆盖它；"
