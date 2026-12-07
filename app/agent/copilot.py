@@ -72,6 +72,7 @@ from app.domain.repositories.conversation_repository import (
 )
 from app.feedback import events
 from app.ingestion.service import SOURCE_MANUAL, IngestionService
+from app.llm.exceptions import LLMError
 from app.llm.gateway import ModelGateway
 from app.retrieval.embedding import build_embedding
 
@@ -137,6 +138,11 @@ _TEXT_REQUEST = re.compile(
     r"(?:现在)?换(?:成|个)[^，,。！？；;]{0,24}(?:场景|例子))"
 )
 _MORE_ACTIONS = re.compile(r"(?:然后|接着|再)\s*(?:帮我|请)?(?:记|存|搜|找|生成|同步|扫描|执行)")
+_NOTE_EXAMPLE = re.compile(
+    r"[，,。；;]\s*(?:(?:同时|然后|顺便|再)\s*)?(?:(?:给|帮)我\s*)?"
+    r"(?P<request>举[^，,。！？；;]{0,40}(?:例子|反例|实例|一例)[^，,。！？；;]*)"
+)
+_EXAMPLE_REQUEST = re.compile(r"^(?:(?:再|同时|顺便|帮我|给我)[，,\s]*)*举")
 
 
 def _strip_correction(text: str) -> str:
@@ -246,6 +252,9 @@ class Copilot:
             message, user_id=user_id, allow_model=not clarifying or text_request,
             history=self._recent_dialogue(conversation),
         )
+        note_example = _NOTE_EXAMPLE.search(text) if route.capability == "knowledge_add" else None
+        if note_example and not _TEXT_REQUEST.search(text[:note_example.start()]):
+            text_request = False
         if text_request or (leave_flow and not text[leave_flow.end():].strip(" ，,。.!！；;\t\n")):
             route = CapabilityRoute(
                 capability=FALLBACK_CAPABILITY, confidence=1.0,
@@ -323,6 +332,11 @@ class Copilot:
                     repo, conversation, user_id=user_id, message=message, route=route
                 )
 
+        if note_example and (card or {}).get("kind") == "knowledge_created":
+            reply = self._add_note_example(
+                conversation, user_id=user_id, route=route, reply=reply,
+                note=text[:note_example.start()], request=note_example.group("request"),
+            )
         self._insert_unhandled(conversation, route, before, card=card)
         self._session.commit()
         self._emit_turn(user_id, route, card)
@@ -374,6 +388,31 @@ class Copilot:
         }
 
     # ---- 能力实现 --------------------------------------------------------
+
+    def _add_note_example(self, conversation, *, user_id, route, reply, note, request):
+        """在录入回执里追加用户要求的例子，更新同一条历史消息。"""
+        try:
+            completion = self._gateway.chat(
+                task_type="multi_turn_dialogue",
+                messages=[
+                    {"role": "system", "content": "围绕已记录的笔记，直接给用户要求的简短例子。只写例子，遵守字数和场景要求。"},
+                    {"role": "user", "content": f"笔记：{note}\n要求：{request}"},
+                ],
+                user_id=user_id,
+                session=self._session,
+            )
+            example = completion.text.strip()
+        except LLMError:
+            logger.info("note follow-up example unavailable")
+            example = ""
+        if not example:
+            example = "例子暂时生成失败，可以单独再问一次。"
+        reply = f"{reply}\n\n{example}"
+        messages = list(conversation.messages)
+        messages[-1] = {**messages[-1], "content": reply}
+        conversation.messages = messages
+        route.unhandled = [item for item in route.unhandled if not _EXAMPLE_REQUEST.match(item)]
+        return reply
 
     def _chat(self, repo, conversation, *, user_id, message, route):
         """通用对话：消息由 Orchestrator 自己追加，本层不重复写。"""
@@ -564,7 +603,8 @@ class Copilot:
         return reply, card
 
     def _knowledge_add(self, repo, conversation, *, user_id, message, route):
-        note = self._note_args(message, route)
+        example = _NOTE_EXAMPLE.search(message)
+        note = self._note_args(message[:example.start()] if example else message, route)
         if not note["content"]:
             card = note_empty_card()
             self._append_exchange(repo, conversation, message, card["note"], card)

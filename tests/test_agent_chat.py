@@ -152,6 +152,27 @@ def test_explicit_topic_change_releases_reading_intake(client, session, provider
     assert not session.get(Conversation, cid).reading_context["awaiting"]
 
 
+@pytest.mark.parametrize("connector", ["，同时给我", "，"])
+def test_note_and_example_share_one_reply(client, session, provider, connector):
+    headers = auth_headers(client, "agent_note_example")
+    message = f"记一下：相关不代表因果 #统计{connector}举一个工作中的反例。"
+    example = "冰饮销量和空调销量同时上升，是因为天气热。"
+    provider.rows = [
+        json.dumps({
+            "capability": "knowledge_add", "confidence": 1,
+            "args": {"title": "相关不代表因果", "content": "相关不代表因果", "tags": ["统计"]},
+            "unhandled": ["举一个工作中的反例"],
+        }),
+        example,
+    ]
+    body = _send(client, headers, message)
+    assert body["card"]["kind"] == "knowledge_created"
+    assert body["reply"] == f"已记下：相关不代表因果\n\n{example}"
+    saved = _messages(session, body["conversation_id"])
+    assert [m["content"] for m in saved] == [message, body["reply"]]
+    assert session.query(KnowledgeItem).one().raw_content == "相关不代表因果"
+
+
 @pytest.mark.parametrize(("text", "wrong_capability", "reply"), [
     ("现在换成同一个超市的场景。你先出一道题，别告诉我答案。", "book_discuss", "超市先标原价20元，再标15元，你觉得便宜，这是哪种偏差？"),
     ("改成每天10分钟，周三没空。先复述修改。", "l4_plan", "每天10分钟，周三不安排。"),
