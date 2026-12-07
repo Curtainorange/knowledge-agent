@@ -1231,7 +1231,7 @@ window.CCA = (function () {
      避免每轮轮询都把整屏消息重建一遍（会闪、也会丢掉展开状态）。 */
   function signature(message) {
     return kindOf(message) + '\u0000' + (message.content || '') + '\u0000' +
-      JSON.stringify(message.card || null);
+      JSON.stringify(message.card || null) + '\u0000' + (message.retry || '');
   }
 
   function messageNode(message, index) {
@@ -1248,6 +1248,15 @@ window.CCA = (function () {
     // 直接当纯文本贴上去就是一屏 `**`。转义在 CCA.bubbleHtml 里先做了。
     bubble.innerHTML = CCA.bubbleHtml(message.content || '');
     node.appendChild(bubble);
+
+    if (message.retry) {
+      var retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'sm';
+      retry.textContent = '重试发送';
+      retry.setAttribute('data-agent-send', message.retry);
+      node.appendChild(retry);
+    }
 
     if (cardHtml) {
       var slot = document.createElement('div');
@@ -1284,8 +1293,8 @@ window.CCA = (function () {
     schedulePollIfPending();
   }
 
-  function pushNotice(text) {
-    state.notices.push({ role: 'sys', content: text, card: null });
+  function pushNotice(text, retry) {
+    state.notices.push({ role: 'sys', content: text, card: null, retry: retry });
     syncMessages();
   }
 
@@ -1311,12 +1320,25 @@ window.CCA = (function () {
 
   async function poll() {
     state.timer = null;
-    if (!state.convId) {
+    var convId = state.convId;
+    if (!convId) {
       return;
     }
+    if (state.sending) {
+      schedulePollIfPending();
+      return;
+    }
+    var lastMessage = state.messages[state.messages.length - 1];
     state.polls += 1;
     try {
-      var data = await CC.api('GET', 'api/v1/agent/conversation/' + encodeURIComponent(state.convId));
+      var data = await CC.api('GET', 'api/v1/agent/conversation/' + encodeURIComponent(convId));
+      if (state.convId !== convId) {
+        return;
+      }
+      if (state.sending || lastMessage !== state.messages[state.messages.length - 1]) {
+        schedulePollIfPending();
+        return;
+      }
       state.messages = data.messages || [];
       syncMessages();
     } catch (err) {
@@ -1359,11 +1381,17 @@ window.CCA = (function () {
 
   async function send(text) {
     var input = document.getElementById('agent-input');
-    var message = String(text == null ? input.value : text).trim();
+    var draft = String(text == null ? input.value : text);
+    var message = draft.trim();
     if (!message || state.sending) {
       return;
     }
-    input.value = '';
+    if (input.value.trim() === message) {
+      input.value = '';
+    }
+    state.notices = state.notices.filter(function (notice) {
+      return !notice.retry || notice.retry.trim() !== message;
+    });
     state.sending = true;
     // 乐观追加用户那条：不等回包，输入立刻可见（后端也会落库，下一轮轮询会以
     // 服务端版本为准覆盖它，所以这里不需要更聪明的合并逻辑）
@@ -1386,7 +1414,10 @@ window.CCA = (function () {
     } catch (err) {
       // 失败时把乐观追加的那条撤掉，避免界面里留下一条后端并不知道的「我说的」
       state.messages.pop();
-      pushNotice('出错了：' + ((err && err.message) || err));
+      if (!input.value) {
+        input.value = draft;
+      }
+      pushNotice('出错了：' + ((err && err.message) || err), draft);
       setStatus('');
     } finally {
       state.sending = false;
@@ -1676,6 +1707,10 @@ window.CCA = (function () {
       }
     });
     document.getElementById('btn-new').addEventListener('click', function () {
+      if (state.sending) {
+        CC.toast('正在处理，请稍候');
+        return;
+      }
       rememberConversation(null);
       state.messages = [];
       state.notices = [];
