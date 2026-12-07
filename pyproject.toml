@@ -29,6 +29,9 @@ dependencies = [
 dev = [
     "pytest>=8.2",
 ]
+browser = [
+    "playwright",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

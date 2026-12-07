@@ -39,7 +39,8 @@ jobs:
       - name: 安装依赖
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          pip install -e ".[dev,browser]"
+          python -m playwright install --with-deps chromium
 
       - name: 模型可触达面门禁
         # 工具 / 文件 / 网络 / 密钥四类边界是否与 app/llm/policy.py 白名单一致。

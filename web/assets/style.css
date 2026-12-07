@@ -406,11 +406,6 @@ body.reader-page[data-theme="night"] .reader-settings{background:#22252c;border-
 body.reader-page[data-theme="night"] .reader-settings h3{color:#e3e6ec}
 body.reader-page[data-theme="night"] .seg{background:#1b1d23}
 body.reader-page[data-theme="night"] .seg button.on{background:#2f333c;color:#9aa7ff}
-/* 窄屏顶栏挤不下「Aa」，入口收进 ⋯ 菜单（不隐藏功能，只换入口） */
-@media (max-width:720px){
-  .reader-page #btn-settings{display:none}
-}
-
 /* 目录抽屉（左侧） */
 .toc-panel{
   position:fixed;left:0;top:0;bottom:0;width:340px;max-width:88vw;background:var(--card);
@@ -1066,15 +1061,18 @@ a.ghost:hover{border-color:var(--accent);color:var(--accent);box-shadow:var(--sh
    阅读页没有底部导航条，全局让位的 84px 在这里是纯空隙；顶栏在 375px 放不下
    全部控件——目录/笔记/字号优先露出，书架缩成 ←，退出进 ⋯ 菜单，
    章节指示（n / N 章）与卡片里的章节标题重复，窄屏让位。 */
-@media(max-width:720px){
+@media(max-width:720px),(max-height:480px){
   body.reader-page{padding-bottom:14px}
   body.reader-page #toast{bottom:16px}
   .reader-page .brand{display:none}
+  /* 阅读器的 .who 同时承载摘要、字号和更多菜单，紧凑布局仍需要这组操作。 */
+  .reader-page .topbar .who{display:flex;gap:4px}
+  .reader-page .topbar button.sm{min-width:36px;padding-inline:8px}
 
   .reader-page .lbl-full{display:none}
   .reader-page .lbl-short{display:inline}
-  /* 只有阅读器页把退出收进 ⋯ 菜单（它有 more-logout）。没加前缀时这条会命中全站，
-     手机上所有页面都点不到退出——而底部导航里没有「我的」，等于无处退出。 */
+  /* 紧凑顶栏将完整阅读设置和退出放进 ⋯ 菜单。 */
+  .reader-page #btn-settings,
   .reader-page #btn-logout{display:none}
   #btn-more{display:inline-flex}
   #chapter-indicator{display:none}
