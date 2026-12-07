@@ -3,69 +3,185 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
 <title>书友社区 · 认知副驾</title>
 <link rel="stylesheet" href="assets/style.css">
 <style>
-  .community-search {display:flex; align-items:end; gap:10px}
-  .community-search label {flex:1; min-width:0}
-  .community-search button {flex:none}
-  .community-form {display:grid; gap:12px}
+  body[data-page="community"] {min-height:100vh; background-color:var(--bg-2)}
+  .community-main {display:block; max-width:1120px; margin:auto; padding:32px 24px 48px}
+  .community-hero {
+    display:flex; align-items:center; justify-content:space-between; gap:24px; padding:32px 36px;
+    margin-bottom:24px; border:1px solid #dedffb; border-radius:20px;
+    background:radial-gradient(ellipse at top right,#e2dcff,transparent 70%),linear-gradient(110deg,#fff,#eef1ff);
+  }
+  .community-hero h1 {margin:0; font-size:clamp(27px,4vw,38px); line-height:1.2; letter-spacing:-.03em}
+  .community-hero p {margin:10px 0 0; color:var(--text-2)}
+  .community-main .card {margin:0; padding:24px; min-width:0}
+  .community-layout {display:grid; grid-template-columns:minmax(0,1fr) 292px; gap:20px; align-items:start}
+  .community-side {grid-column:2; grid-row:1; display:grid; gap:16px; min-width:0}
+  .community-feed {grid-column:1; grid-row:1}
+  .community-feed header {display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between}
+  #feed-heading {overflow-wrap:anywhere}
+  .community-main .card h2 {margin:0; font-size:18px; line-height:1.4}
+  .community-side .card h2 {font-size:16px; margin-bottom:12px}
+  .community-search {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px}
+  .community-search input {min-width:0}
+  .community-filters {display:flex; flex-wrap:wrap; gap:3px; margin:14px -3px 2px}
+  .community-filters a {
+    display:inline-flex; align-items:center; min-height:40px; padding:6px 11px;
+    border-radius:8px; color:var(--text-2); text-decoration:none; font-weight:550;
+  }
+  .community-filters a[aria-current], .community-filters a:hover {color:var(--accent); background:var(--accent-weak)}
+  .community-primary {
+    display:inline-flex; align-items:center; justify-content:center; gap:7px; flex:0 0 auto;
+    min-height:44px; padding:8px 18px; border-radius:var(--radius-sm); font-weight:650;
+    text-decoration:none; color:#fff; background:var(--accent-grad); box-shadow:0 4px 12px var(--accent-ring);
+  }
+  .community-primary:hover {color:#fff; filter:brightness(1.08)}
+  .community-tools {display:flex; flex-wrap:wrap; gap:8px 14px; margin-top:14px}
+  .community-tools a, .community-back, .community-replies-link {color:var(--accent); text-decoration:none}
+  .community-tools a:hover, .community-back:hover, .community-replies-link:hover {text-decoration:underline}
+  .community-entry {padding:18px 0; border-bottom:1px solid var(--border); overflow-wrap:anywhere}
+  .community-entry:last-of-type {border-bottom:0}
+  .community-feed .community-entry:first-child {border-top:1px solid var(--border)}
+  .community-row {display:flex; align-items:center; gap:10px; min-width:0}
+  .community-avatar {
+    display:grid; place-items:center; flex:0 0 36px; height:36px; border-radius:50%;
+    background:var(--accent-weak); color:var(--accent); font-weight:650;
+  }
+  .community-byline {flex:1; min-width:0; color:var(--text-2); overflow-wrap:anywhere}
+  .community-byline strong {color:var(--text); font-weight:600}
+  .community-date {color:var(--muted); font-size:12px}
+  .community-badge {padding:3px 9px; border-radius:999px; font-size:12px; color:var(--accent); background:var(--accent-weak)}
+  .community-badge[data-kind="request"] {background:var(--warn-weak); color:#925400}
+  .community-badge[data-kind="share"], .community-badge[data-kind="found"] {background:var(--ok-weak); color:#16664f}
+  .community-entry h3 {margin:9px 0 0; font-size:18px; line-height:1.4}
+  .community-entry h3 a {color:var(--text); text-decoration:none}
+  .community-entry h3 a:hover {color:var(--accent)}
+  .community-copy {margin:8px 0; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--text-2)}
+  .community-replies-link {display:inline-block; margin-top:4px; font-size:13px; font-weight:550}
+  .community-empty {padding:36px 12px; text-align:center; color:var(--muted)}
+  .community-empty p {margin:0}
+  .community-detail {max-width:780px; margin:auto}
+  .community-back {display:inline-flex; align-items:center; min-height:40px; margin-bottom:8px}
+  .community-main .community-title {font-size:clamp(24px,4vw,32px); line-height:1.3; margin:4px 0 20px; overflow-wrap:anywhere}
+  #thread-post .community-copy {font-size:16px; line-height:1.75; margin:16px 0}
+  .community-thread-actions {display:flex; gap:10px 16px; align-items:center; flex-wrap:wrap; margin-top:18px}
+  .community-thread-actions .community-tools {margin-top:0}
+  .community-detail .community-panel {margin-top:16px}
+  .community-form {display:grid; gap:14px; margin-top:16px}
+  .community-form label {display:grid; gap:5px; font-weight:550}
+  .community-form label[hidden] {display:none}
+  .community-form textarea {min-height:124px}
   .community-form button {justify-self:start}
-  .community-copy {margin:8px 0; white-space:pre-wrap; overflow-wrap:anywhere}
-  .community-entry {padding:14px 0; border-bottom:1px solid var(--border); overflow-wrap:anywhere}
-  .community-entry:last-child {border-bottom:0}
-  .community-entry .meta {margin-top:4px}
-  .community-title {margin:8px 0; overflow-wrap:anywhere}
-  .community-actions {margin-top:16px}
+  .community-form details label {margin-top:8px}
+  .community-form details summary {cursor:pointer; color:var(--accent)}
+  .community-form p {margin:0}
+  #reply-form, #reply-list-heading {scroll-margin-top:90px}
+  #feedback {max-width:780px; margin:0 auto 14px}
+  .community-sr {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+  }
+  @media(max-width:760px) {
+    .community-main {padding:16px 12px 24px}
+    .community-hero {margin-bottom:14px; padding:22px 16px; gap:12px}
+    .community-hero p {font-size:13px; margin-top:8px}
+    .community-hero .community-primary {padding-inline:12px}
+    .community-layout {grid-template-columns:minmax(0,1fr); gap:14px}
+    .community-side, .community-feed {grid-area:auto}
+    .community-side {gap:10px}
+    .community-main .card {padding:16px}
+  }
 </style>
 </head>
-<body>
+<body data-page="community">
 <header class="topbar">
   <div class="brand">认知副驾<span class="sub">书友社区</span></div>
+  <nav class="nav" aria-label="主导航">
+    <a href="app.html" data-nav="app">对话</a>
+    <a href="knowledge.html" data-nav="knowledge">知识库</a>
+    <a href="books.html" data-nav="books">书籍</a>
+    <a href="mine.html" data-nav="mine">L1 挖掘</a>
+    <a href="conflicts.html" data-nav="conflicts">冲突检测</a>
+    <a href="brief.html" data-nav="brief">认知简报</a>
+    <a href="l4.html" data-nav="l4">路径修正</a>
+    <a href="l5.html" data-nav="l5">健康诊断</a>
+    <a href="notify.html" data-nav="notify">通知</a>
+  </nav>
   <div class="who">
-    <a href="books.html">返回书架</a>
+    <span class="who-name" id="who-name"></span>
     <button id="btn-logout">退出</button>
   </div>
 </header>
 
-<main class="single">
-  <div id="feedback" role="alert" hidden></div>
-  <section class="card" id="feed" hidden>
-    <h2>书友社区</h2>
-    <form class="community-search" action="community.html">
-      <label>按书名搜索<input type="search" name="title" id="search-title" maxlength="200"></label>
-      <button class="primary" type="submit">搜索</button>
-    </form>
-    <div class="card-actions community-actions" id="publish-actions" aria-label="发帖"></div>
-    <section id="catalog-results" class="community-actions" aria-label="离线目录" hidden></section>
-    <section class="community-actions">
-      <h3 id="feed-heading">近期帖子</h3>
-      <div id="post-list" aria-live="polite"></div>
-    </section>
+<main class="community-main">
+  <div id="feedback" class="notice" role="alert" hidden></div>
+  <section id="feed" hidden>
+    <header class="community-hero">
+      <div>
+        <h1>书友社区</h1>
+        <p>分享读书心得，聊聊读到的问题。</p>
+      </div>
+      <a class="community-primary" id="new-post" href="community.html?write=discussion"><span aria-hidden="true">＋</span>发帖</a>
+    </header>
+    <div class="community-layout">
+      <aside class="community-side">
+        <section class="card" aria-labelledby="search-heading">
+          <h2 id="search-heading">找书与帖子</h2>
+          <form class="community-search" action="community.html" role="search">
+            <label class="community-sr" for="search-title">按书名搜索</label>
+            <input type="search" name="title" id="search-title" maxlength="200" placeholder="输入书名">
+            <button type="submit">搜索</button>
+          </form>
+          <div class="community-tools" id="resource-actions"></div>
+        </section>
+        <section id="catalog-results" class="card" aria-label="离线目录" hidden></section>
+      </aside>
+      <section class="card community-feed" aria-labelledby="feed-heading">
+        <header><h2 id="feed-heading">近期帖子</h2></header>
+        <nav class="community-filters" id="post-filters" aria-label="筛选帖子"></nav>
+        <div id="post-list" aria-live="polite"></div>
+      </section>
+    </div>
   </section>
-  <section class="card" id="compose" hidden>
-    <a id="compose-back" href="community.html">返回社区</a>
-    <h2 class="community-title" id="compose-title"></h2>
-    <form id="post-form" class="community-form">
-      <label>书名<input name="title" maxlength="200" required></label>
-      <label>作者（选填）<input name="book_author" maxlength="120"></label>
-      <label>正文<textarea name="content" maxlength="4000" required></textarea></label>
-      <label id="share-resource" hidden>资源链接<input name="resource_url" type="url" maxlength="2083"></label>
-      <p id="share-guide" class="meta" hidden>可分享作者公开发布、开放授权的电子书，或正版获取入口。可在正文注明版本和格式。</p>
-      <button class="primary" type="submit">发布帖子</button>
-    </form>
+  <section class="community-detail" id="compose" hidden>
+    <a class="community-back" id="compose-back" href="community.html">‹ 返回社区</a>
+    <div class="card">
+      <h1 class="community-title" id="compose-title"></h1>
+      <form id="post-form" class="community-form">
+        <div><label for="post-kind">帖子类型</label><select id="post-kind" name="kind">
+          <option value="discussion">讨论</option>
+          <option value="request">求书</option>
+          <option value="share">电子书分享</option>
+        </select></div>
+        <label>书名<input name="title" maxlength="200" required></label>
+        <label>书籍作者（选填）<input name="book_author" maxlength="120"></label>
+        <label>正文<textarea name="content" maxlength="4000" required></textarea></label>
+        <label id="share-resource" hidden>资源链接<input name="resource_url" type="url" maxlength="2083"></label>
+        <p id="share-guide" class="meta" hidden>可分享开放授权电子书或正版获取入口。可在正文注明版本和格式。</p>
+        <button class="primary" type="submit">发布帖子</button>
+      </form>
+    </div>
   </section>
-  <section class="card" id="thread" hidden>
-    <div id="thread-post"></div>
-    <section class="community-actions">
-      <h3>书友回复</h3>
-      <div id="reply-list"></div>
+  <section class="community-detail" id="thread" hidden>
+    <a class="community-back" id="thread-back" href="community.html">‹ 返回社区</a>
+    <article class="card" id="thread-post"></article>
+    <section class="card community-panel" aria-labelledby="reply-list-heading">
+      <h2 id="reply-list-heading">全部回帖</h2>
+      <div id="reply-list" aria-live="polite"></div>
     </section>
-    <form id="reply-form" class="community-form community-actions">
-      <label>回复内容<textarea name="content" maxlength="4000" required></textarea></label>
-      <label>资源链接（选填）<input name="resource_url" type="url" maxlength="2083"></label>
-      <button class="primary" type="submit">发送回复</button>
-    </form>
+    <section class="card community-panel" aria-labelledby="reply-heading">
+      <h2 id="reply-heading">回帖</h2>
+      <form id="reply-form" class="community-form">
+        <label>回复内容<textarea name="content" maxlength="4000" placeholder="写下你的想法…" required></textarea></label>
+        <details id="reply-resource">
+          <summary>添加资源链接</summary>
+          <label>资源链接（选填）<input name="resource_url" type="url" maxlength="2083"></label>
+        </details>
+        <button class="primary" type="submit">发送回复</button>
+      </form>
+    </section>
   </section>
 </main>
 <div id="toast"></div>
@@ -79,10 +195,25 @@
   var params = new URLSearchParams(location.search);
   var title = (params.get('title') || '').trim().slice(0, 200);
   var postId = params.get('post');
-  var kind = params.get('write');
+  var writeKind = params.get('write');
   var offset = Math.max(0, parseInt(params.get('offset'), 10) || 0);
-  var labels = {request: '求书', share: '电子书分享', discussion: '阅读交流'};
-  var actions = {request: '发起求书', share: '分享电子书', discussion: '发表心得'};
+  var labels = {discussion: '讨论', request: '求书', share: '电子书分享'};
+  var actions = {discussion: '发起讨论', request: '发起求书', share: '分享电子书'};
+  var prompts = {
+    discussion: '聊聊你的阅读心得，或提出一个想和书友讨论的问题…',
+    request: '写下你想找的版本、格式或其他线索…',
+    share: '说说你为什么推荐这本书…'
+  };
+  var selected = params.get('kind');
+  var filter = Object.hasOwn(labels, selected) ? selected : '';
+  var feedQuery = {};
+  if (title) {
+    feedQuery.title = title;
+  }
+  if (filter) {
+    feedQuery.kind = filter;
+  }
+  var dateFormat = new Intl.DateTimeFormat('zh-CN', {dateStyle: 'medium', timeStyle: 'short'});
 
   function page(query) {
     var search = new URLSearchParams(query).toString();
@@ -90,7 +221,6 @@
   }
 
   function fail(err) {
-    $('#feedback').className = 'notice';
     $('#feedback').textContent = err.message;
     $('#feedback').hidden = false;
   }
@@ -107,10 +237,21 @@
       '打开资源</a><span class="meta">' + esc(new URL(url).hostname) + '</span></div>';
   }
 
-  function metadata(post) {
+  function authorRow(entry, badge) {
+    var author = entry.author_name;
+    var timestamp = entry.created_at;
+    var dated = new Date(/(?:Z|[+-]\d\d:\d\d)$/.test(timestamp) ? timestamp : timestamp + 'Z');
+    return '<div class="community-row">' +
+      '<span class="community-avatar" aria-hidden="true">' + esc(Array.from(author)[0] || '书') + '</span>' +
+      '<div class="community-byline"><strong>' + esc(author) + '</strong>' +
+      '<div class="community-date"><time datetime="' + esc(dated.toISOString()) + '">' +
+      esc(dateFormat.format(dated)) + '</time></div></div>' + (badge || '') + '</div>';
+  }
+
+  function postMeta(post) {
     var status = post.kind === 'request' ? (post.found ? '已找到' : '求书中') : labels[post.kind];
-    return '<div class="meta"><span>' + esc(status) + '</span> · ' + esc(post.author_name) +
-      (post.book_author ? ' · 书籍作者 ' + esc(post.book_author) : '') + '</div>';
+    return authorRow(post, '<span class="community-badge" data-kind="' +
+      esc(post.found ? 'found' : post.kind) + '">' + esc(status) + '</span>');
   }
 
   function copy(content) {
@@ -118,6 +259,9 @@
   }
 
   function pager(query, hasMore) {
+    if (!offset && !hasMore) {
+      return '';
+    }
     return '<div class="card-actions">' +
       (offset > 0 ? link('上一页', page({...query, offset: Math.max(0, offset - 20)})) : '') +
       (hasMore ? link('下一页', page({...query, offset: offset + 20})) : '') + '</div>';
@@ -131,7 +275,7 @@
       var result = await CC.api('GET', api + '/catalog?' + new URLSearchParams({title}));
       var heading = result.items.length ? '离线目录' :
         (result.available ? '离线目录暂无匹配资源' : '离线目录暂不可用');
-      box.innerHTML = '<h3>' + heading + '</h3>' + result.items.map(function (item) {
+      box.innerHTML = '<h2>' + heading + '</h2>' + result.items.map(function (item) {
         var details = [item.book_author, ...item.formats].filter(Boolean).join(' · ');
         return '<article class="community-entry"><strong>' + esc(item.title) + '</strong>' +
           '<div class="meta">' + esc(details) + '</div>' + resource(item.resource_url) + '</article>';
@@ -144,46 +288,85 @@
   async function showFeed() {
     $('#feed').hidden = false;
     $('#search-title').value = title;
-    $('#publish-actions').innerHTML = Object.keys(actions).map(function (type) {
-      return link(actions[type], page({write: type, title}));
+    $('#new-post').href = page({...feedQuery, write: 'discussion'});
+    $('#resource-actions').innerHTML = ['request', 'share'].map(function (type) {
+      return link(actions[type], page({...feedQuery, write: type}));
+    }).join('');
+    $('#post-filters').innerHTML = Object.entries({'': '全部', ...labels}).map(function ([type, label]) {
+      var target = title ? {title} : {};
+      if (type) {
+        target.kind = type;
+      }
+      return '<a href="' + esc(page(target)) + '"' + (filter === type ? ' aria-current="page"' : '') + '>' +
+        esc(label) + '</a>';
     }).join('');
     if (title) {
-      $('#feed-heading').textContent = '社区搜索结果';
+      $('#feed-heading').textContent = '与「' + title + '」相关的帖子';
       showCatalog();
     }
     var box = $('#post-list');
     box.textContent = '正在加载帖子…';
-    var result = await CC.api('GET', api + '/posts?' + new URLSearchParams({title, offset}));
+    var result = await CC.api('GET', api + '/posts?' + new URLSearchParams({...feedQuery, offset}));
     box.innerHTML = (result.items.map(function (post) {
-      return '<article class="community-entry"><strong>' + link(post.title, page({post: post.id})) +
-        '</strong>' + metadata(post) + copy(post.content.slice(0, 160)) + '</article>';
-    }).join('') || '<p class="empty">暂无帖子</p>') + pager({title}, result.has_more);
+      var href = page({...feedQuery, post: post.id});
+      var excerpt = post.content.length > 160 ? post.content.slice(0, 160) + '…' : post.content;
+      return '<article class="community-entry">' + postMeta(post) + '<h3>' + link(post.title, href) + '</h3>' +
+        (post.book_author ? '<div class="meta">书籍作者 ' + esc(post.book_author) + '</div>' : '') +
+        copy(excerpt) + '<a class="community-replies-link" href="' + esc(href) + '">' +
+        esc(post.reply_count) + ' 条回帖</a></article>';
+    }).join('') || '<div class="community-empty"><p>' +
+      (title ? '暂时没有符合条件的帖子。' : '这里还没有帖子，欢迎发起讨论。') + '</p></div>') +
+      pager(feedQuery, result.has_more);
   }
 
   function showComposer() {
     var form = $('#post-form');
-    $('#compose-title').textContent = actions[kind];
-    $('#compose-back').href = page(title ? {title} : {});
+    form.elements.kind.value = writeKind;
     form.elements.title.value = title;
-    $('#share-resource').hidden = kind !== 'share';
-    $('#share-guide').hidden = kind !== 'share';
-    form.elements.resource_url.required = kind === 'share';
+    $('#compose-back').href = page(feedQuery);
+    function updateFields() {
+      var kind = form.elements.kind.value;
+      var sharing = kind === 'share';
+      $('#compose-title').textContent = actions[kind];
+      form.elements.content.placeholder = prompts[kind];
+      $('#share-resource').hidden = !sharing;
+      $('#share-guide').hidden = !sharing;
+      form.elements.resource_url.required = sharing;
+      form.elements.resource_url.disabled = !sharing;
+    }
+    form.elements.kind.addEventListener('change', updateFields);
+    updateFields();
     $('#compose').hidden = false;
   }
 
   async function showThread() {
     var url = api + '/posts/' + encodeURIComponent(postId);
     var post = await CC.api('GET', url + '?' + new URLSearchParams({offset}));
-    $('#thread-post').innerHTML = link('返回社区', page({})) + ' · ' +
-      link('查看同书帖子', page({title: post.title})) + '<h2 class="community-title">' + esc(post.title) + '</h2>' +
-      metadata(post) + copy(post.content) + resource(post.resource_url) +
+    $('#thread-back').href = page(feedQuery);
+    $('#thread-post').innerHTML = '<h1 class="community-title">' + esc(post.title) + '</h1>' +
+      postMeta(post) + (post.book_author ? '<p class="meta">书籍作者 ' + esc(post.book_author) + '</p>' : '') +
+      copy(post.content) + resource(post.resource_url) +
+      '<div class="community-thread-actions">' +
+      '<a class="community-primary" href="#reply-form" id="jump-reply">回帖</a>' +
+      '<div class="community-tools">' + link('查看同书帖子', page({title: post.title})) + '</div>' +
       (post.is_owner && post.kind === 'request' && !post.found && post.has_resource_reply
-        ? '<button class="sm community-actions" id="mark-found" type="button">标记已找到</button>' : '');
+        ? '<button class="sm" id="mark-found" type="button">标记已找到</button>' : '') + '</div>';
+    $('#reply-list-heading').textContent = '全部回帖（' + post.reply_count + '）';
     $('#reply-list').innerHTML = (post.replies.map(function (reply) {
-      return '<article class="community-entry"><strong>' + esc(reply.author_name) + '</strong>' +
+      return '<article class="community-entry">' + authorRow(reply) +
         copy(reply.content) + resource(reply.resource_url) + '</article>';
-    }).join('') || '<p class="empty">还没有回复</p>') + pager({post: postId}, post.has_more);
+    }).join('') || '<div class="community-empty"><p>还没有回帖，来说说你的想法。</p></div>') +
+      pager({...feedQuery, post: postId}, post.has_more);
     $('#thread').hidden = false;
+    if (post.kind === 'request') {
+      $('#reply-resource').open = true;
+    }
+    $('#jump-reply').addEventListener('click', function (event) {
+      event.preventDefault();
+      var replyForm = $('#reply-form');
+      replyForm.scrollIntoView({block: 'start'});
+      replyForm.elements.content.focus({preventScroll: true});
+    });
     var button = $('#mark-found');
     if (button) {
       button.addEventListener('click', function () {
@@ -200,7 +383,7 @@
       event.preventDefault();
       $('#feedback').hidden = true;
       var data = Object.fromEntries(new FormData(form));
-      data.resource_url = data.resource_url.trim() || null;
+      data.resource_url = (data.resource_url || '').trim() || null;
       CC.withLoading(form.querySelector('button[type=submit]'), function () {
         return send(data);
       }).catch(fail);
@@ -216,14 +399,15 @@
         await CC.api('POST', api + '/posts/' + encodeURIComponent(postId) + '/replies', data);
         $('#reply-form').reset();
         offset = 0;
-        history.replaceState(null, '', page({post: postId}));
+        history.replaceState(null, '', page({...feedQuery, post: postId}));
         await showThread();
+        $('#reply-list-heading').scrollIntoView({block: 'start'});
       });
       await showThread();
-    } else if (Object.prototype.hasOwnProperty.call(actions, kind)) {
+    } else if (Object.hasOwn(actions, writeKind)) {
       onSubmit($('#post-form'), async function (data) {
-        var post = await CC.api('POST', api + '/posts', {...data, kind});
-        location.href = page({post: post.id});
+        var post = await CC.api('POST', api + '/posts', data);
+        location.href = page({...feedQuery, post: post.id});
       });
       showComposer();
     } else {

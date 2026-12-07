@@ -237,9 +237,25 @@ window.CC = (function () {
     }
   }
 
-  /* 移动端导航收敛：注入「更多」tab。改 HTML 会波及 10 个页面，注入只动这一处。
-     桌面端 9 项已平铺，CSS 里 `.nav a[data-nav="more"]{display:none}` 把这项藏掉；
-     移动端反过来——次要 6 项藏掉，只剩 对话/知识库/书籍/更多 四个 tab。 */
+  function injectCommunityTab() {
+    var books = document.querySelector('.nav a[data-nav="books"]');
+    if (!books || books.parentNode.querySelector('[data-nav="community"]')) {
+      return;
+    }
+    var link = document.createElement('a');
+    link.href = 'community.html';
+    link.setAttribute('data-nav', 'community');
+    if (document.body.getAttribute('data-page') === 'community') {
+      link.setAttribute('aria-current', 'page');
+    }
+    var icon = document.createElement('span');
+    icon.className = 'tab-ico community-tab-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    link.append(icon, '社区');
+    books.after(link);
+  }
+
+  /* 桌面导航直接列出各能力，移动端用「更多」收纳次要入口。 */
   function injectMoreTab() {
     var nav = document.querySelector('.nav');
     if (!nav || document.querySelector('.nav a[data-nav="more"]')) {
@@ -252,8 +268,7 @@ window.CC = (function () {
     nav.appendChild(a);
   }
 
-  /* 4 个主 tab 的图标（stroke=currentColor，选中态变色时图标跟着变）。
-     只注入主 tab；次要 6 项移动端被 CSS 藏掉，桌面横排胶囊不需要图标。 */
+  /* 图标随主导航选中态变色，桌面横排胶囊隐藏图标。 */
   var TAB_ICONS = {
     app: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 4h12a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/></svg>',
     knowledge: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 5h14v11H3z"/><path d="M3 8h14"/><path d="M7 8v8"/><path d="M13 8v8"/></svg>',
@@ -424,6 +439,7 @@ window.CC = (function () {
     }
   }
   dropModifierEnterHint();
+  injectCommunityTab();
   injectMoreTab();
   injectTabIcons();
   injectBackButton();
