@@ -24,29 +24,42 @@ def derive_title(content: str, limit: int = _TITLE_LIMIT) -> str:
     return text[:limit] + "…"
 
 
+def _is_conflict_result(message: dict) -> bool:
+    card = message.get("card") or {}
+    kind = card.get("kind")
+    return kind == "l2_conflicts" or (
+        kind in ("pending", "failed") and card.get("capability") == "l2"
+    )
+
+
 def derive_kind(messages: list[dict] | None) -> str:
     """派生会话归类：`"l2"`（检测记录）/ `"l1"`（挖掘记录）/ `"chat"`（对话）。
 
     读时从消息形状派生，不加列不迁移——卡片与 `source` 已经把三种会话说清楚了：
 
     - 带**任何**冲突检测卡的会话归 `"l2"`（结果卡 `l2_conflicts`，或 pending/failed
-      且 `capability="l2"`）——先聊后扫的混合会话也一样：它带着检测记录，就整条
-      不进对话历史。
+      且 `capability="l2"`）。混合会话也保留这个检测分类，侧栏额外按普通回合收录。
     - 全部消息 `source="l1"` 的会话归 `"l1"`——那是 mine.html 的工具会话（没有
       开场白、没有工作台回合）。工作台里顺手挖过料的对话有开场白和 agent 回合，
       仍是对话。
     - 其余归 `"chat"`。
     """
-    for message in messages or []:
-        card = message.get("card") or {}
-        kind = str(card.get("kind") or "")
-        if kind == "l2_conflicts":
-            return "l2"
-        if kind in ("pending", "failed") and str(card.get("capability") or "") == "l2":
-            return "l2"
+    if any(_is_conflict_result(message) for message in messages or []):
+        return "l2"
     if messages and all(str(m.get("source") or "") == "l1" for m in messages):
         return "l1"
     return "chat"
+
+
+def _matches_history(messages: list[dict] | None, kind: str) -> bool:
+    primary = derive_kind(messages)
+    if kind == "chat" and primary == "l2":
+        # 每个扫描回合写一条用户消息和一张结果卡。额外的用户消息属于普通对话。
+        messages = messages or []
+        user_turns = sum(message.get("role") == "user" for message in messages)
+        scan_turns = sum(_is_conflict_result(message) for message in messages)
+        return user_turns > scan_turns
+    return primary == kind
 
 
 def has_user_message(conversation: Conversation) -> bool:
@@ -139,7 +152,7 @@ class ConversationRepository(BaseRepository[Conversation]):
         rows = list(self._session.execute(stmt).scalars().all())
         if kind is None:
             return rows
-        return [conv for conv in rows if derive_kind(conv.messages) == kind]
+        return [conv for conv in rows if _matches_history(conv.messages, kind)]
 
     def latest_empty(self, user_id: str) -> Conversation | None:
         """最近一个「用户还没说话」的会话，用于复用而非新建。

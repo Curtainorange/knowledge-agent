@@ -349,7 +349,7 @@ def test_derive_kind_classifies_detection_mining_and_chat():
          "card": {"kind": "pending", "capability": "l4", "turn_id": "t1"}},
     ]) == "chat"
 
-    # 先聊后扫的混合会话带着检测记录，一样归 l2——整条不进对话历史
+    # 混合会话的主分类仍是 l2，对话侧栏的补充过滤由接口用例验证。
     assert derive_kind([
         {"role": "assistant", "content": "开场白", "source": "agent"},
         {"role": "user", "content": "聊聊最近学的东西", "source": "agent"},
@@ -434,6 +434,21 @@ def test_history_kind_filter_slices_each_class(client, session):
     page2 = _list(client, user.headers, kind="l1", limit=1, offset=1)
     assert page2["total"] == 1
     assert page2["items"] == []
+
+
+def test_workbench_history_keeps_conversation_that_also_scanned_conflicts(client):
+    user = sign_in(client, "hist_mixed")
+    created = _send(client, user.headers, "记一下：B+树更适合范围查询")
+    cid = created["conversation_id"]
+    result = client.post(
+        "/api/v1/agent/chat", headers=user.headers,
+        json={"conversation_id": cid, "message": "扫描知识冲突"},
+    )
+    assert result.status_code == 200
+    assert result.json()["card"]["kind"] == "l2_conflicts"
+    for kind in ("chat", "l2", "all"):
+        history = _list(client, user.headers, kind=kind)
+        assert [item["conversation_id"] for item in history["items"]] == [cid]
 
 
 def test_history_rejects_unknown_kind(client):
