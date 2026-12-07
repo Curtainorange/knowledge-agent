@@ -137,6 +137,40 @@ def test_note_reply_and_history_are_consistent(client, session, provider):
     assert messages[1]["card"]["kind"] == "knowledge_created"
 
 
+def test_explicit_topic_change_releases_reading_intake(client, session, provider):
+    headers = auth_headers(client, "agent_intake_exit")
+    _seed_item(client, headers, "训练", "刻意练习需要反馈")
+    start = client.post("/api/v1/agent/start", json={}, headers=headers).json()
+    cid = start["conversation_id"]
+    assert start["messages"][0]["card"]["kind"] == "reading_intake"
+    question = "先不聊读书，帮我解释什么是沉没成本，20字以内。"
+    provider.rows = [json.dumps({"capability": "chat", "confidence": 1}), "已付出且无法收回的成本。"]
+    answer = _send(client, headers, question, cid)
+    assert answer["card"] is None
+    assert answer["reply"] == "已付出且无法收回的成本。"
+    session.expire_all()
+    assert not session.get(Conversation, cid).reading_context["awaiting"]
+
+
+@pytest.mark.parametrize(("text", "wrong_capability", "reply"), [
+    ("现在换成同一个超市的场景。你先出一道题，别告诉我答案。", "book_discuss", "超市先标原价20元，再标15元，你觉得便宜，这是哪种偏差？"),
+    ("改成每天10分钟，周三没空。先复述修改。", "l4_plan", "每天10分钟，周三不安排。"),
+])
+def test_text_followup_does_not_execute_a_tool(client, session, provider, text, wrong_capability, reply):
+    headers = auth_headers(client, "agent_text_followup")
+    provider.rows = [json.dumps({"capability": "chat", "confidence": 1}), "用买菜场景区分偏差，也可以做每周练习。"]
+    first = _send(client, headers, "用买菜场景解释偏差，我每天可以练习15分钟。")
+    provider.rows = [
+        json.dumps({"capability": wrong_capability, "confidence": 1}),
+        reply,
+    ]
+    answer = _send(client, headers, text, first["conversation_id"])
+    assert answer["capability"] == "chat"
+    assert answer["card"] is None
+    assert answer["reply"] == reply
+    assert _messages(session, first["conversation_id"])[-1]["content"] == reply
+
+
 # ---- L1 挖掘 ---------------------------------------------------------------
 
 

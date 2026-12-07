@@ -35,12 +35,13 @@
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass
 from uuid import uuid4
 
 from sqlalchemy.orm import Session
 
-from app.agent import linkgrab, turns
+from app.agent import intake, linkgrab, turns
 from app.agent.cards import (
     CHANNEL_TAG_CHAT,
     guide_card,
@@ -123,6 +124,19 @@ _CORRECTION_MARKERS = ("我说的是", "不是这个意思", "你理解错", "�
 # 判据本身是对的（抽到了槽位才接管），问题在于「抽到槽位」不足以说明这句话
 # 是在回答确认卡——用户完全可以一边在确认流程里，一边说「顺便帮我找本书」。
 INTAKE_BYPASS = frozenset({"book_find", "research"})
+
+_LEAVE_FLOW = re.compile(
+    r"^(?:算了|换个话题|(?:先)?不聊(?:读书|这本(?:书)?)?(?:了)?|"
+    r"(?:先)?不(?:找|做|测|继续)(?:了)?)(?=[，,。.!！；;\s]|$)"
+)
+_TEXT_REQUEST = re.compile(
+    r"(?:^|[，,。！？；;])\s*(?:请|你|帮我|请你|请帮我|就)?\s*"
+    r"(?:先(?:给我)?(?:复述|总结|解释|说一下|让我看看)|"
+    r"(?:直接|只)(?:帮我)?(?:解释|复述|回答)|"
+    r"(?:先)?(?:出(?:一|两|个|道)\S{0,4}题|举(?:一|个|两)\S{0,6}(?:例子|反例))|"
+    r"(?:现在)?换(?:成|个)[^，,。！？；;]{0,24}(?:场景|例子))"
+)
+_MORE_ACTIONS = re.compile(r"(?:然后|接着|再)\s*(?:帮我|请)?(?:记|存|搜|找|生成|同步|扫描|执行)")
 
 
 def _strip_correction(text: str) -> str:
@@ -214,14 +228,29 @@ class Copilot:
     def handle(self, *, user_id: str, conversation_id: str | None, message: str) -> CopilotTurn:
         repo = ConversationRepository(self._session, user_id=user_id)
         conversation = self._load_or_create(repo, user_id, conversation_id)
+        text = message.strip()
+        leave_flow = _LEAVE_FLOW.match(text)
+        text_request = bool(_TEXT_REQUEST.search(text)) and not _MORE_ACTIONS.search(text)
+        if leave_flow:
+            context = intake.IntakeContext.from_dict(conversation.reading_context)
+            if context.awaiting:
+                context.awaiting = False
+                intake.save(self._session, conversation=conversation, ctx=context)
+            if conversation.state in {"clarifying", "probing"}:
+                repo.set_state(conversation, "idle")
 
         # 澄清态下不调模型分流：用户这句话极可能就是对追问的回答，
         # 再花一次调用猜意图既费钱又可能把澄清打断（命令式规则仍然生效）。
         clarifying = (conversation.state or "") == "clarifying"
         route = self._router.route(
-            message, user_id=user_id, allow_model=not clarifying,
+            message, user_id=user_id, allow_model=not clarifying or text_request,
             history=self._recent_dialogue(conversation),
         )
+        if text_request or (leave_flow and not text[leave_flow.end():].strip(" ，,。.!！；;\t\n")):
+            route = CapabilityRoute(
+                capability=FALLBACK_CAPABILITY, confidence=1.0,
+                reason="用户要求先给文字回复或退出当前流程", source="local",
+            )
 
         # 用户提了、这次接不住的诉求：**说一句**，而不是让它在执行分支里静默消失。
         # 静默丢掉是这类误解最难查的形态——系统每一步都对，只有用户说的第三件事不见了。
@@ -233,7 +262,9 @@ class Copilot:
         # 放在这里而不是 preflight，是因为它不是「前提不满足」（那是失败），
         # 而是流程的下一步——用户答完这几项，自然就往下走了。
         early = None
-        if route.capability == "suggestion":
+        if (text_request or leave_flow) and route.capability == FALLBACK_CAPABILITY:
+            pass
+        elif route.capability == "suggestion":
             early = self._suggestion_gate(
                 conversation, user_id=user_id, message=message, route=route
             )
