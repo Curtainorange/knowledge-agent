@@ -59,3 +59,32 @@ def test_community_rejects_invalid_links_and_shares_without_resources(client, se
         assert response.status_code == 422
     assert client.post(f"{API}/posts", headers=reader, json={**share, "title": "   "}).status_code == 422
     assert client.get(f"{API}/posts/nonexistent", headers=reader).status_code == 404
+
+
+def test_community_alembic_upgrade_and_downgrade(tmp_path, monkeypatch):
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import create_engine, inspect
+    from app.domain.models.base import Base
+
+    url = f"sqlite:///{(tmp_path / 'migration.db').as_posix()}"
+    monkeypatch.setenv("SQLALCHEMY_URL", url)
+    config = Config()
+    config.set_main_option("script_location", "migrations")
+    engine = create_engine(url)
+    try:
+        Base.metadata.create_all(engine, tables=[
+            table for table in Base.metadata.sorted_tables if not table.name.startswith("book_community_")
+        ])
+        command.stamp(config, "0023")
+        command.upgrade(config, "0024")
+        schema = inspect(engine)
+        assert schema.has_table("book_community_posts")
+        assert schema.get_foreign_keys("book_community_replies")[0]["referred_table"] == "book_community_posts"
+        command.downgrade(config, "0023")
+        schema = inspect(engine)
+        assert not schema.has_table("book_community_posts")
+        assert not schema.has_table("book_community_replies")
+        assert schema.has_table("books")
+    finally:
+        engine.dispose()
