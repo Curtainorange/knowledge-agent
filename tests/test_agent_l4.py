@@ -361,13 +361,15 @@ def test_composite_request_creates_goal_then_plan(client, session, provider):
     assert goals[0].description == "学习人工智能"
 
 
-def test_unhandled_request_is_answered_not_dropped(client, session, provider):
+@pytest.mark.parametrize("worker_enabled", [False, True])
+def test_unhandled_request_is_answered_not_dropped(client, session, provider, monkeypatch, worker_enabled):
     """做不到的那半句要明说。静默丢掉＝用户以为自己说了、系统当作没说。
 
     这里用「订机票」这种计划**不会**去做的诉求——守卫的是"不承诺就必须说清楚"，
     不能用「收集材料」（那条现在会被计划的主动收集承接，见下一条用例）。
     """
     headers = auth_headers(client, "l4p_unhandled")
+    monkeypatch.setattr(settings, "worker_enabled", worker_enabled)
     provider.rows.append(json.dumps({
         "capability": "l4_plan", "args": {"goal": "学习人工智能"},
         "unhandled": ["帮我订一张去北京的机票"],
@@ -375,12 +377,18 @@ def test_unhandled_request_is_answered_not_dropped(client, session, provider):
     }))
     provider.rows.append(_plan_payload())
 
-    body = _send(client, headers, COMPOSITE_TEXT)
+    body = _send(client, headers, COMPOSITE_TEXT + "，另外帮我订一张去北京的机票")
+    assert "订一张去北京的机票" in body["reply"]
     conv = _read(client, headers, body["conversation_id"])
     messages = conv["messages"]
     said = [m["content"] for m in messages if m["role"] == "assistant"]
 
     assert any("订一张去北京的机票" in text for text in said), said
+    if worker_enabled:
+        assert body["card"]["kind"] == "pending"
+        assert "订一张去北京的机票" not in said[-1]
+    else:
+        assert said[-1] == body["reply"]
     # 顺序：说明必须跟在用户那句话之后。写在前面等于「你还没说完我就先解释」，
     # 读起来像系统自说自话（第一版就是插到了用户消息前面）。
     aside_at = next(

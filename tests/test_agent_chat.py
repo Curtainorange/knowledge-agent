@@ -169,20 +169,28 @@ def test_new_question_can_bypass_reading_intake_without_cancel_phrase(client, se
     assert session.get(Conversation, cid).reading_context["awaiting"]
 
 
-def test_ambiguous_reference_asks_once_before_writing_and_resumes_after_answer(client, session, provider):
+@pytest.mark.parametrize(("selection", "resolved_content", "saved"), [
+    ("B", "B，写概念卡。", True),
+    ("B", "虚构的内容", False),
+    ("B，写概念卡。", "虚构的内容", True),
+])
+def test_ambiguous_reference_asks_once_before_writing_and_resumes_after_answer(
+    client, session, provider, selection, resolved_content, saved,
+):
     headers = auth_headers(client, "agent_ambiguous_reference")
     provider.rows = [
         json.dumps({"capability": "chat", "confidence": 0.9}),
         "方案 A 是做错题，方案 B 是写概念卡，两种都可以。",
         json.dumps({
             "capability": "knowledge_add", "confidence": 0.3,
-            "args": {"content": "做错题"}, "clarification": "你想存方案 A（做错题）还是方案 B（写概念卡）？",
+            "args": {"content": "做错题"}, "clarification": "你想存哪个？方案 A（做错题）还是方案 B（写概念卡）？",
         }),
     ]
     first = _send(client, headers, "我在考虑做错题或写概念卡，先说说这两个选项。")
     cid = first["conversation_id"]
     answer = _send(client, headers, "把刚才那个方案记下来。", cid)
-    assert answer["reply"] == "你想存方案 A（做错题）还是方案 B（写概念卡）？"
+    assert answer["reply"].count("？") == 1
+    assert all(option in answer["reply"] for option in ("做错题", "写概念卡"))
     assert answer["card"] is None
     assert provider.task_types.count("multi_turn_dialogue") == 1
     assert session.query(KnowledgeItem).count() == 0
@@ -190,11 +198,17 @@ def test_ambiguous_reference_asks_once_before_writing_and_resumes_after_answer(c
 
     provider.rows = [json.dumps({
         "capability": "knowledge_add", "confidence": 0.9,
-        "args": {"title": "写概念卡", "content": "写概念卡"},
+        "args": {"title": "写概念卡", "content": resolved_content},
     })]
-    resumed = _send(client, headers, "B，写概念卡。", cid)
-    assert resumed["card"]["kind"] == "knowledge_created"
-    assert session.query(KnowledgeItem).one().title == "写概念卡"
+    resumed = _send(client, headers, selection, cid)
+    if not saved:
+        assert resumed["card"] is None
+        assert "原文" in resumed["reply"]
+        assert session.query(KnowledgeItem).count() == 0
+    else:
+        assert resumed["card"]["kind"] == "knowledge_created"
+        item = session.query(KnowledgeItem).one()
+        assert item.raw_content == item.title == "写概念卡"
 
 
 @pytest.mark.parametrize("connector", ["，同时给我", "，"])

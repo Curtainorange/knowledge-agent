@@ -165,6 +165,7 @@ logger = logging.getLogger(__name__)
 
 _TITLE_MAX = 256
 _CLARIFICATION_SOURCE = "agent_clarification"
+_OPTION_LABEL = re.compile(r"^(?:(?:选|方案|选项)\s*)?[A-Z](?=[，,:：、.。\s]|$)[，,:：、.。\s]*", re.I)
 
 
 @dataclass
@@ -268,8 +269,7 @@ class Copilot:
 
         # 用户提了、这次接不住的诉求：**说一句**，而不是让它在执行分支里静默消失。
         # 静默丢掉是这类误解最难查的形态——系统每一步都对，只有用户说的第三件事不见了。
-        # 插入点不能在这里：此时用户那句话还没落库，先写会排到用户消息前面去。
-        # 统一放到 commit 之前（见 `_insert_unhandled`），按「用户消息之后」定位。
+        # 在结果消息写入后，再合并未处理的事项或插入一条独立说明。
         before = len(conversation.messages or [])
 
         # 阅读建议的**确认门禁**：缺项 / 用户在纠正 → 直接回一张确认卡，不开回合。
@@ -349,7 +349,7 @@ class Copilot:
                 conversation, user_id=user_id, route=route, reply=reply,
                 note=text[:note_example.start()], request=note_example.group("request"),
             )
-        self._insert_unhandled(conversation, route, before, card=card)
+        reply = self._report_unhandled(conversation, route, before, reply, card)
         self._session.commit()
         self._emit_turn(user_id, route, card)
         return CopilotTurn(
@@ -628,14 +628,22 @@ class Copilot:
         example = _NOTE_EXAMPLE.search(message)
         note = self._note_args(message[:example.start()] if example else message, route)
         history = conversation.messages or []
-        if history and history[-1].get("source") == _CLARIFICATION_SOURCE:
-            content = route.args.get("content")
-            if isinstance(content, str) and content.strip():
-                content = content.strip()
-                # An answer like "B" selects earlier text. Store it only if we can find it verbatim.
-                if any(content in str(item.get("content") or "") for item in history[-6:]):
-                    note["content"] = content
-                    note["title"] = content.splitlines()[0][:_TITLE_MAX]
+        selection = message.strip()
+        choice = _OPTION_LABEL.match(selection)
+        if choice and history and history[-1].get("source") == _CLARIFICATION_SOURCE:
+            candidate = route.args.get("content")
+            content = selection[choice.end():].strip(" 。！？!?")
+            if not content and isinstance(candidate, str):
+                content = _OPTION_LABEL.sub("", candidate.strip()).strip(" 。！？!?")
+            # The label selects an existing option, so only save text grounded in the recent exchange.
+            if content and any(content in str(item.get("content") or "") for item in history[-6:]):
+                note["content"] = content
+                note["title"] = content.splitlines()[0][:_TITLE_MAX]
+            else:
+                reply = "我没对上要保存的内容，可以直接发那一条的原文吗？"
+                repo.append_message(conversation, "user", message, source=SOURCE)
+                repo.append_message(conversation, "assistant", reply, source=_CLARIFICATION_SOURCE)
+                return reply, None
         if not note["content"]:
             card = note_empty_card()
             self._append_exchange(repo, conversation, message, card["note"], card)
@@ -814,23 +822,23 @@ class Copilot:
         return f"另外，{quoted}{what}我暂时做不了。"
 
     @staticmethod
-    def _insert_unhandled(
-        conversation, route: CapabilityRoute, before: int, card: dict | None = None
-    ) -> None:
-        """把「没接住的诉求」插在**用户那句话之后**。
-
-        `before` 是本轮开始前的消息数：本轮新写的消息都在它之后。
-        定位用「第一条新 user 消息」而不是直接 append——异步回合会先写
-        user + pending 两条，append 会插到结果后面，读起来像事后补的备注。
-
-        找不到新 user 消息（理论上不会）就追加到末尾：说明宁可晚一步，也不能丢。
-
-        `messages` 是 JSON 列，必须整体重新赋值才会落库——原地 insert 会被静默忽略。
-        """
+    def _report_unhandled(
+        conversation, route: CapabilityRoute, before: int, reply: str, card: dict | None = None
+    ) -> str:
+        """实时说明未处理的要求，也让说明在异步结果覆盖占位卡后仍然可见。"""
         note = Copilot._unhandled_note(route, card=card)
         if not note:
-            return
+            return reply
+        visible_reply = f"{reply}\n\n{note}" if reply else note
         messages = list(conversation.messages or [])
+        if (
+            (card or {}).get("kind") != "pending"
+            and len(messages) > before
+            and messages[-1].get("role") == "assistant"
+        ):
+            messages[-1] = {**messages[-1], "content": visible_reply}
+            conversation.messages = messages
+            return visible_reply
         at = len(messages)
         for index in range(max(0, before), len(messages)):
             if messages[index].get("role") == "user":
@@ -838,6 +846,7 @@ class Copilot:
                 break
         messages.insert(at, {"role": "assistant", "content": note, "source": SOURCE})
         conversation.messages = messages
+        return visible_reply
 
     @staticmethod
     def _note_args(message: str, route: CapabilityRoute) -> dict:

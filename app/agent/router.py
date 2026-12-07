@@ -170,7 +170,8 @@ class CapabilityRoute(BaseModel):
             fixed["reason"] = ""
         fixed["unhandled"] = _clean_unhandled(fixed.get("unhandled"))
         question = fixed.get("clarification")
-        fixed["clarification"] = question.strip()[:180] if isinstance(question, str) else ""
+        question = question.strip()[:180] if isinstance(question, str) else ""
+        fixed["clarification"] = re.sub(r"[？?](?=[^？?]*[？?])", "，", question)
         if not isinstance(fixed.get("answers_pending"), bool):
             fixed["answers_pending"] = None
         return fixed
