@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>书友社区 · 认知副驾</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .community-search {display:flex; align-items:end; gap:10px}
+  .community-search label {flex:1; min-width:0}
+  .community-search button {flex:none}
+  .community-form {display:grid; gap:12px}
+  .community-form button {justify-self:start}
+  .community-copy {margin:8px 0; white-space:pre-wrap; overflow-wrap:anywhere}
+  .community-entry {padding:14px 0; border-bottom:1px solid var(--border); overflow-wrap:anywhere}
+  .community-entry:last-child {border-bottom:0}
+  .community-entry .meta {margin-top:4px}
+  .community-title {margin:8px 0; overflow-wrap:anywhere}
+  .community-actions {margin-top:16px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">认知副驾<span class="sub">书友社区</span></div>
+  <div class="who">
+    <a href="books.html">返回书架</a>
+    <button id="btn-logout">退出</button>
+  </div>
+</header>
+
+<main class="single">
+  <div id="feedback" role="alert" hidden></div>
+  <section class="card" id="feed" hidden>
+    <h2>书友社区</h2>
+    <form class="community-search" action="community.html">
+      <label>按书名搜索<input type="search" name="title" id="search-title" maxlength="200"></label>
+      <button class="primary" type="submit">搜索</button>
+    </form>
+    <div class="card-actions community-actions" id="publish-actions" aria-label="发帖"></div>
+    <section id="catalog-results" class="community-actions" aria-label="离线目录" hidden></section>
+    <section class="community-actions">
+      <h3 id="feed-heading">近期帖子</h3>
+      <div id="post-list" aria-live="polite"></div>
+    </section>
+  </section>
+  <section class="card" id="compose" hidden>
+    <a id="compose-back" href="community.html">返回社区</a>
+    <h2 class="community-title" id="compose-title"></h2>
+    <form id="post-form" class="community-form">
+      <label>书名<input name="title" maxlength="200" required></label>
+      <label>作者（选填）<input name="book_author" maxlength="120"></label>
+      <label>正文<textarea name="content" maxlength="4000" required></textarea></label>
+      <label id="share-resource" hidden>资源链接<input name="resource_url" type="url" maxlength="2083"></label>
+      <p id="share-guide" class="meta" hidden>可分享作者公开发布、开放授权的电子书，或正版获取入口。可在正文注明版本和格式。</p>
+      <button class="primary" type="submit">发布帖子</button>
+    </form>
+  </section>
+  <section class="card" id="thread" hidden>
+    <div id="thread-post"></div>
+    <section class="community-actions">
+      <h3>书友回复</h3>
+      <div id="reply-list"></div>
+    </section>
+    <form id="reply-form" class="community-form community-actions">
+      <label>回复内容<textarea name="content" maxlength="4000" required></textarea></label>
+      <label>资源链接（选填）<input name="resource_url" type="url" maxlength="2083"></label>
+      <button class="primary" type="submit">发送回复</button>
+    </form>
+  </section>
+</main>
+<div id="toast"></div>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = CC.$;
+  var esc = CC.esc;
+  var api = 'api/v1/book-community';
+  var params = new URLSearchParams(location.search);
+  var title = (params.get('title') || '').trim().slice(0, 200);
+  var postId = params.get('post');
+  var kind = params.get('write');
+  var offset = Math.max(0, parseInt(params.get('offset'), 10) || 0);
+  var labels = {request: '求书', share: '电子书分享', discussion: '阅读交流'};
+  var actions = {request: '发起求书', share: '分享电子书', discussion: '发表心得'};
+
+  function page(query) {
+    var search = new URLSearchParams(query).toString();
+    return 'community.html' + (search ? '?' + search : '');
+  }
+
+  function fail(err) {
+    $('#feedback').className = 'notice';
+    $('#feedback').textContent = err.message;
+    $('#feedback').hidden = false;
+  }
+
+  function link(label, href) {
+    return '<a href="' + esc(href) + '">' + esc(label) + '</a>';
+  }
+
+  function resource(url) {
+    if (!url || !/^https?:\/\//i.test(url)) {
+      return '';
+    }
+    return '<div class="card-actions"><a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' +
+      '打开资源</a><span class="meta">' + esc(new URL(url).hostname) + '</span></div>';
+  }
+
+  function metadata(post) {
+    var status = post.kind === 'request' ? (post.found ? '已找到' : '求书中') : labels[post.kind];
+    return '<div class="meta"><span>' + esc(status) + '</span> · ' + esc(post.author_name) +
+      (post.book_author ? ' · 书籍作者 ' + esc(post.book_author) : '') + '</div>';
+  }
+
+  function copy(content) {
+    return '<p class="community-copy">' + esc(content) + '</p>';
+  }
+
+  function pager(query, hasMore) {
+    return '<div class="card-actions">' +
+      (offset > 0 ? link('上一页', page({...query, offset: Math.max(0, offset - 20)})) : '') +
+      (hasMore ? link('下一页', page({...query, offset: offset + 20})) : '') + '</div>';
+  }
+
+  async function showCatalog() {
+    var box = $('#catalog-results');
+    box.hidden = false;
+    box.textContent = '正在查找离线目录…';
+    try {
+      var result = await CC.api('GET', api + '/catalog?' + new URLSearchParams({title}));
+      var heading = result.items.length ? '离线目录' :
+        (result.available ? '离线目录暂无匹配资源' : '离线目录暂不可用');
+      box.innerHTML = '<h3>' + heading + '</h3>' + result.items.map(function (item) {
+        var details = [item.book_author, ...item.formats].filter(Boolean).join(' · ');
+        return '<article class="community-entry"><strong>' + esc(item.title) + '</strong>' +
+          '<div class="meta">' + esc(details) + '</div>' + resource(item.resource_url) + '</article>';
+      }).join('');
+    } catch (err) {
+      box.textContent = '离线目录查询失败。' + err.message;
+    }
+  }
+
+  async function showFeed() {
+    $('#feed').hidden = false;
+    $('#search-title').value = title;
+    $('#publish-actions').innerHTML = Object.keys(actions).map(function (type) {
+      return link(actions[type], page({write: type, title}));
+    }).join('');
+    if (title) {
+      $('#feed-heading').textContent = '社区搜索结果';
+      showCatalog();
+    }
+    var box = $('#post-list');
+    box.textContent = '正在加载帖子…';
+    var result = await CC.api('GET', api + '/posts?' + new URLSearchParams({title, offset}));
+    box.innerHTML = (result.items.map(function (post) {
+      return '<article class="community-entry"><strong>' + link(post.title, page({post: post.id})) +
+        '</strong>' + metadata(post) + copy(post.content.slice(0, 160)) + '</article>';
+    }).join('') || '<p class="empty">暂无帖子</p>') + pager({title}, result.has_more);
+  }
+
+  function showComposer() {
+    var form = $('#post-form');
+    $('#compose-title').textContent = actions[kind];
+    $('#compose-back').href = page(title ? {title} : {});
+    form.elements.title.value = title;
+    $('#share-resource').hidden = kind !== 'share';
+    $('#share-guide').hidden = kind !== 'share';
+    form.elements.resource_url.required = kind === 'share';
+    $('#compose').hidden = false;
+  }
+
+  async function showThread() {
+    var url = api + '/posts/' + encodeURIComponent(postId);
+    var post = await CC.api('GET', url + '?' + new URLSearchParams({offset}));
+    $('#thread-post').innerHTML = link('返回社区', page({})) + ' · ' +
+      link('查看同书帖子', page({title: post.title})) + '<h2 class="community-title">' + esc(post.title) + '</h2>' +
+      metadata(post) + copy(post.content) + resource(post.resource_url) +
+      (post.is_owner && post.kind === 'request' && !post.found && post.has_resource_reply
+        ? '<button class="sm community-actions" id="mark-found" type="button">标记已找到</button>' : '');
+    $('#reply-list').innerHTML = (post.replies.map(function (reply) {
+      return '<article class="community-entry"><strong>' + esc(reply.author_name) + '</strong>' +
+        copy(reply.content) + resource(reply.resource_url) + '</article>';
+    }).join('') || '<p class="empty">还没有回复</p>') + pager({post: postId}, post.has_more);
+    $('#thread').hidden = false;
+    var button = $('#mark-found');
+    if (button) {
+      button.addEventListener('click', function () {
+        CC.withLoading(button, async function () {
+          await CC.api('PATCH', url + '/found');
+          await showThread();
+        }).catch(fail);
+      });
+    }
+  }
+
+  function onSubmit(form, send) {
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      $('#feedback').hidden = true;
+      var data = Object.fromEntries(new FormData(form));
+      data.resource_url = data.resource_url.trim() || null;
+      CC.withLoading(form.querySelector('button[type=submit]'), function () {
+        return send(data);
+      }).catch(fail);
+    });
+  }
+
+  async function boot() {
+    if (!(await CC.requireAuth())) {
+      return;
+    }
+    if (postId) {
+      onSubmit($('#reply-form'), async function (data) {
+        await CC.api('POST', api + '/posts/' + encodeURIComponent(postId) + '/replies', data);
+        $('#reply-form').reset();
+        offset = 0;
+        history.replaceState(null, '', page({post: postId}));
+        await showThread();
+      });
+      await showThread();
+    } else if (Object.prototype.hasOwnProperty.call(actions, kind)) {
+      onSubmit($('#post-form'), async function (data) {
+        var post = await CC.api('POST', api + '/posts', {...data, kind});
+        location.href = page({post: post.id});
+      });
+      showComposer();
+    } else {
+      await showFeed();
+    }
+  }
+
+  boot().catch(fail);
+})();
+</script>
+</body>
+</html>

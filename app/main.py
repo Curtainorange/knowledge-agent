@@ -219,6 +219,11 @@ def books_page() -> FileResponse:
     return _page("books.html")
 
 
+@app.get("/community.html", include_in_schema=False)
+def book_community_page() -> FileResponse:
+    return _page("community.html")
+
+
 @app.get("/reader.html", include_in_schema=False)
 def reader_page() -> FileResponse:
     return _page("reader.html")
