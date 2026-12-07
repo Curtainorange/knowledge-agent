@@ -43,17 +43,25 @@ def check_dialogue(client: TestClient) -> None:
           and "要不要" not in text,
           f"{correction['capability']} | {text}")
 
-    quiz = send(cid, "现在换成同一个超市的场景。你先出一道题，别告诉我答案。")
+    quiz = send(cid, "现在换成同一个超市的场景。只考我刚纠正的两个概念，出一道题，别告诉我答案。")
     text = quiz["reply"]
     check("换场景出题", quiz["capability"] == "chat" and quiz["card"] is None
           and ("超市" in text or "货架" in text) and len(re.findall(r"[？?]", text)) == 1
           and not re.search(r"答案(?:是|[:：])|带上书名", text), text)
 
-    restatement = send(cid, "改成每天10分钟，周三没空。先复述修改。")
+    plan_cid = start()["conversation_id"]
+    # 只入队，测试进程不启动 worker，避免执行计划或触发资料检索。
+    settings.worker_enabled = True
+    try:
+        plan = send(plan_cid, "帮我生成周计划。我每天只有15分钟，想用一周区分相关与因果。")
+    finally:
+        settings.worker_enabled = False
+    check("明确请求可以提交周计划", (plan["card"] or {}).get("kind") == "pending", plan["reply"])
+    restatement = send(plan_cid, "改成每天10分钟，周三没空。先复述修改。")
     text = restatement["reply"]
     check("只复述并不执行", restatement["capability"] == "chat" and restatement["card"] is None
           and re.search(r"10\s*分钟|十分钟", text) and "周三" in text
-          and not re.search(r"[？?]", text), text)
+          and not re.search(r"[？?]|15\s*分钟|生成完|已更新|题目", text), text)
 
     note = send(cid, "记一下：相关不代表因果 #统计，同时给我举一个工作中的反例。")
     text = note["reply"]

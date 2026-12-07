@@ -192,6 +192,22 @@ def test_text_followup_does_not_execute_a_tool(client, session, provider, text, 
     assert _messages(session, first["conversation_id"])[-1]["content"] == reply
 
 
+@pytest.mark.parametrize(("message", "first_draft", "final_reply"), [
+    ("请用一句话解释锚定。", "第一个数字会影响判断。要不要举例？", "第一个数字会影响之后的判断。"),
+    ("20字以内解释沉没成本。", "已经付出、收不回来的成本，不该影响当下决策。", "已经付出且收不回的成本。"),
+    ("每天改成10分钟，周三没空。先复述修改。", "每天10分钟，周三没空。要不要我继续修改？", "每天10分钟，周三没空。"),
+])
+def test_explicit_reply_format_is_repaired_before_persisting(
+    client, session, provider, message, first_draft, final_reply,
+):
+    headers = auth_headers(client, "agent_reply_format")
+    provider.rows = [json.dumps({"capability": "chat", "confidence": 1}), first_draft, final_reply]
+    body = _send(client, headers, message)
+    assert body["reply"] == final_reply
+    assert _messages(session, body["conversation_id"])[-1]["content"] == final_reply
+    assert provider.task_types.count("multi_turn_dialogue") == 2
+
+
 # ---- L1 挖掘 ---------------------------------------------------------------
 
 

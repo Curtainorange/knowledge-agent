@@ -7,6 +7,7 @@ P0 的聊天流（不接 L1~L5 的卡片式能力，那些走对话入口 copilo
 from __future__ import annotations
 
 import logging
+import re
 
 from sqlalchemy.orm import Session
 
@@ -14,6 +15,7 @@ from app.domain.models.conversation import Conversation
 from app.domain.repositories.conversation_repository import ConversationRepository
 from app.domain.repositories.knowledge_repository import KnowledgeRepository
 from app.llm.completion import Completion
+from app.llm.exceptions import LLMError
 from app.llm.gateway import ModelGateway
 from app.llm.prompts import COPILOT_PERSONA
 from app.retrieval.embedding import build_embedding
@@ -25,6 +27,11 @@ logger = logging.getLogger(__name__)
 _CHAT_CONTEXT_TOP_K = 3
 # 每条注入上下文的正文截断长度（字符）
 _CHAT_CONTEXT_SNIPPET = 160
+_SENTENCE_COUNT = re.compile(r"(?<![不别勿])(?:用|只说|只写)\s*([一二两三123])\s*句")
+_CHAR_LIMIT = re.compile(r"(?:不超过|最多)\s*(\d{1,4})\s*个?字|(\d{1,4})\s*个?字以内")
+_RESTATEMENT = re.compile(r"(?:^|[，,。！？；;])\s*(?:请|你)?\s*(?:先|只)(?:帮我)?复述")
+_SENTENCE_END = re.compile(r"[。！？!?]+|\.(?=\s|$)")
+_SENTENCE_NUMBERS = {"一": 1, "二": 2, "两": 2, "三": 3, "1": 1, "2": 2, "3": 3}
 
 
 class Orchestrator:
@@ -58,10 +65,45 @@ class Orchestrator:
             user_id=user_id,
             session=self._session,
         )
+        correction = self._format_correction(message, completion.text)
+        if correction:
+            try:
+                revised = self._gateway.chat(
+                    task_type="multi_turn_dialogue",
+                    messages=[
+                        *messages,
+                        {"role": "assistant", "content": completion.text},
+                        {"role": "user", "content": f"重写上一条，仅给正文。{correction}"},
+                    ],
+                    user_id=user_id,
+                    session=self._session,
+                )
+                if revised.text.strip() and not self._format_correction(message, revised.text):
+                    completion = revised
+            except LLMError:
+                logger.info("chat format correction unavailable")
         repo.append_message(conversation, "assistant", completion.text)
         return conversation, completion
 
     # ---- 内部 ------------------------------------------------------------
+
+    @staticmethod
+    def _format_correction(message: str, reply: str) -> str:
+        """仅在用户明确指定格式且初稿不符时，提出一次修改指令。"""
+        text = reply.strip()
+        corrections = []
+        if match := _SENTENCE_COUNT.search(message):
+            expected = _SENTENCE_NUMBERS[match[1]]
+            count = sum(bool(part.strip()) for part in _SENTENCE_END.split(text))
+            if count != expected or (expected == 1 and "\n" in text):
+                corrections.append(f"恰好写{expected}个完整句子，每句单独以句号结尾。")
+        if match := _CHAR_LIMIT.search(message):
+            limit = int(match[1] or match[2])
+            if len(text) > limit:
+                corrections.append(f"全部回复不超过{limit}字，标点也计入。")
+        if _RESTATEMENT.search(message) and ("？" in text or "?" in text):
+            corrections.append("只复述当前请求指定的内容，去掉问题、旧话题及额外说明。")
+        return "".join(corrections)
 
     @staticmethod
     def _clean_history(history: list[dict]) -> list[dict]:
@@ -109,7 +151,10 @@ class Orchestrator:
 
     def _build_messages(self, user_id: str, message: str, history: list[dict]) -> list[dict]:
         """组装发往模型的完整消息：人设 + 知识上下文 + 干净历史。"""
-        head: list[dict] = [{"role": "system", "content": COPILOT_PERSONA.text}]
+        persona = COPILOT_PERSONA.text
+        if _RESTATEMENT.search(message):
+            persona += "当前回合只复述用户指定的条件；如果这条消息已给出条件，直接复述，不夹带前文的题目或安排。"
+        head: list[dict] = [{"role": "system", "content": persona}]
         context = self._knowledge_context(user_id, message)
         if context:
             head.append({"role": "system", "content": context})
