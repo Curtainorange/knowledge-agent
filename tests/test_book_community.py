@@ -73,13 +73,14 @@ def test_community_alembic_upgrade_and_downgrade(tmp_path, monkeypatch):
     from alembic import command
     from alembic.config import Config
     from sqlalchemy import create_engine, inspect
+    from sqlalchemy.pool import NullPool
     from app.domain.models.base import Base
 
     url = f"sqlite:///{(tmp_path / 'migration.db').as_posix()}"
     monkeypatch.setenv("SQLALCHEMY_URL", url)
     config = Config()
     config.set_main_option("script_location", "migrations")
-    engine = create_engine(url)
+    engine = create_engine(url, poolclass=NullPool)
     try:
         Base.metadata.create_all(engine, tables=[
             table for table in Base.metadata.sorted_tables if not table.name.startswith("book_community_")
@@ -89,6 +90,14 @@ def test_community_alembic_upgrade_and_downgrade(tmp_path, monkeypatch):
         schema = inspect(engine)
         assert schema.has_table("book_community_posts")
         assert schema.get_foreign_keys("book_community_replies")[0]["referred_table"] == "book_community_posts"
+        command.upgrade(config, "0025")
+        fk, = inspect(engine).get_foreign_keys("book_community_attachments")
+        assert fk["referred_table"] == "book_community_posts"
+        assert fk["options"]["ondelete"] == "CASCADE"
+        command.downgrade(config, "0024")
+        schema = inspect(engine)
+        assert not schema.has_table("book_community_attachments")
+        assert schema.has_table("book_community_posts")
         command.downgrade(config, "0023")
         schema = inspect(engine)
         assert not schema.has_table("book_community_posts")

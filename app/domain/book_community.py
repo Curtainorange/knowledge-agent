@@ -2,9 +2,9 @@
 from unicodedata import normalize
 
 from sqlalchemy import func, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, undefer
 
-from app.domain.models.book import CommunityPost, CommunityReply
+from app.domain.models.book import CommunityAttachment, CommunityPost, CommunityReply
 from app.domain.models.user import User
 
 
@@ -49,6 +49,19 @@ class BookCommunityRepository:
         return self.session.scalar(select(func.count()).select_from(CommunityReply).where(
             CommunityReply.post_id == post_id,
         ))
+
+    def list_attachments(self, post_id: str):
+        return self.session.scalars(
+            select(CommunityAttachment).where(CommunityAttachment.post_id == post_id)
+            .order_by(CommunityAttachment.position),
+        ).all()
+
+    def get_attachment(self, post_id: str, attachment_id: str) -> CommunityAttachment | None:
+        return self.session.scalar(
+            select(CommunityAttachment).options(undefer(CommunityAttachment.payload)).where(
+                CommunityAttachment.post_id == post_id, CommunityAttachment.id == attachment_id,
+            ),
+        )
 
     def add(self, entry: CommunityPost | CommunityReply) -> None:
         self.session.add(entry)

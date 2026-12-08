@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from sqlalchemy import JSON, Float, ForeignKey, Index, Integer, String, Text, false
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import JSON, Float, ForeignKey, Index, Integer, LargeBinary, String, Text, false
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.domain.models.base import Base, TimestampMixin
 
@@ -50,6 +50,21 @@ class CommunityPost(Base, TimestampMixin):
     content: Mapped[str] = mapped_column(Text)
     resource_url: Mapped[str | None] = mapped_column(String(2083))
     found: Mapped[bool] = mapped_column(default=False, server_default=false())
+    attachments: Mapped[list["CommunityAttachment"]] = relationship(
+        cascade="all, delete-orphan", lazy="raise",
+    )
+
+
+class CommunityAttachment(Base):
+    __tablename__ = "book_community_attachments"
+    __table_args__ = (Index("ix_book_community_attachments_post", "post_id", "position"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    post_id: Mapped[str] = mapped_column(ForeignKey("book_community_posts.id", ondelete="CASCADE"))
+    position: Mapped[int] = mapped_column(Integer)
+    filename: Mapped[str] = mapped_column(String(160))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    payload: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
 
 
 class CommunityReply(Base, TimestampMixin):
