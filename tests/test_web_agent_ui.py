@@ -138,7 +138,7 @@ def test_send_buttons_share_the_delegation():
     """
     js = _agent_js()
     assert "closest('[data-agent-send]')" in js
-    assert "send(sender.getAttribute('data-agent-send'))" in js
+    assert "send(sender.getAttribute('data-agent-send'), sender.getAttribute('data-agent-send-id'))" in js
 
 
 def test_polling_is_bounded():

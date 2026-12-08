@@ -1215,6 +1215,36 @@ window.CCA = (function () {
     } catch (err) { /* 存储不可用时仍可发送 */ }
   }
 
+  function sendAttempts() {
+    try {
+      return JSON.parse(sessionStorage.getItem(draftKey(state.convId) + ':attempts') || '[]');
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function rememberAttempt(message, id) {
+    try {
+      var key = draftKey(state.convId) + ':attempts';
+      var attempts = sendAttempts().filter(function (attempt) { return attempt.message !== message; });
+      if (id) {
+        attempts.push({ message: message, id: id });
+      }
+      if (attempts.length) {
+        sessionStorage.setItem(key, JSON.stringify(attempts));
+      } else {
+        sessionStorage.removeItem(key);
+      }
+    } catch (err) { /* 当前页面仍可用原发送编号重试 */ }
+  }
+
+  function newSendId() {
+    // getRandomValues 在局域网 HTTP 上也可用。
+    return Array.from(window.crypto.getRandomValues(new Uint8Array(16)), function (n) {
+      return n.toString(16).padStart(2, '0');
+    }).join('');
+  }
+
   function restoreDraft() {
     input.value = '';
     try {
@@ -1259,7 +1289,7 @@ window.CCA = (function () {
      避免每轮轮询都把整屏消息重建一遍（会闪、也会丢掉展开状态）。 */
   function signature(message) {
     return kindOf(message) + '\u0000' + (message.content || '') + '\u0000' +
-      JSON.stringify(message.card || null) + '\u0000' + (message.retry || '');
+      JSON.stringify(message.card || null) + '\u0000' + (message.sendId || message.reopen || '');
   }
 
   function messageNode(message, index) {
@@ -1288,7 +1318,7 @@ window.CCA = (function () {
       bubble.appendChild(example);
     }
 
-    if (message.retry === 'start') {
+    if (message.reopen) {
       var reopen = document.createElement('button');
       reopen.type = 'button';
       reopen.className = 'sm';
@@ -1301,6 +1331,7 @@ window.CCA = (function () {
       retry.className = 'sm';
       retry.textContent = '重试发送';
       retry.setAttribute('data-agent-send', message.retry);
+      retry.setAttribute('data-agent-send-id', message.sendId);
       node.appendChild(retry);
     }
 
@@ -1339,8 +1370,8 @@ window.CCA = (function () {
     schedulePollIfPending();
   }
 
-  function pushNotice(text, retry) {
-    state.notices.push({ role: 'sys', content: text, card: null, retry: retry });
+  function pushNotice(text, options) {
+    state.notices.push(Object.assign({ role: 'sys', content: text, card: null }, options));
     syncMessages();
   }
 
@@ -1434,7 +1465,7 @@ window.CCA = (function () {
       syncMessages();
       return data;
     } catch (err) {
-      pushNotice('暂时无法打开会话，请重试。', 'start');
+      pushNotice('暂时无法打开会话，请重试。', { reopen: true });
       return null;
     } finally {
       state.opening = false;
@@ -1443,7 +1474,7 @@ window.CCA = (function () {
     }
   }
 
-  async function send(text) {
+  async function send(text, retryId) {
     var draft = String(text == null ? input.value : text);
     var message = draft.trim();
     if (!message || state.sending) {
@@ -1452,9 +1483,14 @@ window.CCA = (function () {
     if (!state.ready) {
       return;
     }
+    var attempt = sendAttempts().find(function (entry) { return entry.message === message; });
+    var failed = state.notices.find(function (notice) {
+      return notice.retry && notice.retry.trim() === message;
+    });
+    var sendId = retryId || (attempt && attempt.id) || (failed && failed.sendId) || newSendId();
+    rememberAttempt(message, sendId);
     if (input.value.trim() === message) {
       input.value = '';
-      saveDraft();
     }
     state.notices = state.notices.filter(function (notice) {
       return !notice.retry || notice.retry.trim() !== message;
@@ -1469,12 +1505,23 @@ window.CCA = (function () {
     try {
       var result = await CC.api('POST', 'api/v1/agent/chat', {
         message: message,
-        conversation_id: state.convId
+        conversation_id: state.convId,
+        send_id: sendId
       });
+      if (!result.conversation_id || typeof result.reply !== 'string') {
+        throw new Error('服务响应中断，原文已保留。');
+      }
+      rememberAttempt(message, null);
       rememberConversation(result.conversation_id);
-      state.messages.push({
-        role: 'assistant', content: result.reply, card: result.card, source: 'agent'
-      });
+      saveDraft();
+      if (Array.isArray(result.messages)) {
+        // 刷新过的页面可能已加载这轮，重试回执以服务端历史为准。
+        state.messages = result.messages;
+      } else {
+        state.messages.push({
+          role: 'assistant', content: result.reply, card: result.card, source: 'agent'
+        });
+      }
       state.polls = 0;
       syncMessages();
       setStatus('');
@@ -1487,7 +1534,7 @@ window.CCA = (function () {
         saveDraft();
       }
       var reason = err instanceof TypeError ? '网络连接中断，原文已保留。' : ((err && err.message) || err);
-      pushNotice('出错了：' + reason, draft);
+      pushNotice('出错了：' + reason, { retry: draft, sendId: sendId });
       setStatus('');
     } finally {
       state.sending = false;
@@ -1808,7 +1855,7 @@ window.CCA = (function () {
       var sender = target.closest('[data-agent-send]');
       if (sender) {
         event.preventDefault();
-        send(sender.getAttribute('data-agent-send'));
+        send(sender.getAttribute('data-agent-send'), sender.getAttribute('data-agent-send-id'));
       }
     });
     document.getElementById('btn-new').addEventListener('click', function () {

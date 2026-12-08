@@ -3,18 +3,41 @@
 import os
 
 import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from app.api import deps
+from app.domain.models.base import Base
+from app.main import app
 
 from tests.test_reader_browser import reader_url
 
 
-def test_failed_send_retains_original_text_and_can_retry(reader_url):
+@pytest.fixture
+def chat_url(reader_url, tmp_path, monkeypatch):
+    # HTTP 请求可以并行，给它们独立连接，避免内存 SQLite 的单连接跨线程竞用。
+    engine = create_engine(f"sqlite:///{tmp_path / 'chat.db'}")
+    Base.metadata.create_all(engine)
+    sessions = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+    def isolated_session():
+        with sessions() as session:
+            yield session
+
+    with monkeypatch.context() as patch:
+        patch.setitem(app.dependency_overrides, deps.get_session, isolated_session)
+        yield reader_url
+    engine.dispose()
+
+
+def test_failed_send_retains_original_text_and_can_retry(chat_url):
     playwright = pytest.importorskip("playwright.sync_api")
     with playwright.sync_playwright() as runtime:
         browser = runtime.chromium.launch(channel=os.getenv("PLAYWRIGHT_CHANNEL") or None)
         page = browser.new_page(service_workers="block")
         page.set_default_timeout(5000)
         expect = playwright.expect
-        page.goto(f"{reader_url}/login.html?mode=register")
+        page.goto(f"{chat_url}/login.html?mode=register")
         page.locator("#auth-username").fill("workbench_retry")
         page.locator("#auth-password").fill("WorkbenchRetry123")
         page.locator("#auth-submit").click()
@@ -49,14 +72,14 @@ def test_failed_send_retains_original_text_and_can_retry(reader_url):
 
 
 @pytest.mark.parametrize("mobile", [False, True])
-def test_conversation_switch_waits_and_preserves_drafts(reader_url, mobile):
+def test_conversation_switch_waits_and_preserves_drafts(chat_url, mobile):
     playwright = pytest.importorskip("playwright.sync_api")
     with playwright.sync_playwright() as runtime:
         browser = runtime.chromium.launch(channel=os.getenv("PLAYWRIGHT_CHANNEL") or None)
         options = runtime.devices["iPhone 13"] if mobile else {}
         page = browser.new_page(service_workers="block", **options)
         expect = playwright.expect
-        page.goto(f"{reader_url}/login.html?mode=register")
+        page.goto(f"{chat_url}/login.html?mode=register")
         page.locator("#auth-username").fill("switch_mobile" if mobile else "switch_desktop")
         page.locator("#auth-password").fill("WorkbenchSwitch123")
         page.locator("#auth-submit").click()
@@ -103,3 +126,49 @@ def test_conversation_switch_waits_and_preserves_drafts(reader_url, mobile):
         page.keyboard.press("Enter")
         expect(log).to_contain_text("已记下")
         expect(composer).to_have_value("旧会话草稿")
+
+
+@pytest.mark.parametrize("reload_before_retry", [False, True])
+def test_retry_after_lost_committed_response(chat_url, reload_before_retry):
+    playwright = pytest.importorskip("playwright.sync_api")
+    with playwright.sync_playwright() as runtime:
+        browser = runtime.chromium.launch(channel=os.getenv("PLAYWRIGHT_CHANNEL") or None)
+        page = browser.new_page(service_workers="block")
+        page.set_default_timeout(5000)
+        expect = playwright.expect
+        page.goto(f"{chat_url}/login.html?mode=register")
+        username = "retry_reloaded" if reload_before_retry else "retry_same_page"
+        page.locator("#auth-username").fill(username)
+        page.locator("#auth-password").fill("WorkbenchRetry123")
+        page.locator("#auth-submit").click()
+        page.wait_for_url("**/app.html")
+        log = page.locator("#agent-log")
+        composer = page.locator("#agent-input")
+        send = page.locator("#agent-send")
+        expect(send).to_be_enabled()
+
+        original = "帮我记一下：覆盖索引减少回表。"
+        delivered = []
+
+        def drop_response(route):
+            delivered.append(route.fetch())
+            route.abort()
+
+        page.route("**/agent/chat", drop_response)
+        composer.fill(original)
+        send.click()
+        expect(log).to_contain_text("网络连接中断，原文已保留")
+        assert delivered[0].ok
+        page.unroute("**/agent/chat")
+        if reload_before_retry:
+            page.reload()
+            expect(composer).to_have_value(original)
+            send.click()
+        else:
+            log.get_by_role("button", name="重试发送").click()
+        expect(log.locator(".msg.user .bubble")).to_have_text([original])
+        expect(log).to_contain_text("已记下")
+        expect(composer).to_have_value("")
+        page.reload()
+        expect(log.locator(".msg.user .bubble")).to_have_text([original])
+        expect(page.locator(".history-item")).to_have_count(1)
