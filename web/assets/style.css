@@ -88,12 +88,18 @@ header.topbar::before{
 }
 .nav a:hover{background:var(--accent-weak);color:var(--accent)}
 .nav a .tab-ico{display:none}
-.nav a.active{
+.nav a.active,
+body:is([data-page="mine"],[data-page="conflicts"],[data-page="brief"],[data-page="l4"],[data-page="l5"],[data-page="notify"]) .nav a[data-nav="more"]{
   background:var(--accent-grad);color:#fff;font-weight:600;
   box-shadow:0 2px 8px rgba(79,70,229,.32);
 }
-/* 「更多」只在移动端收敛导航时出现（桌面 9 项已平铺，不需要收纳） */
-.nav a[data-nav="more"]{display:none}
+/* 学习工具在桌面和移动端统一从「更多」进入。 */
+.nav a[data-nav="mine"],
+.nav a[data-nav="conflicts"],
+.nav a[data-nav="brief"],
+.nav a[data-nav="l4"],
+.nav a[data-nav="l5"],
+.nav a[data-nav="notify"]{display:none}
 .who{display:flex;align-items:center;gap:10px;margin-left:auto}
 .who-name{
   font-size:13px;color:var(--text-2);max-width:180px;overflow:hidden;
@@ -913,12 +919,6 @@ a.ghost:hover{border-color:var(--accent);color:var(--accent);box-shadow:var(--sh
   /* 底部导航：显示对话、知识库、书籍、社区和更多，次要能力收进「更多」。
      不再横滚、不需要渐隐——一眼看到全部入口，才是移动 App 的 Tab Bar 观感。
      「更多」项由 app.js 注入（改 HTML 会波及 10 个页面，注入只动一处）。 */
-  .nav a[data-nav="mine"],
-  .nav a[data-nav="conflicts"],
-  .nav a[data-nav="brief"],
-  .nav a[data-nav="l4"],
-  .nav a[data-nav="l5"],
-  .nav a[data-nav="notify"]{display:none}
   .nav a[data-nav="more"]{display:flex}
   .nav{
     position:fixed;left:0;right:0;bottom:0;z-index:80;margin:0;

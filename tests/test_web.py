@@ -1,7 +1,13 @@
 """界面托管测试：页面拆分、静态资源、登录页公开、API 不受影响。"""
 from __future__ import annotations
 
+import os
+import re
+
+import pytest
+
 from tests.helpers import auth_headers
+from tests.test_agent_browser import chat_url, reader_url
 
 PAGES = (
     "/", "/index.html", "/login.html", "/app.html", "/knowledge.html", "/mine.html",
@@ -502,19 +508,34 @@ def test_more_page_collects_capabilities_and_account(client):
     assert 'id="more-name"' in body
 
 
-def test_mobile_nav_converges_to_four_tabs(client):
-    """移动端底部导航收敛为 4 tab：次要 6 项藏掉、「更多」项显示。
-
-    「更多」项由 app.js 注入（改 10 个 HTML 不划算），CSS 按 data-nav 收放：
-    桌面 9 项平铺所以「更多」藏掉，移动端反过来只留 对话/知识库/书籍/更多。"""
-    css = client.get("/assets/style.css").text
-    assert '.nav a[data-nav="more"]{display:none}' in css      # 桌面隐藏「更多」
-    assert '.nav a[data-nav="more"]{display:flex}' in css      # 移动端显示（竖排 tab）
-    for key in ("mine", "conflicts", "brief", "l4", "l5", "notify"):
-        assert f'.nav a[data-nav="{key}"]' in css, key         # 移动端藏次要 6 项
-
-    js = client.get("/assets/app.js").text
-    assert "injectMoreTab" in js
+@pytest.mark.parametrize("mobile", [False, True])
+def test_main_navigation_groups_learning_tools(chat_url, mobile):
+    playwright = pytest.importorskip("playwright.sync_api")
+    with playwright.sync_playwright() as runtime:
+        browser = runtime.chromium.launch(channel=os.getenv("PLAYWRIGHT_CHANNEL") or None)
+        options = runtime.devices["iPhone 13"] if mobile else {}
+        page = browser.new_page(service_workers="block", **options)
+        page.set_default_timeout(5000)
+        expect = playwright.expect
+        page.goto(f"{chat_url}/login.html?mode=register")
+        page.locator("#auth-username").fill("tools_mobile" if mobile else "tools_desktop")
+        page.locator("#auth-password").fill("WorkbenchTools123")
+        page.locator("#auth-submit").click()
+        page.wait_for_url("**/app.html")
+        nav = page.get_by_role("navigation")
+        for label in ("对话", "知识库", "书籍"):
+            expect(nav.get_by_role("link", name=label, exact=True)).to_be_visible()
+        expect(nav.locator('[data-nav="l4"]')).to_be_hidden()
+        nav.get_by_role("link", name="更多", exact=True).click()
+        page.wait_for_url("**/more.html")
+        expect(page.get_by_role("link", name="找回知识", exact=False)).to_be_visible()
+        page.get_by_role("link", name="学习计划", exact=False).click()
+        page.wait_for_url("**/l4.html")
+        expect(page.get_by_role("heading", name="当前计划")).to_be_visible()
+        if mobile:
+            expect(page.get_by_role("link", name="返回更多")).to_be_visible()
+        else:
+            expect(nav.get_by_role("link", name="更多", exact=True)).to_have_css("background-image", re.compile("linear-gradient"))
 
 
 def test_secondary_pages_hide_tab_bar_and_show_back(client):
