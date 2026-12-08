@@ -20,11 +20,16 @@
 """
 from __future__ import annotations
 
+import hashlib
+import json
 from datetime import datetime
+from uuid import UUID
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
+from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.agent import turns
@@ -32,7 +37,7 @@ from app.agent.copilot import Copilot
 from app.agent.router import CAPABILITY_CATALOG, WIRED_CAPABILITIES
 from app.api.deps import get_gateway, get_session, get_user_id
 from app.core import trace
-from app.domain.models.conversation import Conversation
+from app.domain.models.conversation import AgentSendReceipt, Conversation
 from app.domain.repositories.conversation_repository import (
     ConversationRepository,
     derive_kind,
@@ -51,6 +56,14 @@ class AgentStartRequest(BaseModel):
 class AgentChatRequest(BaseModel):
     conversation_id: str | None = None
     message: str = Field(min_length=1, max_length=4000)
+    send_id: UUID | None = None
+
+
+class ConversationMessageOut(BaseModel):
+    role: str
+    content: str
+    source: str = ""
+    card: dict[str, Any] | None = None
 
 
 class AgentChatResponse(BaseModel):
@@ -60,14 +73,8 @@ class AgentChatResponse(BaseModel):
     card: dict[str, Any] | None = None
     state: str = "idle"
     decided_by: str = ""
+    messages: list[ConversationMessageOut] | None = None
     request_id: str
-
-
-class ConversationMessageOut(BaseModel):
-    role: str
-    content: str
-    source: str = ""
-    card: dict[str, Any] | None = None
 
 
 class ConversationOut(BaseModel):
@@ -170,10 +177,39 @@ def agent_chat(
     gateway: ModelGateway = Depends(get_gateway),
     session: Session = Depends(get_session),
 ) -> AgentChatResponse:
+    receipt = None
+    if body.send_id is not None:
+        send_id = str(body.send_id)
+        payload = json.dumps([body.conversation_id, body.message]).encode()
+        fingerprint = hashlib.sha256(payload).hexdigest()
+        receipt = AgentSendReceipt(user_id=user_id, send_id=send_id, fingerprint=fingerprint)
+        session.add(receipt)
+        try:
+            # 先登记发送 ID，再调用能力。能力可能有独立的提交点。
+            session.commit()
+        except IntegrityError:
+            session.rollback()
+            existing = session.get(AgentSendReceipt, (user_id, send_id))
+            if existing is None:
+                raise
+            if existing.fingerprint != fingerprint:
+                raise HTTPException(status_code=409, detail="发送编号已用于另一条消息")
+            if existing.response is not None:
+                data = turns.read_conversation(
+                    session, user_id=user_id, conversation_id=existing.conversation_id
+                )
+                return AgentChatResponse(
+                    **existing.response, messages=data["messages"], request_id=trace.get_request_id() or ""
+                )
+            if existing.conversation_id is not None:
+                raise HTTPException(status_code=410, detail="该消息所属的会话已删除")
+            raise HTTPException(status_code=409, detail="消息可能仍在处理中，请稍候重试或查看历史")
+
     turn = Copilot(gateway, session).handle(
         user_id=user_id,
         conversation_id=body.conversation_id,
         message=body.message,
+        receipt=receipt,
     )
     # 事务已由 Copilot 提交（各能力内部还有各自的提交点），这里只负责组织回包
     return AgentChatResponse(**turn.as_dict(), request_id=trace.get_request_id() or "")
@@ -304,6 +340,12 @@ def delete_conversation(
         raise HTTPException(status_code=403, detail="无权访问该会话") from exc
     if not deleted:
         raise HTTPException(status_code=404, detail="会话不存在")
+    # 清掉回执里的回复和卡片。保留发送编号，迟到的重试不会复活已删除的会话。
+    session.execute(
+        update(AgentSendReceipt)
+        .where(AgentSendReceipt.user_id == user_id, AgentSendReceipt.conversation_id == conversation_id)
+        .values(response=None)
+    )
     session.commit()
     return ConversationDeleteResponse(
         conversation_id=conversation_id,

@@ -41,6 +41,8 @@ from uuid import uuid4
 
 from sqlalchemy.orm import Session
 
+from app.domain.models.conversation import AgentSendReceipt
+
 from app.agent import intake, linkgrab, turns
 from app.agent.cards import (
     CHANNEL_TAG_CHAT,
@@ -234,7 +236,10 @@ class Copilot:
             self._session.commit()
         return conversation.id
 
-    def handle(self, *, user_id: str, conversation_id: str | None, message: str) -> CopilotTurn:
+    def handle(
+        self, *, user_id: str, conversation_id: str | None, message: str,
+        receipt: AgentSendReceipt | None = None,
+    ) -> CopilotTurn:
         repo = ConversationRepository(self._session, user_id=user_id)
         conversation = self._load_or_create(repo, user_id, conversation_id)
         text = message.strip()
@@ -350,9 +355,7 @@ class Copilot:
                 note=text[:note_example.start()], request=note_example.group("request"),
             )
         reply = self._report_unhandled(conversation, route, before, reply, card)
-        self._session.commit()
-        self._emit_turn(user_id, route, card)
-        return CopilotTurn(
+        turn = CopilotTurn(
             conversation_id=conversation.id,
             capability=route.capability,
             reply=reply,
@@ -360,6 +363,12 @@ class Copilot:
             state=conversation.state or "idle",
             decided_by=route.source,
         )
+        if receipt is not None:
+            receipt.conversation_id = conversation.id
+            receipt.response = turn.as_dict()
+        self._session.commit()
+        self._emit_turn(user_id, route, card)
+        return turn
 
     # ---- 分发 ------------------------------------------------------------
 

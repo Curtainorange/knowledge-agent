@@ -11,10 +11,13 @@
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.agent.copilot import Copilot
 from app.api import deps
 from app.domain.models.book import Book
 from app.domain.models.conversation import Conversation
@@ -524,3 +527,52 @@ def test_capabilities_endpoint_lists_wired_flags(client):
     }
     for item in items.values():
         assert item["label"] and item["example"]
+
+
+def test_chat_replays_send_id_and_rejects_a_different_message(client):
+    headers = auth_headers(client, "agent_send_id")
+    body = {"message": NOTE_TEXT, "send_id": "92182477-7c9d-4d87-9a2c-12176fe35058"}
+    first = client.post("/api/v1/agent/chat", json=body, headers=headers)
+    assert first.status_code == 200
+    replay = client.post("/api/v1/agent/chat", json=body, headers=headers)
+    assert replay.status_code == 200
+    fields = ["conversation_id", "capability", "reply", "card", "state", "decided_by"]
+    assert {key: replay.json()[key] for key in fields} == {key: first.json()[key] for key in fields}
+    assert [m["content"] for m in replay.json()["messages"] if m["role"] == "user"] == [NOTE_TEXT]
+    changed = client.post("/api/v1/agent/chat", json={**body, "message": "另一条消息"}, headers=headers)
+    assert changed.status_code == 409
+
+    conversation_id = first.json()["conversation_id"]
+    history = client.get("/api/v1/agent/conversations", headers=headers).json()
+    assert history["total"] == 1
+    assert history["items"][0]["message_count"] == 2
+    deleted = client.delete(f"/api/v1/agent/conversations/{conversation_id}", headers=headers)
+    assert deleted.status_code == 200
+    assert client.post("/api/v1/agent/chat", json=body, headers=headers).status_code == 410
+
+def test_same_send_id_cannot_run_twice_while_processing(client, monkeypatch):
+    headers = auth_headers(client, "agent_concurrent_send")
+    entered = Event()
+    release = Event()
+    original_handle = Copilot.handle
+
+    def handle(self, **kwargs):
+        entered.set()
+        assert release.wait(5)
+        return original_handle(self, **kwargs)
+
+    monkeypatch.setattr(Copilot, "handle", handle)
+    body = {"message": NOTE_TEXT, "send_id": "dc55e248-a51d-43f5-85f9-1b5400ea0999"}
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first = pool.submit(client.post, "/api/v1/agent/chat", json=body, headers=headers)
+        try:
+            assert entered.wait(5)
+            concurrent = client.post("/api/v1/agent/chat", json=body, headers=headers)
+            assert concurrent.status_code == 409
+            assert "处理中" in concurrent.json()["detail"]
+        finally:
+            release.set()
+    assert first.result().status_code == 200
+    replay = client.post("/api/v1/agent/chat", json=body, headers=headers)
+    assert replay.status_code == 200
+    assert replay.json()["card"] == first.result().json()["card"]

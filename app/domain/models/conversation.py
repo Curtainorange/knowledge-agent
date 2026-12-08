@@ -25,3 +25,13 @@ class Conversation(Base, TimestampMixin):
     # 存 JSON 而不是拆 8 个列：这些字段只在确认期使用，不参与查询与索引，
     # 且取值域会随交互迭代——拆成列每改一次就要一次迁移。
     reading_context: Mapped[dict | None] = mapped_column(JSON, default=dict)
+
+class AgentSendReceipt(Base):
+    """已受理的发送 ID 与回执，由数据库主键拒绝并发重复发送。"""
+
+    __tablename__ = "agent_send_receipts"
+    user_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    send_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    conversation_id: Mapped[str | None] = mapped_column(String(36), index=True)
+    response: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
