@@ -261,3 +261,43 @@ def test_pending_result_preserves_scroll_and_can_be_checked_again(chat_url):
         updates.click()
         assert log.evaluate("(el) => el.scrollTop") > 0
         expect(updates).to_be_hidden()
+
+
+def test_history_finds_title_and_first_message_and_recovers_from_network_error(chat_url):
+    playwright = pytest.importorskip("playwright.sync_api")
+    with playwright.sync_playwright() as runtime:
+        browser = runtime.chromium.launch(channel=os.getenv("PLAYWRIGHT_CHANNEL") or None)
+        page = browser.new_page(service_workers="block")
+        page.set_default_timeout(5000)
+        expect = playwright.expect
+        page.goto(f"{chat_url}/login.html?mode=register")
+        page.locator("#auth-username").fill("history_search")
+        page.locator("#auth-password").fill("WorkbenchSearch123")
+        page.locator("#auth-submit").click()
+        page.wait_for_url("**/app.html")
+        composer = page.locator("#agent-input")
+        send = page.locator("#agent-send")
+        title = "复习计划"
+        query = "倒排索引"
+        expect(send).to_be_enabled()
+        composer.fill("请解释一下" + query)
+        send.click()
+        history = page.locator("#history-list")
+        expect(history).to_contain_text(query)
+        page.once("dialog", lambda dialog: dialog.accept(title))
+        history.get_by_role("button", name="改名").click()
+        expect(history).to_contain_text(title)
+
+        search = page.get_by_role("searchbox", name="搜索历史会话")
+        page.route("**/agent/conversations?*", lambda route: route.abort())
+        search.fill(query)
+        retry = page.get_by_role("button", name="重新加载")
+        expect(retry).to_be_visible()
+        page.unroute("**/agent/conversations?*")
+        retry.click()
+        expect(retry).to_be_hidden()
+        expect(history.get_by_role("button", name=title)).to_be_visible()
+        search.fill("不存在的关键词")
+        expect(page.get_by_role("status").filter(has_text="没有匹配的会话")).to_be_visible()
+        search.fill(title)
+        expect(history.get_by_role("button", name=title)).to_be_visible()

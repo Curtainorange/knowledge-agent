@@ -1677,34 +1677,55 @@ window.CCA = (function () {
 
   var HISTORY_PAGE = 50;
   var historyLoaded = 0;
-  var historyTotal = 0;
+  var historyRequest = 0;
+  var historyTimer;
+  var historyQuery = '';
+  var historyRetryAppend = false;
+  var historySearch = document.getElementById('history-search');
+  var historyStatus = document.getElementById('history-status');
+  var historyRetry = document.getElementById('history-retry');
+  var historyList = document.getElementById('history-list');
+  var historyMore = document.getElementById('history-more-wrap');
 
   async function loadHistory(append) {
+    clearTimeout(historyTimer);
+    var request = ++historyRequest;
+    var needle = historySearch.value.trim();
+    if (needle !== historyQuery) {
+      historyList.replaceChildren();
+      historyLoaded = 0;
+      historyQuery = needle;
+      append = false;
+    }
+    historyRetry.hidden = true;
+    historyMore.hidden = true;
+    historyStatus.textContent = '正在加载会话…';
     try {
       var offset = append ? historyLoaded : 0;
-      var query = new URLSearchParams({ limit: HISTORY_PAGE, offset: offset });
+      var query = new URLSearchParams({ limit: HISTORY_PAGE, offset: offset, q: needle });
       draftIds().forEach(function (id) { query.append('draft_id', id); });
       var data = await CC.api('GET', 'api/v1/agent/conversations?' + query.toString());
+      if (request !== historyRequest) {
+        return;
+      }
       var items = data.items || [];
-      historyTotal = Number(data.total || 0);
-      historyLoaded = append ? historyLoaded + items.length : items.length;
-      var box = document.getElementById('history-list');
-      if (box) {
-        var html = items.map(function (item) {
-          return CCA.historyRow(item, state.convId);
-        }).join('');
-        if (append) {
-          box.insertAdjacentHTML('beforeend', html);
-        } else {
-          box.innerHTML = historyLoaded ? html : '<div class="empty">暂无历史会话</div>';
-        }
+      var html = items.map(function (item) {
+        return CCA.historyRow(item, state.convId);
+      }).join('');
+      historyLoaded = offset + items.length;
+      if (append) {
+        historyList.insertAdjacentHTML('beforeend', html);
+      } else {
+        historyList.innerHTML = html;
       }
-      var moreWrap = document.getElementById('history-more-wrap');
-      if (moreWrap) {
-        moreWrap.hidden = historyLoaded >= historyTotal;
-      }
+      historyStatus.textContent = historyLoaded ? '' : needle ? '没有匹配的会话' : '暂无历史会话';
+      historyMore.hidden = historyLoaded >= Number(data.total || 0);
     } catch (err) {
-      // 侧栏是辅助入口：拉不下来不打断聊天，也不往消息流里刷错误
+      if (request === historyRequest) {
+        historyStatus.textContent = '加载历史会话失败';
+        historyRetryAppend = append;
+        historyRetry.hidden = false;
+      }
     }
   }
 
@@ -1981,7 +2002,12 @@ window.CCA = (function () {
       switchConversation(null);
     });
     // 历史侧栏：行会因 loadHistory 重建，必须事件委托而不是逐行绑定
-    var historyList = document.getElementById('history-list');
+    historySearch.addEventListener('input', function () {
+      historyRequest += 1;
+      clearTimeout(historyTimer);
+      historyTimer = setTimeout(loadHistory, 220);
+    });
+    historyRetry.addEventListener('click', function () { loadHistory(historyRetryAppend); });
     if (historyList) {
       historyList.addEventListener('click', function (event) {
         var target = event.target;
@@ -2022,7 +2048,11 @@ window.CCA = (function () {
       btnHistory.addEventListener('click', function () {
         var panel = document.getElementById('history-panel');
         if (panel) {
-          openHistoryDrawer(!panel.classList.contains('open'));
+          var open = !panel.classList.contains('open');
+          openHistoryDrawer(open);
+          if (open && !historyRetry.hidden) {
+            loadHistory(historyRetryAppend);
+          }
         }
       });
     }

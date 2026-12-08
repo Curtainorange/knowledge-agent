@@ -37,6 +37,9 @@
       <h3>历史会话</h3>
       <button id="btn-history-close" class="sm">关闭</button>
     </div>
+    <input type="search" id="history-search" aria-label="搜索历史会话" placeholder="搜索历史会话" maxlength="120">
+    <div class="meta" id="history-status" role="status"></div>
+    <button type="button" class="sm" id="history-retry" hidden>重新加载</button>
     <div class="history-list" id="history-list"></div>
     <div class="pager" id="history-more-wrap" hidden>
       <button id="btn-history-more" class="sm">加载更多</button>

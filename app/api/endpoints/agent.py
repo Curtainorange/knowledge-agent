@@ -281,6 +281,7 @@ def list_conversations(
         description="归类过滤：chat=对话（默认）/ l1=挖掘记录 / l2=检测记录 / all=不过滤",
     ),
     draft_id: list[UUID] | None = Query(default=None, max_length=50),
+    q: str = Query(default="", max_length=120),
     user_id: str = Depends(get_user_id),
     session: Session = Depends(get_session),
 ) -> ConversationListResponse:
@@ -301,13 +302,18 @@ def list_conversations(
         # 仅保留有消息的会话，以及当前标签页仍有草稿的会话。
         draft_ids = {str(value) for value in draft_id or []}
         rows = [conv for conv in rows if has_user_message(conv) or conv.id in draft_ids]
-    total = len(rows)
-    items = []
-    for conv in rows[offset : offset + limit]:
+    needle = q.strip().casefold()
+    matches = []
+    for conv in rows:
         draft_only = kind == "chat" and not has_user_message(conv)
         first = "" if draft_only else _first_user_content(conv)
         fallback = "未发送的草稿" if draft_only else "新会话"
         title = (conv.title or "").strip() or derive_title(first) or fallback
+        if not needle or needle in title.casefold() or needle in first.casefold():
+            matches.append((conv, title, first))
+    total = len(matches)
+    items = []
+    for conv, title, first in matches[offset : offset + limit]:
         items.append(
             ConversationBrief(
                 conversation_id=conv.id,
