@@ -28,7 +28,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import update
+from sqlalchemy import event, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -212,12 +212,31 @@ def agent_chat(
                 raise HTTPException(status_code=410, detail="该消息所属的会话已删除")
             raise HTTPException(status_code=409, detail="消息可能仍在处理中，请稍候重试或查看历史")
 
-    turn = Copilot(gateway, session).handle(
-        user_id=user_id,
-        conversation_id=body.conversation_id,
-        message=body.message,
-        receipt=receipt,
-    )
+    committed = False
+
+    def mark_commit(_session: Session) -> None:
+        nonlocal committed
+        committed = True
+
+    if receipt is not None:
+        event.listen(session, "after_commit", mark_commit)
+    try:
+        turn = Copilot(gateway, session).handle(
+            user_id=user_id,
+            conversation_id=body.conversation_id,
+            message=body.message,
+            receipt=receipt,
+        )
+    except Exception:
+        if receipt is not None and not committed:
+            # 能力尚未提交任何写入，释放编号，原请求可以安全重试。
+            session.rollback()
+            session.delete(receipt)
+            session.commit()
+        raise
+    finally:
+        if receipt is not None:
+            event.remove(session, "after_commit", mark_commit)
     # 事务已由 Copilot 提交（各能力内部还有各自的提交点），这里只负责组织回包
     return AgentChatResponse(**turn.as_dict(), request_id=trace.get_request_id() or "")
 

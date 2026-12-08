@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.agent.copilot import Copilot
@@ -576,3 +577,25 @@ def test_same_send_id_cannot_run_twice_while_processing(client, monkeypatch):
     replay = client.post("/api/v1/agent/chat", json=body, headers=headers)
     assert replay.status_code == 200
     assert replay.json()["card"] == first.result().json()["card"]
+
+@pytest.mark.parametrize("committed", [False, True])
+def test_chat_retry_observes_whether_the_failed_attempt_committed(client, monkeypatch, committed):
+    headers = auth_headers(client, f"agent_failed_send_{committed}")
+    body = {"message": NOTE_TEXT, "send_id": "5d55a30a-aba1-44e9-bcdc-11433cc496d3"}
+    original_handle = Copilot.handle
+
+    def stop_after_commit(self, **kwargs):
+        original_handle(self, **kwargs)
+        raise HTTPException(status_code=503, detail="响应暂不可用")
+
+    def stop_before_commit(self, **kwargs):
+        raise HTTPException(status_code=503, detail="服务暂不可用")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Copilot, "handle", stop_after_commit if committed else stop_before_commit)
+        assert client.post("/api/v1/agent/chat", json=body, headers=headers).status_code == 503
+    retry = client.post("/api/v1/agent/chat", json=body, headers=headers)
+    assert retry.status_code == 200
+    history = client.get("/api/v1/agent/conversations", headers=headers).json()
+    assert history["total"] == 1
+    assert history["items"][0]["message_count"] == 2
