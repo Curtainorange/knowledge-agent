@@ -24,16 +24,11 @@
   .community-feed .community-jump-search {display:none}
   #community-search-panel {scroll-margin-top:72px}
   #feed-heading {overflow-wrap:anywhere}
+  #post-list {margin-top:12px}
   .community-main .card h2 {margin:0; font-size:18px; line-height:1.4}
   .community-side .card h2 {font-size:16px; margin-bottom:12px}
   .community-search {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px}
   .community-search input {min-width:0}
-  .community-filters {display:flex; flex-wrap:wrap; gap:3px; margin:14px -3px 2px}
-  .community-filters a {
-    display:inline-flex; align-items:center; min-height:40px; padding:6px 11px;
-    border-radius:8px; color:var(--text-2); text-decoration:none; font-weight:550;
-  }
-  .community-filters a[aria-current], .community-filters a:hover {color:var(--accent); background:var(--accent-weak)}
   .community-primary {
     display:inline-flex; align-items:center; justify-content:center; gap:7px; flex:0 0 auto;
     min-height:44px; padding:8px 18px; border-radius:var(--radius-sm); font-weight:650;
@@ -162,7 +157,6 @@
           <h2 id="feed-heading">近期帖子</h2>
           <a class="community-back community-jump-search" href="#community-search-panel">找书与搜索</a>
         </header>
-        <nav class="community-filters" id="post-filters" aria-label="筛选帖子"></nav>
         <div id="post-list" aria-live="polite"></div>
       </section>
       <aside class="community-side" id="community-search-panel">
@@ -229,15 +223,7 @@
   var postId = params.get('post');
   var offset = Math.max(0, parseInt(params.get('offset'), 10) || 0);
   var labels = {discussion: '讨论', request: '求书', share: '电子书分享'};
-  var selected = params.get('kind');
-  var filter = Object.hasOwn(labels, selected) ? selected : '';
-  var feedQuery = {};
-  if (title) {
-    feedQuery.title = title;
-  }
-  if (filter) {
-    feedQuery.kind = filter;
-  }
+  var feedQuery = title ? {title} : {};
   var dateFormat = new Intl.DateTimeFormat('zh-CN', {dateStyle: 'medium', timeStyle: 'short'});
   var maxFileBytes = 10 * 1024 * 1024;
   var maxTotalBytes = 15 * 1024 * 1024;
@@ -331,14 +317,6 @@
   async function showFeed() {
     $('#feed').hidden = false;
     $('#search-title').value = title;
-    $('#post-filters').innerHTML = Object.entries({'': '全部', ...labels}).map(function ([type, label]) {
-      var target = title ? {title} : {};
-      if (type) {
-        target.kind = type;
-      }
-      return '<a href="' + esc(page(target)) + '"' + (filter === type ? ' aria-current="page"' : '') + '>' +
-        esc(label) + '</a>';
-    }).join('');
     if (title) {
       $('#feed-heading').textContent = '与「' + title + '」相关的帖子';
       showCatalog();
