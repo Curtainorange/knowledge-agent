@@ -11,17 +11,18 @@
   body[data-page="community"] {min-height:100vh; background-color:var(--bg-2)}
   .community-main {display:block; max-width:1120px; margin:auto; padding:32px 24px 48px}
   .community-hero {
-    display:flex; align-items:center; justify-content:space-between; gap:24px; padding:32px 36px;
-    margin-bottom:24px; border:1px solid #dedffb; border-radius:20px;
+    display:flex; align-items:center; justify-content:space-between; gap:16px; padding:20px 24px;
+    margin-bottom:16px; border:1px solid #dedffb; border-radius:20px;
     background:radial-gradient(ellipse at top right,#e2dcff,transparent 70%),linear-gradient(110deg,#fff,#eef1ff);
   }
   .community-hero h1 {margin:0; font-size:clamp(27px,4vw,38px); line-height:1.2; letter-spacing:-.03em}
-  .community-hero p {margin:10px 0 0; color:var(--text-2)}
   .community-main .card {margin:0; padding:24px; min-width:0}
   .community-layout {display:grid; grid-template-columns:minmax(0,1fr) 292px; gap:20px; align-items:start}
   .community-side {grid-column:2; grid-row:1; display:grid; gap:16px; min-width:0}
   .community-feed {grid-column:1; grid-row:1}
   .community-feed header {display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between}
+  .community-feed .community-jump-search {display:none}
+  #community-search-panel {scroll-margin-top:72px}
   #feed-heading {overflow-wrap:anywhere}
   .community-main .card h2 {margin:0; font-size:18px; line-height:1.4}
   .community-side .card h2 {font-size:16px; margin-bottom:12px}
@@ -78,14 +79,22 @@
   .community-form details label {margin-top:8px}
   .community-form details summary {cursor:pointer; color:var(--accent)}
   .community-form p {margin:0}
-  .community-layout .community-composer {grid-column:1; grid-row:1}
-  .community-layout:has(.community-composer:not([hidden])) .community-feed {grid-row:2}
+  body:has(.community-composer[open]) {overflow:hidden}
+  .community-main .community-composer {
+    width:min(680px,calc(100% - 24px)); max-height:90vh; max-height:calc(100dvh - 32px);
+    margin:auto; padding:0; overflow:auto; overscroll-behavior:contain; color:var(--text);
+    box-shadow:var(--shadow-lg);
+  }
+  .community-composer::backdrop {background:rgba(18,23,47,.48)}
   .community-compose-head, .community-compose-foot {
     display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
   }
+  .community-compose-head {
+    position:sticky; top:0; z-index:1; padding:14px 22px; background:var(--card); border-bottom:1px solid var(--border);
+  }
+  .community-composer .community-form {margin:0; padding:16px 22px 22px}
   .community-compose-foot {justify-content:flex-start}
   .community-compose-foot .primary {margin-left:auto}
-  .community-composer {scroll-margin-top:80px}
   .community-composer .community-form textarea {min-height:148px}
   .community-composer.drag-over {outline:2px dashed var(--accent); outline-offset:-5px}
   .community-options {border-top:1px solid var(--border); padding-top:10px}
@@ -109,14 +118,15 @@
   }
   @media(max-width:760px) {
     .community-main {padding:16px 12px 24px}
-    .community-hero {margin-bottom:14px; padding:22px 16px; gap:12px}
-    .community-hero p {font-size:13px; margin-top:8px}
+    .community-hero {margin-bottom:14px; padding:14px 16px; gap:12px}
     .community-hero .community-primary {padding-inline:12px}
     .community-layout {grid-template-columns:minmax(0,1fr); gap:14px}
-    .community-side, .community-feed, .community-layout .community-composer,
-    .community-layout:has(.community-composer:not([hidden])) .community-feed {grid-area:auto}
+    .community-side, .community-feed {grid-area:auto}
+    .community-feed .community-jump-search {display:inline-flex; align-items:center; min-height:40px}
     .community-side {gap:10px}
     .community-main .card {padding:16px}
+    .community-main .community-composer {padding:0}
+    .community-compose-head, .community-composer .community-form {padding-inline:16px}
   }
 </style>
 </head>
@@ -144,43 +154,19 @@
   <div id="feedback" class="notice" role="alert" hidden></div>
   <section id="feed" hidden>
     <header class="community-hero">
-      <div>
-        <h1>书友社区</h1>
-        <p>分享读书心得，聊聊读到的问题。</p>
-      </div>
-      <a class="community-primary" data-compose="discussion" id="new-post" href="community.html?write=discussion"><span aria-hidden="true">＋</span>发帖</a>
+      <h1>书友社区</h1>
+      <a class="community-primary" data-compose="discussion" id="new-post" href="community.html?write=discussion" aria-haspopup="dialog"><span aria-hidden="true">＋</span>发帖</a>
     </header>
     <div class="community-layout">
-      <section class="card community-composer" id="compose" aria-labelledby="compose-title" hidden>
-        <div class="community-compose-head">
-          <h2 id="compose-title">发起讨论</h2>
-          <button class="sm" id="close-compose" type="button">收起</button>
-        </div>
-        <form id="post-form" class="community-form">
-          <label><span id="post-title-label">标题</span><input name="title" maxlength="200" required></label>
-          <label>正文<textarea name="content" maxlength="4000" required></textarea></label>
-          <label id="share-resource" hidden>资源链接<input name="resource_url" type="url" maxlength="2083" placeholder="可以用附件代替链接"></label>
-          <details class="community-options">
-            <summary>更多选项</summary>
-            <div><label for="post-kind">帖子类型</label><select id="post-kind" name="kind">
-              <option value="discussion">讨论</option>
-              <option value="request">求书</option>
-              <option value="share">电子书分享</option>
-            </select></div>
-            <label>书籍作者（选填）<input name="book_author" maxlength="120"></label>
-          </details>
-          <input id="post-files" type="file" accept=".pdf,.epub,.txt,.png,.jpg,.jpeg,.gif" multiple hidden>
-          <ul class="community-files" id="post-file-list" aria-label="待发布附件"></ul>
-          <p class="community-form-status" id="draft-feedback" role="status"></p>
-          <div class="community-compose-foot">
-            <button id="pick-files" type="button" aria-describedby="file-help">添加附件</button>
-            <button class="primary" type="submit">发布帖子</button>
-          </div>
-          <p class="community-file-help" id="file-help">可拖入文件或粘贴图片。最多 3 个，每个 10 MB，合计 15 MB。</p>
-          <p class="meta" id="share-guide" hidden>请分享可公开分发的文件或正版获取入口。</p>
-        </form>
+      <section class="card community-feed" aria-labelledby="feed-heading">
+        <header>
+          <h2 id="feed-heading">近期帖子</h2>
+          <a class="community-back community-jump-search" href="#community-search-panel">找书与搜索</a>
+        </header>
+        <nav class="community-filters" id="post-filters" aria-label="筛选帖子"></nav>
+        <div id="post-list" aria-live="polite"></div>
       </section>
-      <aside class="community-side">
+      <aside class="community-side" id="community-search-panel">
         <section class="card" aria-labelledby="search-heading">
           <h2 id="search-heading">找书与帖子</h2>
           <form class="community-search" action="community.html" role="search">
@@ -192,13 +178,37 @@
         </section>
         <section id="catalog-results" class="card" aria-label="离线目录" hidden></section>
       </aside>
-      <section class="card community-feed" aria-labelledby="feed-heading">
-        <header><h2 id="feed-heading">近期帖子</h2></header>
-        <nav class="community-filters" id="post-filters" aria-label="筛选帖子"></nav>
-        <div id="post-list" aria-live="polite"></div>
-      </section>
     </div>
   </section>
+  <dialog class="card community-composer" id="compose" aria-labelledby="compose-title">
+    <div class="community-compose-head">
+      <h2 id="compose-title">发起讨论</h2>
+      <button class="sm" id="close-compose" type="button">返回帖子</button>
+    </div>
+    <form id="post-form" class="community-form">
+      <label><span id="post-title-label">标题</span><input name="title" maxlength="200" required></label>
+      <label>正文<textarea name="content" maxlength="4000" required></textarea></label>
+      <label id="share-resource" hidden>资源链接<input name="resource_url" type="url" maxlength="2083" placeholder="可以用附件代替链接"></label>
+      <details class="community-options">
+        <summary>更多选项</summary>
+        <div><label for="post-kind">帖子类型</label><select id="post-kind" name="kind">
+          <option value="discussion">讨论</option>
+          <option value="request">求书</option>
+          <option value="share">电子书分享</option>
+        </select></div>
+        <label>书籍作者（选填）<input name="book_author" maxlength="120"></label>
+      </details>
+      <input id="post-files" type="file" accept=".pdf,.epub,.txt,.png,.jpg,.jpeg,.gif" multiple hidden>
+      <ul class="community-files" id="post-file-list" aria-label="待发布附件"></ul>
+      <p class="community-form-status" id="draft-feedback" role="status"></p>
+      <div class="community-compose-foot">
+        <button id="pick-files" type="button" aria-describedby="file-help">添加附件</button>
+        <button class="primary" type="submit">发布帖子</button>
+      </div>
+      <p class="community-file-help" id="file-help">可拖入文件或粘贴图片。最多 3 个，每个 10 MB，合计 15 MB。</p>
+      <p class="meta" id="share-guide" hidden>请分享可公开分发的文件或正版获取入口。</p>
+    </form>
+  </dialog>
   <section class="community-detail" id="thread" hidden>
     <a class="community-back" id="thread-back" href="community.html">‹ 返回社区</a>
     <article class="card" id="thread-post"></article>
@@ -327,7 +337,7 @@
     $('#search-title').value = title;
     $('#new-post').href = page({...feedQuery, write: 'discussion'});
     $('#resource-actions').innerHTML = ['request', 'share'].map(function (type) {
-      return '<a data-compose="' + type + '" href="' + esc(page({...feedQuery, write: type})) + '">' +
+      return '<a aria-haspopup="dialog" data-compose="' + type + '" href="' + esc(page({...feedQuery, write: type})) + '">' +
         esc(actions[type]) + '</a>';
     }).join('');
     $('#post-filters').innerHTML = Object.entries({'': '全部', ...labels}).map(function ([type, label]) {
@@ -400,7 +410,7 @@
     }
 
     function saveDraft() {
-      var next = {open: !editor.hidden};
+      var next = {};
       draftFields.forEach(function (field) {
         next[field] = form.elements[field].value;
       });
@@ -423,19 +433,15 @@
     }
 
     function open(kind, trigger) {
-      if (form.inert) {
+      if (editor.open) {
         return;
       }
       opener = trigger || $('#new-post');
       form.elements.kind.value = kind;
       updateFields();
-      editor.hidden = false;
-      saveDraft();
-      if (trigger) {
-        editor.scrollIntoView({block: 'start'});
-        var field = form.elements.title.value.trim() ? form.elements.content : form.elements.title;
-        field.focus({preventScroll: true});
-      }
+      editor.showModal();
+      var field = form.elements.title.value.trim() ? form.elements.content : form.elements.title;
+      field.focus({preventScroll: true});
     }
 
     function renderFiles() {
@@ -473,12 +479,18 @@
       }
     });
     $('#close-compose').addEventListener('click', function () {
-      if (form.inert) {
-        return;
+      if (!form.inert) {
+        editor.close();
       }
-      editor.hidden = true;
+    });
+    editor.addEventListener('cancel', function (event) {
+      if (form.inert) {
+        event.preventDefault();
+      }
+    });
+    editor.addEventListener('close', function () {
       saveDraft();
-      opener.focus();
+      opener.focus({preventScroll: true});
     });
     form.addEventListener('input', saveDraft);
     form.elements.kind.addEventListener('change', updateFields);
@@ -540,9 +552,9 @@
       location.href = page({...feedQuery, post: post.id});
     }, feedback);
     if (Object.hasOwn(actions, writeKind)) {
+      params.delete('write');
+      history.replaceState(null, '', page(params));
       open(writeKind);
-    } else if (draft && draft.open && Object.hasOwn(actions, draft.kind)) {
-      open(draft.kind);
     }
   }
 
@@ -672,8 +684,9 @@
       });
       await showThread();
     } else {
+      var feed = showFeed();
       initComposer(me.user_id);
-      await showFeed();
+      await feed;
     }
   }
 

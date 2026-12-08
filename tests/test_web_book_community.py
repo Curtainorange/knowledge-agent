@@ -110,15 +110,46 @@ def test_quick_post_keeps_draft_and_publishes_attachment(browser, client, sessio
     from playwright.sync_api import expect
 
     author = _reader_page(browser, client, sign_in(client, "web-quick-post-author"), mobile=True)
-    reader = _reader_page(browser, client, sign_in(client, "web-quick-post-reader"))
+    reader_account = sign_in(client, "web-quick-post-reader")
+    reader = _reader_page(browser, client, reader_account)
+    existing = client.post("/api/v1/book-community/posts", headers=reader_account.headers, json={
+        "title": "书友的讨论", "content": "社区打开就能看到的帖子。",
+    })
+    assert existing.status_code == 201
     author.goto("http://community.test/community.html")
+    dialog = author.get_by_role("dialog")
+    feed = author.get_by_role("heading", name="近期帖子")
+    search = author.get_by_role("heading", name="找书与帖子")
+    expect(author.get_by_role("link", name="书友的讨论")).to_be_in_viewport()
+    assert feed.bounding_box()["y"] < search.bounding_box()["y"]
+    expect(dialog).to_be_hidden()
+    author.get_by_role("link", name="讨论", exact=True).click()
     author.get_by_role("link", name="发帖", exact=True).click()
-    expect(author).to_have_url("http://community.test/community.html")
+    expect(dialog).to_be_visible()
+    expect(author).to_have_url("http://community.test/community.html?kind=discussion")
     expect(author.get_by_label("帖子类型")).to_be_hidden()
     expect(author.get_by_label("标题", exact=True)).to_be_focused()
     author.get_by_label("标题", exact=True).fill("我的读书记录")
     author.get_by_label("正文").fill("这周读到的想法。")
+    author.get_by_role("button", name="返回帖子").click()
+    expect(dialog).to_be_hidden()
+    expect(author.get_by_role("link", name="讨论", exact=True)).to_have_attribute("aria-current", "page")
+    expect(author.get_by_role("link", name="发帖", exact=True)).to_be_focused()
+    author.get_by_role("link", name="发帖", exact=True).click()
+    expect(author.get_by_label("正文")).to_have_value("这周读到的想法。")
+    author.evaluate("""() => {
+      const key = Object.keys(sessionStorage).find(value => value.startsWith('cc.community.draft:'));
+      sessionStorage.setItem(key, JSON.stringify({...JSON.parse(sessionStorage.getItem(key)), open: true}));
+    }""")
     author.reload()
+    expect(dialog).to_be_hidden()
+    expect(author.get_by_label("正文")).to_be_hidden()
+    expect(author.get_by_role("link", name="书友的讨论")).to_be_in_viewport()
+    author.get_by_role("link", name="发帖", exact=True).click()
+    expect(author.get_by_label("正文")).to_have_value("这周读到的想法。")
+    author.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    author.get_by_role("link", name="发帖", exact=True).click()
     expect(author.get_by_label("正文")).to_have_value("这周读到的想法。")
     author.locator("#post-files").set_input_files({
         "name": "读书笔记.txt", "mimeType": "text/plain", "buffer": b"Reading notes",
