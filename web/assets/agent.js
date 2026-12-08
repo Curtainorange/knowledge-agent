@@ -1372,7 +1372,42 @@ window.CCA = (function () {
     return state.messages.concat(state.notices);
   }
 
+  var newMessage = null;
+  var progress = document.getElementById('agent-progress');
+  var checkButton = document.getElementById('agent-check');
+  var latestButton = document.getElementById('agent-latest');
+  var pollStatus = document.getElementById('agent-poll-status');
+
+  function nearBottom() {
+    return log.scrollHeight - log.scrollTop - log.clientHeight <= 48;
+  }
+
+  function renderProgress() {
+    var paused = hasPending() && state.polls >= POLL_MAX && !state.pollRequest;
+    var checking = !!state.pollRequest && state.manualCheck;
+    checkButton.hidden = !paused && !checking;
+    checkButton.disabled = checking;
+    pollStatus.textContent = checking ? '正在检查进度…' : paused ? '结果尚未返回' : '';
+    latestButton.hidden = !newMessage;
+    if (progress.hidden !== (checkButton.hidden && latestButton.hidden)) {
+      // 控件进入布局也会改变消息区的可见高度。
+      var follow = nearBottom();
+      progress.hidden = checkButton.hidden && latestButton.hidden;
+      if (follow && !newMessage) {
+        log.scrollTop = log.scrollHeight;
+      }
+    }
+  }
+
+  function scrollToLatest() {
+    newMessage = null;
+    renderProgress();
+    log.scrollTop = log.scrollHeight;
+  }
+
   function syncMessages() {
+    var follow = nearBottom();
+    var changed = null;
     var messages = allMessages();
     var nodes = log.children;
     for (var i = 0; i < messages.length; i++) {
@@ -1380,14 +1415,20 @@ window.CCA = (function () {
       var existing = nodes[i];
       if (!existing) {
         log.appendChild(fresh);
+        changed = fresh;
       } else if (existing.getAttribute('data-sig') !== fresh.getAttribute('data-sig')) {
-        log.replaceChild(fresh, existing);   // pending 卡变结果卡就走这里
+        log.replaceChild(fresh, existing);
+        changed = fresh;   // pending 卡变结果卡就走这里
       }
     }
     while (log.children.length > messages.length) {
       log.removeChild(log.lastChild);
     }
-    log.scrollTop = log.scrollHeight;
+    if (follow) {
+      scrollToLatest();
+    } else if (changed) {
+      newMessage = changed;
+    }
     schedulePollIfPending();
   }
 
@@ -1410,7 +1451,8 @@ window.CCA = (function () {
       clearTimeout(state.timer);
       state.timer = null;
     }
-    if (!hasPending() || state.polls >= POLL_MAX) {
+    renderProgress();
+    if (!hasPending() || state.pollRequest || state.polls >= POLL_MAX) {
       return;
     }
     state.timer = setTimeout(poll, POLL_MS);
@@ -1419,30 +1461,48 @@ window.CCA = (function () {
   async function poll() {
     state.timer = null;
     var convId = state.convId;
-    if (!convId) {
+    if (!convId || !hasPending() || state.pollRequest) {
       return;
     }
-    if (state.sending) {
+    if (state.sending || state.opening) {
       schedulePollIfPending();
       return;
     }
+    var request = {};
+    state.pollRequest = request;
     var lastMessage = state.messages[state.messages.length - 1];
     state.polls += 1;
+    renderProgress();
     try {
       var data = await CC.api('GET', 'api/v1/agent/conversation/' + encodeURIComponent(convId));
-      if (state.convId !== convId) {
+      if (state.pollRequest !== request || state.convId !== convId) {
         return;
       }
       if (state.sending || lastMessage !== state.messages[state.messages.length - 1]) {
-        schedulePollIfPending();
         return;
       }
       state.messages = data.messages || [];
       syncMessages();
     } catch (err) {
-      // 轮询是尽力而为：网络抖动就等下一轮，不往消息流里刷错误
-      schedulePollIfPending();
+      // 网络抖动后继续查询，达到上限时保留手动入口。
+    } finally {
+      if (state.pollRequest === request) {
+        state.pollRequest = null;
+        state.manualCheck = false;
+        schedulePollIfPending();
+      }
     }
+  }
+
+  function checkProgress(manual) {
+    if (!state.ready || state.sending || state.opening || state.pollRequest || !hasPending()) {
+      return;
+    }
+    clearTimeout(state.timer);
+    state.timer = null;
+    state.polls = manual ? POLL_MAX - 1 : 0;
+    state.manualCheck = manual;
+    poll();
   }
 
   function setStatus(text) {
@@ -1523,6 +1583,7 @@ window.CCA = (function () {
     // 服务端版本为准覆盖它，所以这里不需要更聪明的合并逻辑）
     state.messages.push({ role: 'user', content: message, card: null });
     syncMessages();
+    scrollToLatest();
     setStatus('处理中…');
     try {
       var result = await CC.api('POST', 'api/v1/agent/chat', {
@@ -1675,6 +1736,9 @@ window.CCA = (function () {
   }
 
   function resetConversationView() {
+    state.pollRequest = null;
+    state.manualCheck = false;
+    newMessage = null;
     state.messages = [];
     state.notices = [];
     state.polls = 0;
@@ -1800,6 +1864,33 @@ window.CCA = (function () {
 
   function bind() {
     bindKeyboardInset();
+    checkButton.addEventListener('click', function () { checkProgress(true); });
+    latestButton.addEventListener('click', function () {
+      var target = newMessage;
+      newMessage = null;
+      renderProgress();
+      if (target && log.contains(target)) {
+        target.scrollIntoView({ block: 'nearest' });
+      } else {
+        scrollToLatest();
+      }
+    });
+    log.addEventListener('scroll', function () {
+      if (newMessage && nearBottom()) {
+        newMessage = null;
+        renderProgress();
+      }
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') {
+        checkProgress(false);
+      }
+    });
+    window.addEventListener('pageshow', function (event) {
+      if (event.persisted) {
+        checkProgress(false);
+      }
+    });
     // 抽屉开着时把窗口拉宽：侧栏变回常驻栏，遮罩与滚动锁必须撤掉，否则页面卡住不能滚
     var drawerMq = window.matchMedia && window.matchMedia('(max-width:720px)');
     if (drawerMq) {

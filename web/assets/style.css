@@ -804,6 +804,7 @@ a.ghost:hover{border-color:var(--accent);color:var(--accent);box-shadow:var(--sh
    那还是「点功能」，不是对话。改为由副驾在开场时主动把话题接起来
    （见 app/agent/greeting.py），用户只管说自己的话。 */
 .agent-log{min-height:320px;max-height:62vh}
+.agent-progress:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-block:4px}
 .agent-log .msg:last-child{margin-bottom:0}
 
 /* 「文本气泡 + 卡片」：卡片要满宽（候选列表塞进 84% 的宽度会挤成一团） */

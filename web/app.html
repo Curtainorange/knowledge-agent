@@ -52,6 +52,11 @@
         </div>
       </div>
       <div class="log agent-log" id="agent-log"></div>
+      <div class="agent-progress" id="agent-progress" hidden>
+        <span id="agent-poll-status" role="status"></span>
+        <button type="button" id="agent-check" class="sm" hidden>检查进度</button>
+        <button type="button" id="agent-latest" class="sm" hidden>查看新消息</button>
+      </div>
       <div class="composer">
         <textarea id="agent-input" aria-label="消息" placeholder="输入消息&#10;Enter 发送，Shift + Enter 换行"></textarea>
         <button id="agent-send" class="primary" disabled>发送</button>

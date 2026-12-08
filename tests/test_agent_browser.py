@@ -216,3 +216,48 @@ def test_recent_conversation_shows_just_now_in_beijing(chat_url):
         composer.fill("复习数据库索引")
         composer.press("Enter")
         expect(page.locator(".history-item .meta").first).to_have_text("刚刚")
+
+
+def test_pending_result_preserves_scroll_and_can_be_checked_again(chat_url):
+    playwright = pytest.importorskip("playwright.sync_api")
+    with playwright.sync_playwright() as runtime:
+        browser = runtime.chromium.launch(channel=os.getenv("PLAYWRIGHT_CHANNEL") or None)
+        page = browser.new_page(service_workers="block")
+        page.set_default_timeout(5000)
+        expect = playwright.expect
+        page.add_init_script("""
+            const timeout = window.setTimeout;
+            window.setTimeout = (fn, delay, ...args) =>
+                timeout(fn, delay === 2500 ? 20 : delay, ...args);
+        """)
+        page.goto(f"{chat_url}/login.html?mode=register")
+        page.locator("#auth-username").fill("pending_reader")
+        page.locator("#auth-password").fill("WorkbenchPending123")
+        threads = [{"role": "assistant", "content": f"第 {i} 段内容"} for i in range(60)]
+        pending = {"role": "assistant", "content": "正在整理", "card": {"kind": "pending"}}
+        page.route("**/agent/start", lambda r: r.fulfill(json={
+            "conversation_id": "test-conversation", "messages": [*threads, pending],
+        }))
+        ready = False
+
+        def refresh(route):
+            result = {"role": "assistant", "content": "整理完成，查看学习资料"}
+            route.fulfill(json={"messages": [*threads, result if ready else pending]})
+
+        page.route("**/agent/conversation/*", refresh)
+        page.locator("#auth-submit").click()
+        page.wait_for_url("**/app.html")
+        log = page.locator("#agent-log")
+        expect(log).to_contain_text("整理")
+        log.evaluate("(el) => { el.scrollTop = 0; }")
+        check = page.get_by_role("button", name="检查进度")
+        expect(check).to_be_visible()
+        expect(page.get_by_text("结果尚未返回", exact=True)).to_be_visible()
+        ready = True
+        check.click()
+        expect(log).to_contain_text("整理完成，查看学习资料")
+        assert log.evaluate("(el) => el.scrollTop") == 0
+        updates = page.get_by_role("button", name="查看新消息")
+        updates.click()
+        assert log.evaluate("(el) => el.scrollTop") > 0
+        expect(updates).to_be_hidden()
