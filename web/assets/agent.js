@@ -1117,7 +1117,7 @@ window.CCA = (function () {
     var active = activeId && id === String(activeId) ? ' active' : '';
     return '<div class="item history-item' + active + '" data-history-open data-conversation-id="' + esc(id) + '">' +
       '<div class="row">' +
-      '<div class="h-title">' + esc(title) + '</div>' +
+      '<button type="button" class="h-title"' + (active ? ' aria-current="true"' : '') + '>' + esc(title) + '</button>' +
       '<div class="history-actions">' +
       '<button type="button" class="h-act" data-history-rename title="重命名">改名</button>' +
       '<button type="button" class="h-act" data-history-delete title="删除会话">删除</button>' +
@@ -1196,7 +1196,35 @@ window.CCA = (function () {
   /* 消息数组是**唯一事实来源**，DOM 是它的函数。
      这样三件事共用一条路径：发一轮对话、轮询后台结果、卡片内操作后刷新——
      各写各的 append/替换逻辑，迟早会出现「DOM 说已忽略、轮询又把它变回待处理」。 */
-  var state = { convId: null, messages: [], notices: [], sending: false, polls: 0, timer: null };
+  var state = { convId: null, messages: [], notices: [], opening: false, ready: false, sending: false, polls: 0, timer: null };
+
+  var input = document.getElementById('agent-input');
+  var sendButton = document.getElementById('agent-send');
+
+  function draftKey(id) {
+    return 'cc_agent_draft:' + encodeURIComponent(CC.username()) + ':' + (id || 'new');
+  }
+
+  function saveDraft() {
+    try {
+      if (input.value) {
+        sessionStorage.setItem(draftKey(state.convId), input.value);
+      } else {
+        sessionStorage.removeItem(draftKey(state.convId));
+      }
+    } catch (err) { /* 存储不可用时仍可发送 */ }
+  }
+
+  function restoreDraft() {
+    input.value = '';
+    try {
+      input.value = sessionStorage.getItem(draftKey(state.convId)) || '';
+    } catch (err) { /* 存储不可用时从空输入开始 */ }
+  }
+
+  function updateSendButton() {
+    sendButton.disabled = state.opening || state.sending || !state.ready;
+  }
 
   function rememberConversation(id) {
     state.convId = id;
@@ -1249,7 +1277,25 @@ window.CCA = (function () {
     bubble.innerHTML = CCA.bubbleHtml(message.content || '');
     node.appendChild(bubble);
 
-    if (message.retry) {
+    if (message.source === 'agent' && index === 0 && !card &&
+        message.content.indexOf('我是你的认知副驾。库里还是空的：') === 0) {
+      var example = document.createElement('button');
+      example.type = 'button';
+      example.className = 'sm';
+      example.textContent = '试试记一条';
+      example.setAttribute('data-agent-example', '');
+      bubble.appendChild(document.createElement('br'));
+      bubble.appendChild(example);
+    }
+
+    if (message.retry === 'start') {
+      var reopen = document.createElement('button');
+      reopen.type = 'button';
+      reopen.className = 'sm';
+      reopen.textContent = '重新打开会话';
+      reopen.setAttribute('data-agent-reopen', '');
+      node.appendChild(reopen);
+    } else if (message.retry) {
       var retry = document.createElement('button');
       retry.type = 'button';
       retry.className = 'sm';
@@ -1363,36 +1409,58 @@ window.CCA = (function () {
      已移除——把「能做什么」摊成一排按钮，等于要用户先学会这个产品的功能分类再点下去，
      那还是「点功能」而不是对话。现在「能做什么」由副驾主动说出来。 */
   async function startConversation() {
-    var saved = savedConversation();
+    var saved = state.convId;
+    state.opening = true;
+    state.ready = false;
+    updateSendButton();
+    setStatus('正在打开会话…');
+    state.notices = [];
+    syncMessages();
     try {
       var data = await CC.api('POST', 'api/v1/agent/start', {
         conversation_id: saved || null
       });
+      if (!saved) {
+        // 新会话打开期间写下的内容跟随这次会话。
+        try {
+          sessionStorage.removeItem(draftKey(null));
+        } catch (err) { /* 存储不可用 */ }
+      }
       rememberConversation(data.conversation_id);
+      saveDraft();
+      state.ready = true;
       state.messages = data.messages || [];
       state.polls = 0;
       syncMessages();
       return data;
     } catch (err) {
-      pushNotice('连不上服务：' + ((err && err.message) || err));
+      pushNotice('暂时无法打开会话，请重试。', 'start');
       return null;
+    } finally {
+      state.opening = false;
+      setStatus('');
+      updateSendButton();
     }
   }
 
   async function send(text) {
-    var input = document.getElementById('agent-input');
     var draft = String(text == null ? input.value : text);
     var message = draft.trim();
     if (!message || state.sending) {
       return;
     }
+    if (!state.ready) {
+      return;
+    }
     if (input.value.trim() === message) {
       input.value = '';
+      saveDraft();
     }
     state.notices = state.notices.filter(function (notice) {
       return !notice.retry || notice.retry.trim() !== message;
     });
     state.sending = true;
+    updateSendButton();
     // 乐观追加用户那条：不等回包，输入立刻可见（后端也会落库，下一轮轮询会以
     // 服务端版本为准覆盖它，所以这里不需要更聪明的合并逻辑）
     state.messages.push({ role: 'user', content: message, card: null });
@@ -1416,11 +1484,14 @@ window.CCA = (function () {
       state.messages.pop();
       if (!input.value) {
         input.value = draft;
+        saveDraft();
       }
-      pushNotice('出错了：' + ((err && err.message) || err), draft);
+      var reason = err instanceof TypeError ? '网络连接中断，原文已保留。' : ((err && err.message) || err);
+      pushNotice('出错了：' + reason, draft);
       setStatus('');
     } finally {
       state.sending = false;
+      updateSendButton();
     }
     input.focus();
   }
@@ -1516,6 +1587,13 @@ window.CCA = (function () {
     }
     var narrow = !!(window.matchMedia && window.matchMedia('(max-width:720px)').matches);
     var locked = !!open && narrow;
+    var trigger = document.getElementById('btn-history');
+    trigger.setAttribute('aria-expanded', String(locked));
+    if (locked) {
+      document.getElementById('btn-history-close').focus();
+    } else if (narrow && panel && panel.contains(document.activeElement)) {
+      trigger.focus();
+    }
     if (document.body && document.body.classList) {
       document.body.classList.toggle('drawer-open', locked);
     }
@@ -1541,7 +1619,7 @@ window.CCA = (function () {
      两条恢复路径迟早会对不上）。已删除的会话在服务端会被静默换成新会话，
      所以对比回包 id 提示用户，别让他对着一段不存在的历史继续说。 */
   async function switchConversation(id) {
-    if (state.sending) {
+    if (state.sending || state.opening) {
       CC.toast('正在处理，请稍候');
       return;
     }
@@ -1549,8 +1627,10 @@ window.CCA = (function () {
       openHistoryDrawer(false);
       return;
     }
+    saveDraft();
     resetConversationView();
     rememberConversation(id || null);
+    restoreDraft();
     openHistoryDrawer(false);
     var data = await startConversation();
     if (data && id && data.conversation_id !== id) {
@@ -1584,6 +1664,10 @@ window.CCA = (function () {
   }
 
   async function deleteConversation(id) {
+    if (state.sending || state.opening) {
+      CC.toast('正在处理，请稍候');
+      return;
+    }
     if (!window.confirm('确定删除该会话？（含全部消息记录，不可恢复）')) {
       return;
     }
@@ -1594,6 +1678,7 @@ window.CCA = (function () {
         // 删掉的正是当前会话：落回全新会话，副驾重新开场
         resetConversationView();
         rememberConversation(null);
+        restoreDraft();
         await startConversation();
       }
       loadHistory();
@@ -1663,7 +1748,13 @@ window.CCA = (function () {
     document.getElementById('agent-send').addEventListener('click', function () {
       send(null);
     });
-    var input = document.getElementById('agent-input');
+    input.addEventListener('input', saveDraft);
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && document.body.classList.contains('drawer-open')) {
+        openHistoryDrawer(false);
+        document.getElementById('btn-history').focus();
+      }
+    });
     input.addEventListener('keydown', function (event) {
       // 回车即发送、Shift+Enter 换行；输入法选字回车由 CC.enterIntent 挡掉（全站同一份判定）
       if (CC.enterIntent(event) === 'send') {
@@ -1699,6 +1790,20 @@ window.CCA = (function () {
         runAction(button);
         return;
       }
+      if (target.closest('[data-agent-reopen]')) {
+        if (!state.opening) {
+          startConversation();
+        }
+        return;
+      }
+      if (target.closest('[data-agent-example]')) {
+        if (!input.value) {
+          input.value = '帮我记一下：';
+          saveDraft();
+        }
+        input.focus();
+        return;
+      }
       // 「再做一件事」类按钮：就当用户自己说了那句话，走完整的对话回合
       var sender = target.closest('[data-agent-send]');
       if (sender) {
@@ -1707,25 +1812,7 @@ window.CCA = (function () {
       }
     });
     document.getElementById('btn-new').addEventListener('click', function () {
-      if (state.sending) {
-        CC.toast('正在处理，请稍候');
-        return;
-      }
-      rememberConversation(null);
-      state.messages = [];
-      state.notices = [];
-      state.polls = 0;
-      if (state.timer) {
-        clearTimeout(state.timer);
-        state.timer = null;
-      }
-      syncMessages();
-      setStatus('');
-      CC.toast('已开启新会话');
-      // 新会话同样要副驾先开口，否则用户面对的又是一块空白
-      startConversation();
-      loadHistory();
-      document.getElementById('agent-input').focus();
+      switchConversation(null);
     });
     // 历史侧栏：行会因 loadHistory 重建，必须事件委托而不是逐行绑定
     var historyList = document.getElementById('history-list');
@@ -1791,8 +1878,10 @@ window.CCA = (function () {
     if (!(await CC.requireAuth())) {
       return;
     }
+    rememberConversation(savedConversation() || null);
+    restoreDraft();
     bind();
-    startConversation();   // 开场 or 恢复历史（含会话已失效时静默开新会话）
+    await startConversation();   // 开场 or 恢复历史（含会话已失效时静默开新会话）
     loadHistory();
     document.getElementById('agent-input').focus();
   })();

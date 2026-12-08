@@ -1106,6 +1106,7 @@ main.single.workbench{grid-template-columns:250px minmax(0,1fr);max-width:1120px
 .history-list{display:flex;flex-direction:column}
 .history-item{margin-bottom:8px;min-width:0}
 .history-item .h-title{flex:1;min-width:0;font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.history-item button.h-title{background:none;border:0;padding:2px 0;text-align:left;color:inherit}
 .history-item .snippet{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .history-actions{display:flex;gap:4px;flex:0 0 auto;opacity:0;transition:opacity .12s}
 .history-item:hover .history-actions,.history-item:focus-within .history-actions{opacity:1}

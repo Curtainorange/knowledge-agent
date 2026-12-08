@@ -46,15 +46,15 @@
     <div class="card">
       <div class="agent-head">
         <div class="agent-tools">
-          <span class="meta" id="agent-status"></span>
-          <button id="btn-history" class="sm">历史</button>
+          <span class="meta" id="agent-status" role="status"></span>
+          <button id="btn-history" class="sm" aria-controls="history-panel" aria-expanded="false">历史</button>
           <button id="btn-new" class="sm">新会话</button>
         </div>
       </div>
       <div class="log agent-log" id="agent-log"></div>
       <div class="composer">
-        <textarea id="agent-input" placeholder="直接说你想做什么，例如：&#10;之前存的那段讲查询优化的内容&#10;Enter 发送，Shift + Enter 换行"></textarea>
-        <button id="agent-send" class="primary">发送</button>
+        <textarea id="agent-input" aria-label="消息" placeholder="输入消息&#10;Enter 发送，Shift + Enter 换行"></textarea>
+        <button id="agent-send" class="primary" disabled>发送</button>
       </div>
     </div>
   </div>
