@@ -78,6 +78,30 @@
   .community-form details label {margin-top:8px}
   .community-form details summary {cursor:pointer; color:var(--accent)}
   .community-form p {margin:0}
+  .community-layout .community-composer {grid-column:1; grid-row:1}
+  .community-layout:has(.community-composer:not([hidden])) .community-feed {grid-row:2}
+  .community-compose-head, .community-compose-foot {
+    display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  }
+  .community-compose-foot {justify-content:flex-start}
+  .community-compose-foot .primary {margin-left:auto}
+  .community-composer {scroll-margin-top:80px}
+  .community-composer .community-form textarea {min-height:148px}
+  .community-composer.drag-over {outline:2px dashed var(--accent); outline-offset:-5px}
+  .community-options {border-top:1px solid var(--border); padding-top:10px}
+  .community-files {list-style:none; margin:0; padding:0; display:grid; gap:6px}
+  .community-files:empty {display:none}
+  .community-files li {
+    display:flex; gap:10px; align-items:center; justify-content:space-between; padding:7px 10px;
+    background:var(--accent-weak); border-radius:var(--radius-sm); overflow-wrap:anywhere;
+  }
+  .community-files li > span {min-width:0}
+  .community-files button {flex:none}
+  .community-file-help {color:var(--muted); font-size:12px}
+  .community-post-files {margin-top:16px}
+  .community-post-files h2 {margin-bottom:8px}
+  .community-form-status:empty {margin-top:-14px}
+  .community-form-status:not(:empty) {color:var(--danger); overflow-wrap:anywhere}
   #reply-form, #reply-list-heading {scroll-margin-top:90px}
   #feedback {max-width:780px; margin:0 auto 14px}
   .community-sr {
@@ -89,7 +113,8 @@
     .community-hero p {font-size:13px; margin-top:8px}
     .community-hero .community-primary {padding-inline:12px}
     .community-layout {grid-template-columns:minmax(0,1fr); gap:14px}
-    .community-side, .community-feed {grid-area:auto}
+    .community-side, .community-feed, .community-layout .community-composer,
+    .community-layout:has(.community-composer:not([hidden])) .community-feed {grid-area:auto}
     .community-side {gap:10px}
     .community-main .card {padding:16px}
   }
@@ -123,9 +148,38 @@
         <h1>书友社区</h1>
         <p>分享读书心得，聊聊读到的问题。</p>
       </div>
-      <a class="community-primary" id="new-post" href="community.html?write=discussion"><span aria-hidden="true">＋</span>发帖</a>
+      <a class="community-primary" data-compose="discussion" id="new-post" href="community.html?write=discussion"><span aria-hidden="true">＋</span>发帖</a>
     </header>
     <div class="community-layout">
+      <section class="card community-composer" id="compose" aria-labelledby="compose-title" hidden>
+        <div class="community-compose-head">
+          <h2 id="compose-title">发起讨论</h2>
+          <button class="sm" id="close-compose" type="button">收起</button>
+        </div>
+        <form id="post-form" class="community-form">
+          <label><span id="post-title-label">标题</span><input name="title" maxlength="200" required></label>
+          <label>正文<textarea name="content" maxlength="4000" required></textarea></label>
+          <label id="share-resource" hidden>资源链接<input name="resource_url" type="url" maxlength="2083" placeholder="可以用附件代替链接"></label>
+          <details class="community-options">
+            <summary>更多选项</summary>
+            <div><label for="post-kind">帖子类型</label><select id="post-kind" name="kind">
+              <option value="discussion">讨论</option>
+              <option value="request">求书</option>
+              <option value="share">电子书分享</option>
+            </select></div>
+            <label>书籍作者（选填）<input name="book_author" maxlength="120"></label>
+          </details>
+          <input id="post-files" type="file" accept=".pdf,.epub,.txt,.png,.jpg,.jpeg,.gif" multiple hidden>
+          <ul class="community-files" id="post-file-list" aria-label="待发布附件"></ul>
+          <p class="community-form-status" id="draft-feedback" role="status"></p>
+          <div class="community-compose-foot">
+            <button id="pick-files" type="button" aria-describedby="file-help">添加附件</button>
+            <button class="primary" type="submit">发布帖子</button>
+          </div>
+          <p class="community-file-help" id="file-help">可拖入文件或粘贴图片。最多 3 个，每个 10 MB，合计 15 MB。</p>
+          <p class="meta" id="share-guide" hidden>请分享可公开分发的文件或正版获取入口。</p>
+        </form>
+      </section>
       <aside class="community-side">
         <section class="card" aria-labelledby="search-heading">
           <h2 id="search-heading">找书与帖子</h2>
@@ -143,25 +197,6 @@
         <nav class="community-filters" id="post-filters" aria-label="筛选帖子"></nav>
         <div id="post-list" aria-live="polite"></div>
       </section>
-    </div>
-  </section>
-  <section class="community-detail" id="compose" hidden>
-    <a class="community-back" id="compose-back" href="community.html">‹ 返回社区</a>
-    <div class="card">
-      <h1 class="community-title" id="compose-title"></h1>
-      <form id="post-form" class="community-form">
-        <div><label for="post-kind">帖子类型</label><select id="post-kind" name="kind">
-          <option value="discussion">讨论</option>
-          <option value="request">求书</option>
-          <option value="share">电子书分享</option>
-        </select></div>
-        <label>书名<input name="title" maxlength="200" required></label>
-        <label>书籍作者（选填）<input name="book_author" maxlength="120"></label>
-        <label>正文<textarea name="content" maxlength="4000" required></textarea></label>
-        <label id="share-resource" hidden>资源链接<input name="resource_url" type="url" maxlength="2083"></label>
-        <p id="share-guide" class="meta" hidden>可分享开放授权电子书或正版获取入口。可在正文注明版本和格式。</p>
-        <button class="primary" type="submit">发布帖子</button>
-      </form>
     </div>
   </section>
   <section class="community-detail" id="thread" hidden>
@@ -214,6 +249,8 @@
     feedQuery.kind = filter;
   }
   var dateFormat = new Intl.DateTimeFormat('zh-CN', {dateStyle: 'medium', timeStyle: 'short'});
+  var maxFileBytes = 10 * 1024 * 1024;
+  var maxTotalBytes = 15 * 1024 * 1024;
 
   function page(query) {
     var search = new URLSearchParams(query).toString();
@@ -290,7 +327,8 @@
     $('#search-title').value = title;
     $('#new-post').href = page({...feedQuery, write: 'discussion'});
     $('#resource-actions').innerHTML = ['request', 'share'].map(function (type) {
-      return link(actions[type], page({...feedQuery, write: type}));
+      return '<a data-compose="' + type + '" href="' + esc(page({...feedQuery, write: type})) + '">' +
+        esc(actions[type]) + '</a>';
     }).join('');
     $('#post-filters').innerHTML = Object.entries({'': '全部', ...labels}).map(function ([type, label]) {
       var target = title ? {title} : {};
@@ -319,24 +357,231 @@
       pager(feedQuery, result.has_more);
   }
 
-  function showComposer() {
+  function fileSize(bytes) {
+    if (bytes < 1024) {
+      return bytes + ' B';
+    }
+    return bytes < 1024 * 1024 ? Math.ceil(bytes / 1024) + ' KB' : (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function encodeFile(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error('无法读取附件 ' + file.name)); };
+      reader.onload = function () {
+        resolve({filename: file.name, data: reader.result.split(',', 2)[1]});
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function initComposer(userId) {
+    var editor = $('#compose');
     var form = $('#post-form');
-    form.elements.kind.value = writeKind;
+    var input = $('#post-files');
+    var feedback = $('#draft-feedback');
+    var selectedFiles = [];
+    var opener;
+    var draftKey = 'cc.community.draft:' + userId + ':' + title;
+    var draftFields = ['title', 'content', 'kind', 'book_author', 'resource_url'];
+    var draft;
+    try {
+      draft = JSON.parse(sessionStorage.getItem(draftKey));
+    } catch (err) {
+      draft = null;
+    }
     form.elements.title.value = title;
-    $('#compose-back').href = page(feedQuery);
+    if (draft) {
+      draftFields.forEach(function (field) {
+        if (typeof draft[field] === 'string') {
+          form.elements[field].value = draft[field];
+        }
+      });
+    }
+
+    function saveDraft() {
+      var next = {open: !editor.hidden};
+      draftFields.forEach(function (field) {
+        next[field] = form.elements[field].value;
+      });
+      try {
+        sessionStorage.setItem(draftKey, JSON.stringify(next));
+      } catch (err) {
+        // 浏览器禁用会话存储时，本页的草稿仍然可用。
+      }
+    }
+
     function updateFields() {
       var kind = form.elements.kind.value;
       var sharing = kind === 'share';
       $('#compose-title').textContent = actions[kind];
+      $('#post-title-label').textContent = kind === 'discussion' ? '标题' : '书名';
       form.elements.content.placeholder = prompts[kind];
       $('#share-resource').hidden = !sharing;
       $('#share-guide').hidden = !sharing;
-      form.elements.resource_url.required = sharing;
       form.elements.resource_url.disabled = !sharing;
     }
+
+    function open(kind, trigger) {
+      if (form.inert) {
+        return;
+      }
+      opener = trigger || $('#new-post');
+      form.elements.kind.value = kind;
+      updateFields();
+      editor.hidden = false;
+      saveDraft();
+      if (trigger) {
+        editor.scrollIntoView({block: 'start'});
+        var field = form.elements.title.value.trim() ? form.elements.content : form.elements.title;
+        field.focus({preventScroll: true});
+      }
+    }
+
+    function renderFiles() {
+      $('#post-file-list').innerHTML = selectedFiles.map(function (file, index) {
+        return '<li><span>' + esc(file.name) + ' <small class="community-date">' + fileSize(file.size) +
+          '</small></span><button type="button" class="sm link" data-remove-file="' + index +
+          '" aria-label="移除' + esc(file.name) + '">移除</button></li>';
+      }).join('');
+    }
+
+    function addFiles(files) {
+      var messages = [];
+      var total = selectedFiles.reduce(function (sum, file) { return sum + file.size; }, 0);
+      for (var file of files) {
+        if (!/\.(pdf|epub|txt|png|jpe?g|gif)$/i.test(file.name) || file.name.length > 160 || !file.size) {
+          messages.push(file.name + ' 无法添加，请选择非空的 PDF、EPUB、TXT、PNG、JPG 或 GIF。');
+        } else if (file.size > maxFileBytes || total + file.size > maxTotalBytes || selectedFiles.length >= 3) {
+          messages.push(file.name + ' 超出附件数量或大小限制。');
+        } else if (!selectedFiles.some(function (saved) {
+          return saved.name === file.name && saved.size === file.size && saved.lastModified === file.lastModified;
+        })) {
+          selectedFiles.push(file);
+          total += file.size;
+        }
+      }
+      feedback.textContent = messages.join(' ');
+      renderFiles();
+    }
+
+    $('#feed').addEventListener('click', function (event) {
+      var trigger = event.target.closest('[data-compose]');
+      if (trigger && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+        event.preventDefault();
+        open(trigger.dataset.compose, trigger);
+      }
+    });
+    $('#close-compose').addEventListener('click', function () {
+      if (form.inert) {
+        return;
+      }
+      editor.hidden = true;
+      saveDraft();
+      opener.focus();
+    });
+    form.addEventListener('input', saveDraft);
     form.elements.kind.addEventListener('change', updateFields);
-    updateFields();
-    $('#compose').hidden = false;
+    $('#pick-files').addEventListener('click', function () { input.click(); });
+    input.addEventListener('change', function () {
+      addFiles(input.files);
+      input.value = '';
+    });
+    $('#post-file-list').addEventListener('click', function (event) {
+      var button = event.target.closest('[data-remove-file]');
+      if (button) {
+        selectedFiles.splice(Number(button.dataset.removeFile), 1);
+        feedback.textContent = '';
+        renderFiles();
+        $('#pick-files').focus();
+      }
+    });
+    editor.addEventListener('dragover', function (event) {
+      if (event.dataTransfer.types.includes('Files')) {
+        event.preventDefault();
+        editor.classList.add('drag-over');
+      }
+    });
+    editor.addEventListener('dragleave', function (event) {
+      if (!editor.contains(event.relatedTarget)) {
+        editor.classList.remove('drag-over');
+      }
+    });
+    editor.addEventListener('drop', function (event) {
+      editor.classList.remove('drag-over');
+      if (event.dataTransfer.files.length) {
+        event.preventDefault();
+        if (!form.inert) {
+          addFiles(event.dataTransfer.files);
+        }
+      }
+    });
+    form.addEventListener('paste', function (event) {
+      if (event.clipboardData.files.length) {
+        event.preventDefault();
+        addFiles(event.clipboardData.files);
+      }
+    });
+    onSubmit(form, async function (data) {
+      var endpoint = api + '/posts';
+      if (data.kind === 'share' && !data.resource_url && !selectedFiles.length) {
+        throw new Error('请添加附件或填写资源链接。');
+      }
+      if (selectedFiles.length) {
+        endpoint += '/with-attachments';
+        data.attachments = await Promise.all(selectedFiles.map(encodeFile));
+      }
+      var post = await CC.api('POST', endpoint, data);
+      try {
+        sessionStorage.removeItem(draftKey);
+      } catch (err) {
+        // 发布已完成，继续打开帖子。
+      }
+      location.href = page({...feedQuery, post: post.id});
+    }, feedback);
+    if (Object.hasOwn(actions, writeKind)) {
+      open(writeKind);
+    } else if (draft && draft.open && Object.hasOwn(actions, draft.kind)) {
+      open(draft.kind);
+    }
+  }
+
+  function postAttachments(files) {
+    if (!files.length) {
+      return '';
+    }
+    return '<section class="community-post-files"><h2>附件</h2><ul class="community-files">' +
+      files.map(function (file) {
+        return '<li><span>' + esc(file.filename) + ' <small class="community-date">' + fileSize(file.size_bytes) +
+          '</small></span><button type="button" class="sm" data-attachment="' + esc(file.id) + '" data-filename="' +
+          esc(file.filename) + '" aria-label="下载 ' + esc(file.filename) + '">下载</button></li>';
+      }).join('') + '</ul></section>';
+  }
+
+  async function downloadPostAttachment(button) {
+    var url = api + '/posts/' + encodeURIComponent(postId) + '/attachments/' + encodeURIComponent(button.dataset.attachment);
+    function fetchFile() {
+      return fetch(url, {headers: {'Authorization': 'Bearer ' + CC.token()}});
+    }
+    var response = await fetchFile();
+    if (response.status === 401 && await CC.tryRefresh()) {
+      response = await fetchFile();
+    }
+    if (response.status === 401) {
+      CC.goLogin('登录已过期，请重新登录');
+      return;
+    }
+    if (!response.ok) {
+      throw new Error('附件下载失败，请重试');
+    }
+    var objectUrl = URL.createObjectURL(await response.blob());
+    var anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = button.dataset.filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 1000);
   }
 
   async function showThread() {
@@ -345,7 +590,7 @@
     $('#thread-back').href = page(feedQuery);
     $('#thread-post').innerHTML = '<h1 class="community-title">' + esc(post.title) + '</h1>' +
       postMeta(post) + (post.book_author ? '<p class="meta">书籍作者 ' + esc(post.book_author) + '</p>' : '') +
-      copy(post.content) + resource(post.resource_url) +
+      copy(post.content) + resource(post.resource_url) + postAttachments(post.attachments || []) +
       '<div class="community-thread-actions">' +
       '<a class="community-primary" href="#reply-form" id="jump-reply">回帖</a>' +
       '<div class="community-tools">' + link('查看同书帖子', page({title: post.title})) + '</div>' +
@@ -378,23 +623,45 @@
     }
   }
 
-  function onSubmit(form, send) {
+  function onSubmit(form, send, feedback) {
     form.addEventListener('submit', function (event) {
       event.preventDefault();
+      if (form.inert) {
+        return;
+      }
       $('#feedback').hidden = true;
+      if (feedback) {
+        feedback.textContent = '';
+      }
       var data = Object.fromEntries(new FormData(form));
       data.resource_url = (data.resource_url || '').trim() || null;
+      form.inert = true;
       CC.withLoading(form.querySelector('button[type=submit]'), function () {
         return send(data);
-      }).catch(fail);
+      }, feedback ? '发布中…' : '发送中…').catch(function (err) {
+        if (feedback) {
+          feedback.textContent = err.message;
+        } else {
+          fail(err);
+        }
+      }).finally(function () { form.inert = false; });
     });
   }
 
   async function boot() {
-    if (!(await CC.requireAuth())) {
+    var me = await CC.requireAuth();
+    if (!me) {
       return;
     }
     if (postId) {
+      $('#thread-post').addEventListener('click', function (event) {
+        var button = event.target.closest('[data-attachment]');
+        if (button) {
+          CC.withLoading(button, function () { return downloadPostAttachment(button); }).catch(function (err) {
+            CC.toast(err.message);
+          });
+        }
+      });
       onSubmit($('#reply-form'), async function (data) {
         await CC.api('POST', api + '/posts/' + encodeURIComponent(postId) + '/replies', data);
         $('#reply-form').reset();
@@ -404,13 +671,8 @@
         $('#reply-list-heading').scrollIntoView({block: 'start'});
       });
       await showThread();
-    } else if (Object.hasOwn(actions, writeKind)) {
-      onSubmit($('#post-form'), async function (data) {
-        var post = await CC.api('POST', api + '/posts', data);
-        location.href = page({...feedQuery, post: post.id});
-      });
-      showComposer();
     } else {
+      initComposer(me.user_id);
       await showFeed();
     }
   }

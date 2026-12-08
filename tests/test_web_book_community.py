@@ -94,7 +94,7 @@ def test_book_community_workflow(browser, client, session, monkeypatch):
     expect(seeker.get_by_text("推荐阅读前言。")).to_be_visible()
     seeker.get_by_role("link", name="查看同书帖子").click()
     seeker.get_by_role("link", name="发帖", exact=True).click()
-    expect(seeker.get_by_label("帖子类型")).to_have_value("discussion")
+    expect(seeker.get_by_label("正文")).to_be_focused()
     seeker.get_by_label("正文").fill("读完第三章后理解了前言。")
     seeker.get_by_role("button", name="发布帖子").click()
     expect(seeker.get_by_text("读完第三章后理解了前言。")).to_be_visible()
@@ -104,3 +104,52 @@ def test_book_community_workflow(browser, client, session, monkeypatch):
     expect(seeker.get_by_text("读完第三章后理解了前言。")).to_be_visible()
     expect(seeker.get_by_text("推荐阅读前言。")).to_have_count(0)
     assert seeker.evaluate("document.documentElement.scrollWidth === innerWidth")
+
+
+def test_quick_post_keeps_draft_and_publishes_attachment(browser, client, session):
+    from playwright.sync_api import expect
+
+    author = _reader_page(browser, client, sign_in(client, "web-quick-post-author"), mobile=True)
+    reader = _reader_page(browser, client, sign_in(client, "web-quick-post-reader"))
+    author.goto("http://community.test/community.html")
+    author.get_by_role("link", name="发帖", exact=True).click()
+    expect(author).to_have_url("http://community.test/community.html")
+    expect(author.get_by_label("帖子类型")).to_be_hidden()
+    expect(author.get_by_label("标题", exact=True)).to_be_focused()
+    author.get_by_label("标题", exact=True).fill("我的读书记录")
+    author.get_by_label("正文").fill("这周读到的想法。")
+    author.reload()
+    expect(author.get_by_label("正文")).to_have_value("这周读到的想法。")
+    author.locator("#post-files").set_input_files({
+        "name": "读书笔记.txt", "mimeType": "text/plain", "buffer": b"Reading notes",
+    })
+    author.evaluate("""() => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(['excerpt'], '摘录.txt', {type: 'text/plain'}));
+      document.querySelector('#post-form').dispatchEvent(new DragEvent('drop', {bubbles: true, dataTransfer: transfer}));
+    }""")
+    remove = author.get_by_role("button", name="移除摘录.txt", exact=True)
+    expect(remove).to_be_visible()
+    remove.click()
+    expect(remove).to_have_count(0)
+    author.evaluate("""() => {
+      const transfer = new DataTransfer();
+      const bytes = Uint8Array.from(atob(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8qkAAAAASUVORK5CYII='
+      ), value => value.charCodeAt(0));
+      transfer.items.add(new File([bytes], '截图.png', {type: 'image/png'}));
+      document.querySelector('#post-form textarea').dispatchEvent(
+        new ClipboardEvent('paste', {bubbles: true, cancelable: true, clipboardData: transfer})
+      );
+    }""")
+    expect(author.get_by_role("button", name="移除截图.png", exact=True)).to_be_visible()
+    author.get_by_role("button", name="发布帖子").click()
+    expect(author.get_by_role("heading", name="我的读书记录")).to_be_visible()
+
+    reader.goto("http://community.test/community.html")
+    reader.get_by_role("link", name="我的读书记录").click()
+    expect(reader.get_by_role("button", name="下载 截图.png")).to_be_visible()
+    with reader.expect_download() as downloaded:
+        reader.get_by_role("button", name="下载 读书笔记.txt").click()
+    assert downloaded.value.suggested_filename == "读书笔记.txt"
+    assert downloaded.value.path().read_bytes() == b"Reading notes"
