@@ -235,16 +235,16 @@ def test_pending_result_preserves_scroll_and_can_be_checked_again(chat_url):
         page.locator("#auth-password").fill("WorkbenchPending123")
         threads = [{"role": "assistant", "content": f"第 {i} 段内容"} for i in range(60)]
         pending = {"role": "assistant", "content": "正在整理", "card": {"kind": "pending"}}
-        page.route("**/agent/start", lambda r: r.fulfill(json={
-            "conversation_id": "test-conversation", "messages": [*threads, pending],
-        }))
         ready = False
+        result = {"role": "assistant", "content": "整理完成，查看学习资料"}
 
-        def refresh(route):
-            result = {"role": "assistant", "content": "整理完成，查看学习资料"}
-            route.fulfill(json={"messages": [*threads, result if ready else pending]})
+        def messages():
+            return [*threads, result if ready else pending]
 
-        page.route("**/agent/conversation/*", refresh)
+        page.route("**/agent/start", lambda r: r.fulfill(json={
+            "conversation_id": "test-conversation", "messages": messages(),
+        }))
+        page.route("**/agent/conversation/*", lambda r: r.fulfill(json={"messages": messages()}))
         page.locator("#auth-submit").click()
         page.wait_for_url("**/app.html")
         log = page.locator("#agent-log")
@@ -253,8 +253,15 @@ def test_pending_result_preserves_scroll_and_can_be_checked_again(chat_url):
         check = page.get_by_role("button", name="检查进度")
         expect(check).to_be_visible()
         expect(page.get_by_text("结果尚未返回", exact=True)).to_be_visible()
+        with page.expect_response("**/agent/conversation/*"):
+            check.click()
+        expect(check).to_be_visible()
+        nav = page.get_by_role("navigation")
+        nav.get_by_role("link", name="知识库", exact=True).click()
+        page.wait_for_url("**/knowledge.html")
         ready = True
-        check.click()
+        nav.get_by_role("link", name="对话", exact=True).click()
+        page.wait_for_url("**/app.html")
         expect(log).to_contain_text("整理完成，查看学习资料")
         assert log.evaluate("(el) => el.scrollTop") == 0
         updates = page.get_by_role("button", name="查看新消息")

@@ -1382,6 +1382,53 @@ window.CCA = (function () {
     return log.scrollHeight - log.scrollTop - log.clientHeight <= 48;
   }
 
+  function saveReadingPosition() {
+    if (!state.ready || !state.convId) {
+      return;
+    }
+    try {
+      var key = draftKey(state.convId) + ':reading';
+      if (nearBottom()) {
+        sessionStorage.removeItem(key);
+        return;
+      }
+      var pending = [];
+      state.messages.forEach(function (message, index) {
+        if (message.card && message.card.kind === 'pending') {
+          pending.push(index);
+        }
+      });
+      sessionStorage.setItem(key, JSON.stringify({
+        top: log.scrollTop,
+        count: state.messages.length,
+        pending: pending,
+        unread: newMessage ? Number(newMessage.getAttribute('data-index')) : -1
+      }));
+    } catch (err) { /* 存储不可用时仅保留当前页面内的阅读位置 */ }
+  }
+
+  function restoreReadingPosition() {
+    try {
+      var saved = JSON.parse(sessionStorage.getItem(draftKey(state.convId) + ':reading'));
+      if (!saved) {
+        return;
+      }
+      var latest = saved.unread;
+      saved.pending.forEach(function (index) {
+        var message = state.messages[index];
+        if (message && (!message.card || message.card.kind !== 'pending')) {
+          latest = Math.max(latest, index);
+        }
+      });
+      if (state.messages.length > saved.count) {
+        latest = state.messages.length - 1;
+      }
+      newMessage = log.children[latest] || null;
+      renderProgress();
+      log.scrollTop = saved.top;
+    } catch (err) { /* 没有可恢复的阅读位置 */ }
+  }
+
   function renderProgress() {
     var paused = hasPending() && state.polls >= POLL_MAX && !state.pollRequest;
     var checking = !!state.pollRequest && state.manualCheck;
@@ -1545,6 +1592,7 @@ window.CCA = (function () {
       state.messages = data.messages || [];
       state.polls = 0;
       syncMessages();
+      restoreReadingPosition();
       return data;
     } catch (err) {
       pushNotice('暂时无法打开会话，请重试。', { reopen: true });
@@ -1784,6 +1832,7 @@ window.CCA = (function () {
       return;
     }
     saveDraft();
+    saveReadingPosition();
     resetConversationView();
     rememberConversation(id || null);
     restoreDraft();
@@ -1833,6 +1882,7 @@ window.CCA = (function () {
       try {
         sessionStorage.removeItem(draftKey(id));
         sessionStorage.removeItem(draftKey(id) + ':attempts');
+        sessionStorage.removeItem(draftKey(id) + ':reading');
       } catch (err) { /* 存储不可用 */ }
       if (id === state.convId) {
         // 删掉的正是当前会话：落回全新会话，副驾重新开场
@@ -1907,6 +1957,7 @@ window.CCA = (function () {
         checkProgress(false);
       }
     });
+    window.addEventListener('pagehide', saveReadingPosition);
     window.addEventListener('pageshow', function (event) {
       if (event.persisted) {
         checkProgress(false);
