@@ -1201,8 +1201,29 @@ window.CCA = (function () {
   var input = document.getElementById('agent-input');
   var sendButton = document.getElementById('agent-send');
 
+  function draftPrefix() {
+    return 'cc_agent_draft:' + encodeURIComponent(CC.username()) + ':';
+  }
+
   function draftKey(id) {
-    return 'cc_agent_draft:' + encodeURIComponent(CC.username()) + ':' + (id || 'new');
+    return draftPrefix() + (id || 'new');
+  }
+
+  function draftIds() {
+    var ids = [];
+    try {
+      var prefix = draftPrefix();
+      for (var i = 0; i < sessionStorage.length && ids.length < 50; i++) {
+        var key = sessionStorage.key(i);
+        if (key.indexOf(prefix) === 0) {
+          var id = key.slice(prefix.length);
+          if (/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) {
+            ids.push(id);
+          }
+        }
+      }
+    } catch (err) { /* 无持久化草稿可恢复 */ }
+    return ids;
   }
 
   function saveDraft() {
@@ -1449,7 +1470,8 @@ window.CCA = (function () {
     syncMessages();
     try {
       var data = await CC.api('POST', 'api/v1/agent/start', {
-        conversation_id: saved || null
+        conversation_id: saved || null,
+        fresh: !saved && draftIds().length > 0
       });
       if (!saved) {
         // 新会话打开期间写下的内容跟随这次会话。
@@ -1599,7 +1621,9 @@ window.CCA = (function () {
   async function loadHistory(append) {
     try {
       var offset = append ? historyLoaded : 0;
-      var data = await CC.api('GET', 'api/v1/agent/conversations?limit=' + HISTORY_PAGE + '&offset=' + offset);
+      var query = new URLSearchParams({ limit: HISTORY_PAGE, offset: offset });
+      draftIds().forEach(function (id) { query.append('draft_id', id); });
+      var data = await CC.api('GET', 'api/v1/agent/conversations?' + query.toString());
       var items = data.items || [];
       historyTotal = Number(data.total || 0);
       historyLoaded = append ? historyLoaded + items.length : items.length;
@@ -1721,6 +1745,10 @@ window.CCA = (function () {
     try {
       await CC.api('DELETE', 'api/v1/agent/conversations/' + encodeURIComponent(id));
       CC.toast('已删除');
+      try {
+        sessionStorage.removeItem(draftKey(id));
+        sessionStorage.removeItem(draftKey(id) + ':attempts');
+      } catch (err) { /* 存储不可用 */ }
       if (id === state.convId) {
         // 删掉的正是当前会话：落回全新会话，副驾重新开场
         resetConversationView();
@@ -1928,8 +1956,8 @@ window.CCA = (function () {
     rememberConversation(savedConversation() || null);
     restoreDraft();
     bind();
-    await startConversation();   // 开场 or 恢复历史（含会话已失效时静默开新会话）
+    input.focus();
+    await startConversation();
     loadHistory();
-    document.getElementById('agent-input').focus();
   })();
 })();

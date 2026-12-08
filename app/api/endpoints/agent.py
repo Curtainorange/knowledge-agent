@@ -22,12 +22,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import UUID
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -51,6 +51,7 @@ router = APIRouter(prefix="/api/v1/agent", tags=["agent"])
 
 class AgentStartRequest(BaseModel):
     conversation_id: str | None = None
+    fresh: bool = False
 
 
 class AgentChatRequest(BaseModel):
@@ -95,6 +96,12 @@ class ConversationBrief(BaseModel):
     preview: str
     created_at: datetime
     updated_at: datetime
+
+    @field_validator("created_at", "updated_at")
+    @classmethod
+    def include_timezone(cls, value: datetime) -> datetime:
+        # SQLite CURRENT_TIMESTAMP 写入的是 UTC，取出时没有时区信息。
+        return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
 
 
 class ConversationListResponse(BaseModel):
@@ -164,7 +171,7 @@ def agent_start(
     已有消息的会话不会被重新开场：刷新一次页面就多一句问候，是最容易被看穿的假智能。
     """
     conversation_id = Copilot(gateway, session).start(
-        user_id=user_id, conversation_id=body.conversation_id
+        user_id=user_id, conversation_id=body.conversation_id, fresh=body.fresh
     )
     data = turns.read_conversation(session, user_id=user_id, conversation_id=conversation_id)
     return ConversationOut(**data, request_id=trace.get_request_id() or "")
@@ -254,6 +261,7 @@ def list_conversations(
         default="chat",
         description="归类过滤：chat=对话（默认）/ l1=挖掘记录 / l2=检测记录 / all=不过滤",
     ),
+    draft_id: list[UUID] | None = Query(default=None, max_length=50),
     user_id: str = Depends(get_user_id),
     session: Session = Depends(get_session),
 ) -> ConversationListResponse:
@@ -271,14 +279,16 @@ def list_conversations(
     repo = ConversationRepository(session, user_id=user_id)
     rows = repo.list_by_user(user_id, kind=None if kind == "all" else kind)
     if kind == "chat":
-        # 空会话（副驾开了场、用户没说话）不占历史列表——它们只是「点新会话后没接话」
-        # 的残留。过滤后再分页，total 与 items 同口径。
-        rows = [conv for conv in rows if has_user_message(conv)]
+        # 仅保留有消息的会话，以及当前标签页仍有草稿的会话。
+        draft_ids = {str(value) for value in draft_id or []}
+        rows = [conv for conv in rows if has_user_message(conv) or conv.id in draft_ids]
     total = len(rows)
     items = []
     for conv in rows[offset : offset + limit]:
-        first = _first_user_content(conv)
-        title = (conv.title or "").strip() or derive_title(first) or "新会话"
+        draft_only = kind == "chat" and not has_user_message(conv)
+        first = "" if draft_only else _first_user_content(conv)
+        fallback = "未发送的草稿" if draft_only else "新会话"
+        title = (conv.title or "").strip() or derive_title(first) or fallback
         items.append(
             ConversationBrief(
                 conversation_id=conv.id,

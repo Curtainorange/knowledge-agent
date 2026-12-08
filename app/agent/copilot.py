@@ -210,7 +210,7 @@ class Copilot:
 
     # ---- 对外 ------------------------------------------------------------
 
-    def start(self, *, user_id: str, conversation_id: str | None) -> str:
+    def start(self, *, user_id: str, conversation_id: str | None, fresh: bool = False) -> str:
         """开启或恢复一个会话，返回会话 id。
 
         **新会话由副驾先开口**（见 `greeting`）——用户还没说话就先接上话题，
@@ -222,7 +222,11 @@ class Copilot:
         那种情况同样是新会话、同样该开场。
         """
         repo = ConversationRepository(self._session, user_id=user_id)
-        conversation = self._load_or_create(repo, user_id, conversation_id)
+        # 已有未发送草稿时保留其会话，单独为新输入分配会话。
+        conversation = (
+            repo.create(user_id) if fresh and not conversation_id
+            else self._load_or_create(repo, user_id, conversation_id)
+        )
         if not has_user_message(conversation):
             # 空会话（新建的，或 `_load_or_create` 复用来的）都要开场。复用来的先
             # 清掉旧开场白再重新生成——开场白读的是**当前**状态（在读哪本书、几处

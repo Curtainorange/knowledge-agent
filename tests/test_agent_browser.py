@@ -78,6 +78,7 @@ def test_conversation_switch_waits_and_preserves_drafts(chat_url, mobile):
         browser = runtime.chromium.launch(channel=os.getenv("PLAYWRIGHT_CHANNEL") or None)
         options = runtime.devices["iPhone 13"] if mobile else {}
         page = browser.new_page(service_workers="block", **options)
+        page.set_default_timeout(5000)
         expect = playwright.expect
         page.goto(f"{chat_url}/login.html?mode=register")
         page.locator("#auth-username").fill("switch_mobile" if mobile else "switch_desktop")
@@ -120,8 +121,9 @@ def test_conversation_switch_waits_and_preserves_drafts(chat_url, mobile):
             expect(page.locator("#history-panel")).not_to_have_class("history-panel open")
             expect(history).to_be_focused()
             history.click()
-        row = page.locator(".history-item").first
-        opener = row.get_by_role("button", name="帮我记一下：覆盖索引可以减少回表。")
+        opener = page.locator(".history-list").get_by_role(
+            "button", name="帮我记一下：覆盖索引可以减少回表。"
+        )
         opener.focus()
         page.keyboard.press("Enter")
         expect(log).to_contain_text("已记下")
@@ -172,3 +174,45 @@ def test_retry_after_lost_committed_response(chat_url, reload_before_retry):
         page.reload()
         expect(log.locator(".msg.user .bubble")).to_have_text([original])
         expect(page.locator(".history-item")).to_have_count(1)
+
+
+def test_draft_in_a_conversation_with_no_sent_messages_can_be_reopened(chat_url):
+    playwright = pytest.importorskip("playwright.sync_api")
+    with playwright.sync_playwright() as runtime:
+        browser = runtime.chromium.launch(channel=os.getenv("PLAYWRIGHT_CHANNEL") or None)
+        page = browser.new_page(service_workers="block")
+        page.set_default_timeout(5000)
+        expect = playwright.expect
+        page.goto(f"{chat_url}/login.html?mode=register")
+        page.locator("#auth-username").fill("draft_only")
+        page.locator("#auth-password").fill("WorkbenchDraft123")
+        page.locator("#auth-submit").click()
+        page.wait_for_url("**/app.html")
+        composer = page.locator("#agent-input")
+        send = page.locator("#agent-send")
+        expect(send).to_be_enabled()
+        composer.fill("还没发出的第一条消息")
+        page.locator("#btn-new").click()
+        expect(send).to_be_enabled()
+        expect(composer).to_have_value("")
+        page.locator(".history-list").get_by_role("button", name="未发送的草稿").click()
+        expect(composer).to_have_value("还没发出的第一条消息")
+
+
+def test_recent_conversation_shows_just_now_in_beijing(chat_url):
+    playwright = pytest.importorskip("playwright.sync_api")
+    with playwright.sync_playwright() as runtime:
+        browser = runtime.chromium.launch(channel=os.getenv("PLAYWRIGHT_CHANNEL") or None)
+        page = browser.new_page(service_workers="block", timezone_id="Asia/Shanghai")
+        page.set_default_timeout(5000)
+        expect = playwright.expect
+        page.goto(f"{chat_url}/login.html?mode=register")
+        page.locator("#auth-username").fill("history_beijing")
+        page.locator("#auth-password").fill("WorkbenchHistory123")
+        page.locator("#auth-submit").click()
+        page.wait_for_url("**/app.html")
+        expect(page.locator("#agent-send")).to_be_enabled()
+        composer = page.locator("#agent-input")
+        composer.fill("复习数据库索引")
+        composer.press("Enter")
+        expect(page.locator(".history-item .meta").first).to_have_text("刚刚")
