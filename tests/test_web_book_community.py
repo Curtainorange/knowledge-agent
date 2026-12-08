@@ -52,8 +52,14 @@ def test_book_community_workflow(browser, client, session, monkeypatch):
     monkeypatch.setattr(catalog, "load", lambda: [
         catalog.ResourceEntry("另一本书", link="https://example.org/catalog"),
     ])
-    seeker = _reader_page(browser, client, sign_in(client, "web-community-seeker"), mobile=True)
+    seeker_account = sign_in(client, "web-community-seeker")
+    seeker = _reader_page(browser, client, seeker_account, mobile=True)
     reader = _reader_page(browser, client, sign_in(client, "web-community-reader"))
+    posts_url = "/api/v1/book-community/posts"
+    wanted = client.post(posts_url, headers=seeker_account.headers, json={
+        "kind": "request", "title": "读书的日子", "content": "想找作者公开发布的版本。",
+    })
+    assert wanted.status_code == 201
     seeker.goto("http://community.test/books.html")
     seeker.get_by_role("link", name="书友社区").click(timeout=3500)
     expect(seeker.get_by_role("link", name="社区", exact=True)).to_have_attribute("aria-current", "page")
@@ -61,10 +67,9 @@ def test_book_community_workflow(browser, client, session, monkeypatch):
     seeker.get_by_label("按书名搜索").fill("读书的日子")
     seeker.get_by_role("button", name="搜索").click()
     expect(seeker.get_by_text("离线目录暂无匹配资源")).to_be_visible()
-    seeker.get_by_role("link", name="发起求书").click()
-    expect(seeker.get_by_label("书名", exact=True)).to_have_value("读书的日子")
-    seeker.get_by_label("正文").fill("想找作者公开发布的版本。")
-    seeker.get_by_role("button", name="发布帖子").click()
+    expect(seeker.get_by_role("link", name="发起求书")).to_have_count(0)
+    expect(seeker.get_by_role("link", name="分享电子书")).to_have_count(0)
+    seeker.get_by_role("link", name="读书的日子").click()
     expect(seeker.get_by_role("heading", name="读书的日子")).to_be_visible()
 
     reader.goto("http://community.test/app.html")
@@ -86,22 +91,24 @@ def test_book_community_workflow(browser, client, session, monkeypatch):
     seeker.reload()
     seeker.get_by_role("button", name="标记已找到").click()
     expect(seeker.get_by_text("已找到", exact=True)).to_be_visible()
+    legacy_share = client.post(posts_url, headers=seeker_account.headers, json={
+        "kind": "share", "title": "读书的日子", "content": "推荐阅读前言。",
+        "resource_url": "https://example.org/read.epub",
+    })
+    assert legacy_share.status_code == 201
     seeker.get_by_role("link", name="查看同书帖子").click()
-    seeker.get_by_role("link", name="分享电子书").click()
-    seeker.get_by_label("正文").fill("推荐阅读前言。")
-    seeker.get_by_label("资源链接", exact=True).fill("https://example.org/read.epub")
-    seeker.get_by_role("button", name="发布帖子").click()
     expect(seeker.get_by_text("推荐阅读前言。")).to_be_visible()
-    seeker.get_by_role("link", name="查看同书帖子").click()
-    seeker.get_by_role("link", name="发帖", exact=True).click()
+    seeker.get_by_role("button", name="发帖", exact=True).click()
     expect(seeker.get_by_label("正文")).to_be_focused()
-    seeker.get_by_label("正文").fill("读完第三章后理解了前言。")
+    seeker.get_by_label("正文").fill("读完第三章后理解了前言。\nhttps://example.org/notes。")
     seeker.get_by_role("button", name="发布帖子").click()
-    expect(seeker.get_by_text("读完第三章后理解了前言。")).to_be_visible()
+    expect(seeker.get_by_role("link", name="https://example.org/notes")).to_have_attribute(
+        "href", "https://example.org/notes",
+    )
     seeker.get_by_role("link", name="查看同书帖子").click()
     expect(seeker.get_by_role("link", name="1 条回帖", exact=True)).to_be_visible()
     seeker.get_by_role("link", name="讨论", exact=True).click()
-    expect(seeker.get_by_text("读完第三章后理解了前言。")).to_be_visible()
+    expect(seeker.get_by_text("读完第三章后理解了前言。", exact=False)).to_be_visible()
     expect(seeker.get_by_text("推荐阅读前言。")).to_have_count(0)
     assert seeker.evaluate("document.documentElement.scrollWidth === innerWidth")
 
@@ -124,18 +131,18 @@ def test_quick_post_keeps_draft_and_publishes_attachment(browser, client, sessio
     assert feed.bounding_box()["y"] < search.bounding_box()["y"]
     expect(dialog).to_be_hidden()
     author.get_by_role("link", name="讨论", exact=True).click()
-    author.get_by_role("link", name="发帖", exact=True).click()
+    author.get_by_role("button", name="发帖", exact=True).click()
     expect(dialog).to_be_visible()
     expect(author).to_have_url("http://community.test/community.html?kind=discussion")
-    expect(author.get_by_label("帖子类型")).to_be_hidden()
+    expect(dialog.locator("select, details")).to_have_count(0)
     expect(author.get_by_label("标题", exact=True)).to_be_focused()
     author.get_by_label("标题", exact=True).fill("我的读书记录")
     author.get_by_label("正文").fill("这周读到的想法。")
     author.get_by_role("button", name="返回帖子").click()
     expect(dialog).to_be_hidden()
     expect(author.get_by_role("link", name="讨论", exact=True)).to_have_attribute("aria-current", "page")
-    expect(author.get_by_role("link", name="发帖", exact=True)).to_be_focused()
-    author.get_by_role("link", name="发帖", exact=True).click()
+    expect(author.get_by_role("button", name="发帖", exact=True)).to_be_focused()
+    author.get_by_role("button", name="发帖", exact=True).click()
     expect(author.get_by_label("正文")).to_have_value("这周读到的想法。")
     author.evaluate("""() => {
       const key = Object.keys(sessionStorage).find(value => value.startsWith('cc.community.draft:'));
@@ -145,11 +152,11 @@ def test_quick_post_keeps_draft_and_publishes_attachment(browser, client, sessio
     expect(dialog).to_be_hidden()
     expect(author.get_by_label("正文")).to_be_hidden()
     expect(author.get_by_role("link", name="书友的讨论")).to_be_in_viewport()
-    author.get_by_role("link", name="发帖", exact=True).click()
+    author.get_by_role("button", name="发帖", exact=True).click()
     expect(author.get_by_label("正文")).to_have_value("这周读到的想法。")
     author.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
-    author.get_by_role("link", name="发帖", exact=True).click()
+    author.get_by_role("button", name="发帖", exact=True).click()
     expect(author.get_by_label("正文")).to_have_value("这周读到的想法。")
     author.locator("#post-files").set_input_files({
         "name": "读书笔记.txt", "mimeType": "text/plain", "buffer": b"Reading notes",

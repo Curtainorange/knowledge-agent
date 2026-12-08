@@ -97,7 +97,6 @@
   .community-compose-foot .primary {margin-left:auto}
   .community-composer .community-form textarea {min-height:148px}
   .community-composer.drag-over {outline:2px dashed var(--accent); outline-offset:-5px}
-  .community-options {border-top:1px solid var(--border); padding-top:10px}
   .community-files {list-style:none; margin:0; padding:0; display:grid; gap:6px}
   .community-files:empty {display:none}
   .community-files li {
@@ -155,7 +154,7 @@
   <section id="feed" hidden>
     <header class="community-hero">
       <h1>书友社区</h1>
-      <a class="community-primary" data-compose="discussion" id="new-post" href="community.html?write=discussion" aria-haspopup="dialog"><span aria-hidden="true">＋</span>发帖</a>
+      <button class="primary community-primary" id="new-post" type="button" aria-haspopup="dialog"><span aria-hidden="true">＋</span>发帖</button>
     </header>
     <div class="community-layout">
       <section class="card community-feed" aria-labelledby="feed-heading">
@@ -174,7 +173,6 @@
             <input type="search" name="title" id="search-title" maxlength="200" placeholder="输入书名">
             <button type="submit">搜索</button>
           </form>
-          <div class="community-tools" id="resource-actions"></div>
         </section>
         <section id="catalog-results" class="card" aria-label="离线目录" hidden></section>
       </aside>
@@ -182,22 +180,12 @@
   </section>
   <dialog class="card community-composer" id="compose" aria-labelledby="compose-title">
     <div class="community-compose-head">
-      <h2 id="compose-title">发起讨论</h2>
+      <h2 id="compose-title">发帖</h2>
       <button class="sm" id="close-compose" type="button">返回帖子</button>
     </div>
     <form id="post-form" class="community-form">
-      <label><span id="post-title-label">标题</span><input name="title" maxlength="200" required></label>
-      <label>正文<textarea name="content" maxlength="4000" required></textarea></label>
-      <label id="share-resource" hidden>资源链接<input name="resource_url" type="url" maxlength="2083" placeholder="可以用附件代替链接"></label>
-      <details class="community-options">
-        <summary>更多选项</summary>
-        <div><label for="post-kind">帖子类型</label><select id="post-kind" name="kind">
-          <option value="discussion">讨论</option>
-          <option value="request">求书</option>
-          <option value="share">电子书分享</option>
-        </select></div>
-        <label>书籍作者（选填）<input name="book_author" maxlength="120"></label>
-      </details>
+      <label>标题<input name="title" maxlength="200" required></label>
+      <label>正文<textarea name="content" maxlength="4000" placeholder="写下你的想法，也可以粘贴资源链接" required></textarea></label>
       <input id="post-files" type="file" accept=".pdf,.epub,.txt,.png,.jpg,.jpeg,.gif" multiple hidden>
       <ul class="community-files" id="post-file-list" aria-label="待发布附件"></ul>
       <p class="community-form-status" id="draft-feedback" role="status"></p>
@@ -206,7 +194,6 @@
         <button class="primary" type="submit">发布帖子</button>
       </div>
       <p class="community-file-help" id="file-help">可拖入文件或粘贴图片。最多 3 个，每个 10 MB，合计 15 MB。</p>
-      <p class="meta" id="share-guide" hidden>请分享可公开分发的文件或正版获取入口。</p>
     </form>
   </dialog>
   <section class="community-detail" id="thread" hidden>
@@ -240,15 +227,8 @@
   var params = new URLSearchParams(location.search);
   var title = (params.get('title') || '').trim().slice(0, 200);
   var postId = params.get('post');
-  var writeKind = params.get('write');
   var offset = Math.max(0, parseInt(params.get('offset'), 10) || 0);
   var labels = {discussion: '讨论', request: '求书', share: '电子书分享'};
-  var actions = {discussion: '发起讨论', request: '发起求书', share: '分享电子书'};
-  var prompts = {
-    discussion: '聊聊你的阅读心得，或提出一个想和书友讨论的问题…',
-    request: '写下你想找的版本、格式或其他线索…',
-    share: '说说你为什么推荐这本书…'
-  };
   var selected = params.get('kind');
   var filter = Object.hasOwn(labels, selected) ? selected : '';
   var feedQuery = {};
@@ -301,8 +281,24 @@
       esc(post.found ? 'found' : post.kind) + '">' + esc(status) + '</span>');
   }
 
-  function copy(content) {
-    return '<p class="community-copy">' + esc(content) + '</p>';
+  function copy(content, withLinks = false) {
+    var html = withLinks ? content.split(/(https?:\/\/[^\s<>"'，。！？、；：）】》]+)/i).map(function (part, index) {
+      if (index % 2 === 0) {
+        return esc(part);
+      }
+      var address = part.replace(/[.,!?:;)]+$/, '');
+      try {
+        var url = new URL(address);
+        if (!url.username && !url.password && (url.protocol === 'http:' || url.protocol === 'https:')) {
+          return '<a href="' + esc(url.href) + '" target="_blank" rel="noopener noreferrer">' +
+            esc(address) + '</a>' + esc(part.slice(address.length));
+        }
+      } catch (err) {
+        // 无法解析为 URL 时仍按正文显示。
+      }
+      return esc(part);
+    }).join('') : esc(content);
+    return '<p class="community-copy">' + html + '</p>';
   }
 
   function pager(query, hasMore) {
@@ -335,11 +331,6 @@
   async function showFeed() {
     $('#feed').hidden = false;
     $('#search-title').value = title;
-    $('#new-post').href = page({...feedQuery, write: 'discussion'});
-    $('#resource-actions').innerHTML = ['request', 'share'].map(function (type) {
-      return '<a aria-haspopup="dialog" data-compose="' + type + '" href="' + esc(page({...feedQuery, write: type})) + '">' +
-        esc(actions[type]) + '</a>';
-    }).join('');
     $('#post-filters').innerHTML = Object.entries({'': '全部', ...labels}).map(function ([type, label]) {
       var target = title ? {title} : {};
       if (type) {
@@ -391,9 +382,9 @@
     var input = $('#post-files');
     var feedback = $('#draft-feedback');
     var selectedFiles = [];
-    var opener;
+    var opener = $('#new-post');
     var draftKey = 'cc.community.draft:' + userId + ':' + title;
-    var draftFields = ['title', 'content', 'kind', 'book_author', 'resource_url'];
+    var draftFields = ['title', 'content'];
     var draft;
     try {
       draft = JSON.parse(sessionStorage.getItem(draftKey));
@@ -407,6 +398,12 @@
           form.elements[field].value = draft[field];
         }
       });
+      if (typeof draft.resource_url === 'string' && draft.resource_url && !form.elements.content.value.includes(draft.resource_url)) {
+        var merged = [form.elements.content.value, draft.resource_url].filter(Boolean).join('\n\n');
+        if (merged.length <= form.elements.content.maxLength) {
+          form.elements.content.value = merged;
+        }
+      }
     }
 
     function saveDraft() {
@@ -421,24 +418,7 @@
       }
     }
 
-    function updateFields() {
-      var kind = form.elements.kind.value;
-      var sharing = kind === 'share';
-      $('#compose-title').textContent = actions[kind];
-      $('#post-title-label').textContent = kind === 'discussion' ? '标题' : '书名';
-      form.elements.content.placeholder = prompts[kind];
-      $('#share-resource').hidden = !sharing;
-      $('#share-guide').hidden = !sharing;
-      form.elements.resource_url.disabled = !sharing;
-    }
-
-    function open(kind, trigger) {
-      if (editor.open) {
-        return;
-      }
-      opener = trigger || $('#new-post');
-      form.elements.kind.value = kind;
-      updateFields();
+    function open() {
       editor.showModal();
       var field = form.elements.title.value.trim() ? form.elements.content : form.elements.title;
       field.focus({preventScroll: true});
@@ -471,13 +451,7 @@
       renderFiles();
     }
 
-    $('#feed').addEventListener('click', function (event) {
-      var trigger = event.target.closest('[data-compose]');
-      if (trigger && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-        event.preventDefault();
-        open(trigger.dataset.compose, trigger);
-      }
-    });
+    opener.addEventListener('click', open);
     $('#close-compose').addEventListener('click', function () {
       if (!form.inert) {
         editor.close();
@@ -493,7 +467,6 @@
       opener.focus({preventScroll: true});
     });
     form.addEventListener('input', saveDraft);
-    form.elements.kind.addEventListener('change', updateFields);
     $('#pick-files').addEventListener('click', function () { input.click(); });
     input.addEventListener('change', function () {
       addFiles(input.files);
@@ -536,9 +509,6 @@
     });
     onSubmit(form, async function (data) {
       var endpoint = api + '/posts';
-      if (data.kind === 'share' && !data.resource_url && !selectedFiles.length) {
-        throw new Error('请添加附件或填写资源链接。');
-      }
       if (selectedFiles.length) {
         endpoint += '/with-attachments';
         data.attachments = await Promise.all(selectedFiles.map(encodeFile));
@@ -551,10 +521,10 @@
       }
       location.href = page({...feedQuery, post: post.id});
     }, feedback);
-    if (Object.hasOwn(actions, writeKind)) {
+    if (params.has('write')) {
       params.delete('write');
       history.replaceState(null, '', page(params));
-      open(writeKind);
+      open();
     }
   }
 
@@ -602,7 +572,7 @@
     $('#thread-back').href = page(feedQuery);
     $('#thread-post').innerHTML = '<h1 class="community-title">' + esc(post.title) + '</h1>' +
       postMeta(post) + (post.book_author ? '<p class="meta">书籍作者 ' + esc(post.book_author) + '</p>' : '') +
-      copy(post.content) + resource(post.resource_url) + postAttachments(post.attachments || []) +
+      copy(post.content, true) + resource(post.resource_url) + postAttachments(post.attachments || []) +
       '<div class="community-thread-actions">' +
       '<a class="community-primary" href="#reply-form" id="jump-reply">回帖</a>' +
       '<div class="community-tools">' + link('查看同书帖子', page({title: post.title})) + '</div>' +
@@ -646,7 +616,9 @@
         feedback.textContent = '';
       }
       var data = Object.fromEntries(new FormData(form));
-      data.resource_url = (data.resource_url || '').trim() || null;
+      if (typeof data.resource_url === 'string') {
+        data.resource_url = data.resource_url.trim() || null;
+      }
       form.inert = true;
       CC.withLoading(form.querySelector('button[type=submit]'), function () {
         return send(data);
