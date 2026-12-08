@@ -35,7 +35,7 @@
   <div class="card">
     <h2>书架
       <span>
-        <button id="btn-weread" class="sm">同步微信读书</button>
+        <button id="btn-weread" class="sm" hidden>同步微信读书</button>
         <button id="btn-log" class="sm">阅读日志</button>
         <button id="btn-upload" class="sm">上传书籍</button>
         <button id="btn-compare" class="sm" disabled>选两本对比（0/2）</button>
@@ -45,8 +45,12 @@
     <div class="meta" style="margin-bottom:12px">
       支持 .txt / .epub / .pdf，上传后自动解析章节（PDF 优先用书内书签分章，没有书签则按页）；
       点开即可阅读并记录进度，选中文字可一键记入知识库。<br>
-      「同步微信读书」会把你在微信读书里的划线与想法导入知识库（走官方 AI Skills 接口，可反复点击、不会重复）。<br>
       勾选两本已通读的书，可以直接对比它们在同一个主题上的说法差异。
+    </div>
+    <div class="card-actions">
+      <span id="weread-status" class="meta" role="status"></span>
+      <a id="weread-manual" href="knowledge.html" hidden>手动记录</a>
+      <button id="weread-retry" type="button" class="sm" hidden>重新检查同步状态</button>
     </div>
     <div id="compare-out"></div>
     <div class="card-actions" style="margin-bottom:12px">
@@ -134,18 +138,28 @@
   /* ---------- 微信读书同步 ---------- */
   async function loadWereadStatus() {
     var btn = $('#btn-weread');
+    var status = $('#weread-status');
+    var retry = $('#weread-retry');
+    var manual = $('#weread-manual');
+    btn.disabled = true;
+    retry.hidden = true;
+    status.textContent = '正在检查微信读书同步状态…';
     try {
       var data = await CC.api('GET', 'api/v1/weread/status');
+      btn.hidden = !data.configured;
+      manual.hidden = !!data.configured;
       if (!data.configured) {
-        btn.textContent = '同步微信读书（未配置）';
-        btn.title = '需要先在 .env 里配置 WEREAD_API_KEY 才能同步';
+        status.textContent = '同步需要管理员先配置微信读书 API Key。';
         return;
       }
       btn.textContent = '同步微信读书';
-      btn.title = '已同步 ' + data.synced_items + ' 条'
-        + (data.last_synced_at ? '，上次同步：' + data.last_synced_at : '');
+      btn.disabled = false;
+      status.textContent = '导入微信读书的划线和想法，已同步 ' + data.synced_items + ' 条。';
     } catch (err) {
-      /* 状态查询失败不影响书架本身 */
+      btn.hidden = true;
+      manual.hidden = false;
+      retry.hidden = false;
+      status.textContent = '暂时无法检查微信读书同步状态。';
     }
   }
 
@@ -163,12 +177,12 @@
     } catch (err) {
       CC.toast('同步失败：' + err.message);
     } finally {
-      btn.disabled = false;
-      await loadWereadStatus(); // 由它统一更新按钮文案与提示
+      await loadWereadStatus();
     }
   }
 
   $('#btn-weread').addEventListener('click', syncWeread);
+  $('#weread-retry').addEventListener('click', loadWereadStatus);
 
   $('#btn-upload').addEventListener('click', function () {
     $('#file-input').click();

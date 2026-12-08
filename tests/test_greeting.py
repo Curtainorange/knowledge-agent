@@ -116,11 +116,12 @@ def test_opening_mentions_inferred_book():
 
 
 def test_empty_state_teaches_and_asks():
-    """全空时给两个入口（记一条 / 同步）——它同时是引导与首次教学。"""
+    """空库总能记一条，微信读书只有可用时才进入开场。"""
     text = opening_text(UserState())
     assert "记" in text
-    assert "同步" in text
+    assert "微信读书" not in text
     assert text.endswith("？")
+    assert "同步微信读书" in opening_text(UserState(weread_configured=True))
 
 
 # ---- 状态读取（真实库）-----------------------------------------------------

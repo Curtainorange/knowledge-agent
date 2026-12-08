@@ -301,3 +301,40 @@ def test_history_finds_title_and_first_message_and_recovers_from_network_error(c
         expect(page.get_by_role("status").filter(has_text="没有匹配的会话")).to_be_visible()
         search.fill(title)
         expect(history.get_by_role("button", name=title)).to_be_visible()
+
+
+@pytest.mark.parametrize("configured", [False, True])
+def test_empty_opening_and_books_reflect_weread_availability(chat_url, monkeypatch, configured):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "weread_api_key", "test-key" if configured else "")
+    playwright = pytest.importorskip("playwright.sync_api")
+    with playwright.sync_playwright() as runtime:
+        browser = runtime.chromium.launch(channel=os.getenv("PLAYWRIGHT_CHANNEL") or None)
+        page = browser.new_page(service_workers="block", **runtime.devices["iPhone 13"])
+        page.set_default_timeout(5000)
+        expect = playwright.expect
+        page.goto(f"{chat_url}/login.html?mode=register")
+        page.locator("#auth-username").fill("sync_available" if configured else "sync_unavailable")
+        page.locator("#auth-password").fill("WorkbenchSync123")
+        page.locator("#auth-submit").click()
+        page.wait_for_url("**/app.html")
+        log = page.locator("#agent-log")
+        expect(log.get_by_role("button", name="试试记一条")).to_be_visible()
+        if configured:
+            expect(log).to_contain_text("同步微信读书")
+        else:
+            expect(log).not_to_contain_text("微信读书")
+
+        page.get_by_role("navigation").get_by_role("link", name="书籍", exact=True).click()
+        page.wait_for_url("**/books.html")
+        sync = page.get_by_role("button", name="同步微信读书", exact=True)
+        if configured:
+            expect(sync).to_be_visible()
+            expect(sync).to_be_enabled()
+        else:
+            expect(sync).to_be_hidden()
+            expect(page.get_by_text("同步需要管理员先配置微信读书 API Key。")).to_be_visible()
+            page.get_by_role("link", name="手动记录").click()
+            page.wait_for_url("**/knowledge.html")
+            expect(page.get_by_role("heading", name="录入知识")).to_be_visible()

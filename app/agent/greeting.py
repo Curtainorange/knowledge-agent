@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 from app.agent import intake
 from app.agent.cards import reading_intake_card
 from app.agent.conflict_view import ConflictBrief, top_unresolved
+from app.core.config import settings
 from app.domain.repositories.conflict_repository import ConflictRepository
 from app.domain.repositories.knowledge_repository import KnowledgeRepository
 from app.domain.repositories.learning_plan_repository import (
@@ -57,6 +58,7 @@ class UserState:
     has_plan: bool = False
     unseen_conflicts: int = 0
     top_conflict: ConflictBrief | None = None
+    weread_configured: bool = False
 
 
 def collect_state(session: Session, *, user_id: str) -> UserState:
@@ -101,23 +103,24 @@ def collect_state(session: Session, *, user_id: str) -> UserState:
         has_plan=has_plan,
         unseen_conflicts=unseen,
         top_conflict=top_conflict,
+        weread_configured=bool((settings.weread_api_key or "").strip()),
     )
 
 
 def opening_text(state: UserState, ctx: intake.IntakeContext | None = None) -> str:
     """开场文本。**只有两个分支**：
 
-    - 库空：说明现状 + 给两个入口（记一条 / 同步），仍以问句收尾；
+    - 库空：说明现状 + 给可用的记入和同步入口，仍以问句收尾；
     - 有内容：交给 `intake.opening_text` 做上下文确认。
 
     分支从五个降到两个，是因为开场不再承担"推荐下一步"的职责——
     推荐要基于确认过的诉求，那是建议卡的事。
     """
     if state.knowledge_count == 0:
-        return (
-            "我是你的认知副驾。库里还是空的：你可以先说一句想记的东西，"
-            "或者连上微信读书把划线和想法同步进来。想从哪儿开始？"
-        )
+        text = "我是你的认知副驾。库里还是空的：你可以先说一句想记的东西。"
+        if state.weread_configured:
+            text += "也可以在「书籍」里同步微信读书划线和想法。"
+        return text + "想从哪儿开始？"
     return intake.opening_text(
         ctx or intake.IntakeContext(),
         unseen_conflicts=state.unseen_conflicts,
