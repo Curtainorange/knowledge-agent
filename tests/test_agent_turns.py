@@ -12,6 +12,9 @@
 """
 from __future__ import annotations
 
+from uuid import uuid4
+
+import pytest
 from sqlalchemy import select
 
 from app.agent import turns
@@ -106,6 +109,54 @@ def test_heavy_capability_is_queued_when_worker_enabled(client, session, monkeyp
     assert queued is not None, "没有入队，后台永远不会跑"
     assert queued.task_name == turns.TASK_NAME
     assert queued.payload["conversation_id"] == body["conversation_id"]
+
+
+def test_enqueue_failure_rolls_back_pending_turn_and_allows_same_send_id(client, session, monkeypatch):
+    from app.workers import tasks
+
+    monkeypatch.setattr(settings, "worker_enabled", True)
+    headers = auth_headers(client, "turns_enqueue_failure")
+    opened = client.post("/api/v1/agent/start", json={}, headers=headers).json()
+    conversation_id = opened["conversation_id"]
+    payload = {
+        "conversation_id": conversation_id,
+        "message": "扫描知识冲突",
+        "send_id": str(uuid4()),
+    }
+
+    def broken_enqueue(*args, **kwargs):
+        raise RuntimeError("enqueue unavailable")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(tasks, "enqueue", broken_enqueue)
+        with pytest.raises(RuntimeError, match="enqueue unavailable"):
+            client.post("/api/v1/agent/chat", json=payload, headers=headers)
+
+    assert _read(client, headers, conversation_id)["messages"] == opened["messages"]
+    response = client.post("/api/v1/agent/chat", json=payload, headers=headers)
+    assert response.status_code == 200, response.text
+    card = response.json()["card"]
+    assert card["kind"] == "pending"
+    replay = client.post("/api/v1/agent/chat", json=payload, headers=headers)
+    assert replay.status_code == 200, replay.text
+    assert replay.json()["card"]["turn_id"] == card["turn_id"]
+    assert len(replay.json()["messages"]) == len(opened["messages"]) + 2
+    assert len(session.scalars(select(TaskRun).where(TaskRun.task_name == turns.TASK_NAME)).all()) == 1
+
+
+def test_legacy_pending_card_without_a_task_reads_as_failed(client, session):
+    headers = auth_headers(client, "turns_missing_task")
+    opened = client.post("/api/v1/agent/start", json={}, headers=headers).json()
+    conversation_id = opened["conversation_id"]
+    conversation = session.get(Conversation, conversation_id)
+    repo = ConversationRepository(session, user_id=conversation.user_id)
+    card = turns.pending_card(turn_id=str(uuid4()), capability="l2", label="扫描", note="正在处理")
+    repo.append_message(conversation, "assistant", "正在处理", card=card)
+    session.commit()
+
+    result = _read(client, headers, conversation_id)["messages"][-1]["card"]
+    assert result["kind"] == "failed"
+    assert result["turn_id"] == card["turn_id"]
 
 
 def test_worker_writes_result_back_into_the_pending_message(client, session, monkeypatch):

@@ -321,6 +321,7 @@ class Copilot:
                 conversation, user_id=user_id, message=message, route=route
             )
 
+        queued = False
         if early is not None:
             reply, card = early
             if route.clarification:
@@ -342,6 +343,7 @@ class Copilot:
                     self._session, user_id=user_id, conversation=conversation,
                     capability=route.capability, message=message, args=route.args,
                 )
+                queued = True
         else:
             method = self._handlers().get(route.capability)
             if method is None:
@@ -371,6 +373,10 @@ class Copilot:
             receipt.conversation_id = conversation.id
             receipt.response = turn.as_dict()
         self._session.commit()
+        if queued:
+            from app.workers import runner
+
+            runner.nudge()
         self._emit_turn(user_id, route, card)
         return turn
 

@@ -72,8 +72,9 @@ def enqueue(
     payload: dict | None = None,
     idempotency_key: str,
     max_attempts: int | None = None,
+    commit: bool = True,
 ) -> EnqueueResult:
-    """幂等入队：同 key 已存在则返回 created=False（不新建、不报错）。"""
+    """幂等入队。调用方传 commit=False 时须使用新 key，并负责提交或回滚。"""
     from app.core.config import settings
 
     row = TaskRun(
@@ -86,6 +87,9 @@ def enqueue(
         payload=payload or {},
     )
     session.add(row)
+    if not commit:
+        session.flush()
+        return EnqueueResult(created=True, task_id=row.id, task_name=task_name)
     try:
         session.commit()
     except IntegrityError:

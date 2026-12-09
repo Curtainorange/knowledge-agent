@@ -993,12 +993,7 @@ def start_turn(
     session: Session, *, user_id: str, conversation, capability: str, message: str,
     args: dict | None = None,
 ) -> tuple[str, dict]:
-    """开一个异步回合：写 pending 消息 → 入队 → 叫醒 worker。
-
-    顺序不能反：**先把 pending 消息提交，再入队**。反过来的话 worker 可能在消息
-    落库之前就抢到任务、执行完却找不到那条消息，结果就丢了。
-    """
-    from app.workers import runner
+    """在调用方事务中写入待处理消息与任务，提交后由调用方唤醒 worker。"""
     from app.workers.tasks import enqueue
 
     turn_id = str(uuid4())
@@ -1008,13 +1003,12 @@ def start_turn(
     repo = ConversationRepository(session, user_id=user_id)
     repo.append_message(conversation, "user", message, source=SOURCE)
     repo.append_message(conversation, "assistant", note, source=SOURCE, card=card)
-    session.commit()
-
     enqueue(
         session,
         task_name=TASK_NAME,
         user_id=user_id,
         idempotency_key=task_key(turn_id),
+        commit=False,
         payload={
             "kind": "capability",
             "turn_id": turn_id,
@@ -1027,9 +1021,6 @@ def start_turn(
             "message": message,
         },
     )
-    # 唤醒 worker：否则要等满一个轮询周期（默认 15s）才开工，
-    # 「异步」就变成了纯粹的等待。
-    runner.nudge()
     return note, card
 
 
@@ -1063,8 +1054,6 @@ def start_action_turn(
         session, user_id=user_id, conversation_id=conversation_id, card_key=card_key, card=pending
     ):
         raise ActionError("这条卡片已不存在，刷新页面看看最新结果")
-    session.commit()
-
     enqueue(
         session,
         task_name=TASK_NAME,
@@ -1229,10 +1218,12 @@ def _refresh_pending(session: Session, *, user_id: str, card: dict) -> dict:
     row = session.scalars(
         select(TaskRun).where(TaskRun.idempotency_key == task_key(turn_id))
     ).first()
-    if row is None or row.status in ("pending", "running"):
+    if row is not None and row.status in ("pending", "running"):
         return card
 
-    if row.status == "dead":
+    if row is None:
+        note = "后台任务未成功排队，可以再试一次。"
+    elif row.status == "dead":
         note = "后台执行失败（可能网络或模型超时），可以再试一次。"
     else:
         note = "任务已结束，但结果没能写回这条消息，可以再试一次。"
@@ -1642,7 +1633,6 @@ def _start_inline_suggestion(session, *, user_id, conversation_id, card, ctx, ga
             session, user_id=user_id, conversation_id=conversation_id,
             card_key=card_key, card=pending,
         ):
-            session.commit()
             enqueue(
                 session,
                 task_name=TASK_NAME,
