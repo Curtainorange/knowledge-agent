@@ -1,0 +1,77 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>C · 两本书对比：代码先对齐，模型再说差异</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>02 · Evidence</Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 24, height: 104 }}>
+        <Box style={{ flexDirection: 'column', width: 344, height: 104, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 4, padding: 14 }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8' }}>代码先对齐主题</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 6, lineHeight: 1.5 }}>标题与要点做 2-gram Jaccard，贪心匹配、每章只用一次</Text>
+        </Box>
+        <Text style={{ width: 44, fontSize: 18, color: '#3D7BD9', textAlign: 'center' }}>→</Text>
+        <Box style={{ flexDirection: 'column', width: 344, height: 104, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 4, padding: 14 }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8' }}>模型只判已对齐的对</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 6, lineHeight: 1.5 }}>不负责找对应关系，只回答这一对是什么关系</Text>
+        </Box>
+        <Text style={{ width: 44, fontSize: 18, color: '#3D7BD9', textAlign: 'center' }}>→</Text>
+        <Box style={{ flexDirection: 'column', width: 344, height: 104, background: '#1E4FA8', borderRadius: 4, padding: 14 }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#FFFFFF' }}>缓存 + 跳原文</Text>
+            <Text style={{ fontSize: 15, color: '#B5D4F4', marginTop: 6, lineHeight: 1.5 }}>按规范化书对缓存，行内带字偏移可直接跳阅读器</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'column', marginTop: 24, height: 124 }}>
+        <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>模型只允许给出这五类关系</Text>
+        <Box style={{ flexDirection: 'row', gap: 14, marginTop: 14 }}>
+            <Box style={{ paddingLeft: 18, paddingRight: 18, paddingTop: 9, paddingBottom: 9, background: '#E8EFF8', borderRadius: 3 }}>
+                <Text style={{ fontSize: 17, color: '#1E4FA8' }}>一致</Text>
+            </Box>
+            <Box style={{ paddingLeft: 18, paddingRight: 18, paddingTop: 9, paddingBottom: 9, background: '#E8EFF8', borderRadius: 3 }}>
+                <Text style={{ fontSize: 17, color: '#1E4FA8' }}>互补</Text>
+            </Box>
+            <Box style={{ paddingLeft: 18, paddingRight: 18, paddingTop: 9, paddingBottom: 9, background: '#E8EFF8', borderRadius: 3 }}>
+                <Text style={{ fontSize: 17, color: '#1E4FA8' }}>冲突</Text>
+            </Box>
+            <Box style={{ paddingLeft: 18, paddingRight: 18, paddingTop: 9, paddingBottom: 9, background: '#E8EFF8', borderRadius: 3 }}>
+                <Text style={{ fontSize: 17, color: '#1E4FA8' }}>各有侧重</Text>
+            </Box>
+            <Box style={{ paddingLeft: 18, paddingRight: 18, paddingTop: 9, paddingBottom: 9, background: '#FFF8E1', border: '1px solid #FFC107', borderRadius: 3 }}>
+                <Text style={{ fontSize: 17, color: '#1A2230' }}>一方独有</Text>
+            </Box>
+            <Text style={{ fontSize: 15, color: '#8B97A8', marginLeft: 12 }}>第五类是真机冒烟后才补上的</Text>
+        </Box>
+        <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 14, lineHeight: 1.6 }}>
+            只有一本书讲到的主题，最初被模型判成了「各有侧重」——因为提示词里根本没定义这种情形。补上后 prompt 版本 v1 → v2。
+        </Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 18, height: 132 }}>
+        <Box style={{ flexDirection: 'column', width: 560, paddingRight: 34, borderRight: '1px solid #D6DCE5' }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8' }}>对齐不上就说对齐不上</Text>
+            <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 8, lineHeight: 1.65 }}>
+                没有可对齐的主题时明确返回 no_overlap，不生成假对比。宁可回答「这两本没有可比的地方」，也不硬凑一张表。
+            </Text>
+        </Box>
+        <Box style={{ flexDirection: 'column', flex: 1, paddingLeft: 34 }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8' }}>数据源决定的边界</Text>
+            <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 8, lineHeight: 1.65 }}>
+                微信读书没有全文，只能做摘录级对比，UI 上标 basis 说明依据级别。这是数据源限制，不是实现取舍。
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, height: 52, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 28, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            新增 26 项测试。「这本讲了、那本没讲」本身就是结论，不需要模型替它编一个解释。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>14 / 32</Text>
+    </Box>
+
+</Slide>

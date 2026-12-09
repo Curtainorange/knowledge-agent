@@ -1,0 +1,74 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>键盘补偿被算成了 0</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>04 · Field</Text>
+    </Box>
+
+    <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 20, lineHeight: 1.5 }}>
+        iOS 弹出键盘会遮挡输入框，需要用 CSS 变量扣掉被遮挡的高度。第一版算式多加了一项，结果恒等于 0。
+    </Text>
+
+    <Box style={{ flexDirection: 'row', marginTop: 16, gap: 28 }}>
+
+        <Box style={{ flexDirection: 'column', width: 566, background: '#F7F9FC', border: '1px solid #E5E7EB', padding: 18 }}>
+            <Text style={{ fontSize: 14, color: '#8B97A8', letterSpacing: 1 }}>第一版 · 多减了一项</Text>
+            <Text style={{ fontSize: 19, color: '#D9534F', marginTop: 10, fontFamily: 'Consolas, monospace' }}>
+                innerHeight − vv.height − vv.offsetTop
+            </Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 10, lineHeight: 1.6 }}>
+                iOS 弹键盘时常把整个页面上推，offsetTop 记的就是这段位移。再减一次，补偿刚好归零。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', width: 566, background: '#E8EFF8', padding: 18 }}>
+            <Text style={{ fontSize: 14, color: '#3D7BD9', letterSpacing: 1 }}>改后 · 只取两个高度的差</Text>
+            <Text style={{ fontSize: 19, color: '#1E4FA8', marginTop: 10, fontFamily: 'Consolas, monospace' }}>
+                innerHeight − vv.height
+            </Text>
+            <Text style={{ fontSize: 15, color: '#1A2230', marginTop: 10, lineHeight: 1.6 }}>
+                抽成纯函数 keyboardGap(innerHeight, vvHeight)，把「用哪些值算」固定住。
+            </Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 22, height: 190 }}>
+
+        <Box style={{ flexDirection: 'column', width: 372, paddingRight: 30, borderRight: '1px solid #D6DCE5' }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8' }}>用形参个数当钉子</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8, lineHeight: 1.6 }}>
+                断言 keyboardGap.length === 2。这个 bug 的特征就是「多加一个参数看起来更精确」，
+                所以要把「不许加第三个」写进测试。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', width: 388, paddingLeft: 30, paddingRight: 30, borderRight: '1px solid #D6DCE5' }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8' }}>值没变就不写变量</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8, lineHeight: 1.6 }}>
+                iOS 滚动时 scroll 事件很密，每次都写 CSS 变量会让页面抖。加一层「值变了才写」。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flex: 1, paddingLeft: 30 }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8' }}>安卓是天然对照组</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8, lineHeight: 1.6 }}>
+                安卓自己会缩 layout viewport，keyboardGap 应当算出 0。若也算出几百，说明我的补偿会重复扣一次。
+            </Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 18, height: 56, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 32, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            「算成 0」看起来一切正常——这类错的特征是结果不报错、只是恰好失效。为此做了免登录的真机自检页。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>24 / 32</Text>
+    </Box>
+
+</Slide>

@@ -1,0 +1,68 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>三次自我推翻</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>05 · Retrospect</Text>
+    </Box>
+
+    <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 20, lineHeight: 1.5 }}>
+        这半月有三件事，我先给出了结论，后来自己推翻。三条都是同一类错：用间接证据推断，没去验证。
+    </Text>
+
+    <Box style={{ flexDirection: 'column', marginTop: 14 }}>
+
+        <Box style={{ flexDirection: 'row', paddingBottom: 18, borderBottom: '1px solid #E5E7EB' }}>
+            <Text style={{ width: 56, fontSize: 28, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif' }}>01</Text>
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230', lineHeight: 1.4 }}>
+                    <span style={{ color: '#D9534F' }}>误报</span>　三个 PPT 目录被「永久删除」了
+                </Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 6, lineHeight: 1.6 }}>
+                    实际全在回收站。核验脚本把回收站根目录硬编码成 C 盘，而这批文件在 D 盘——回收站是分卷存储的。
+                </Text>
+                <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 6 }}>教训：核验写错比不核验更危险，因为它给的是确定性的错。</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', paddingTop: 16, paddingBottom: 18, borderBottom: '1px solid #E5E7EB' }}>
+            <Text style={{ width: 56, fontSize: 28, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif' }}>02</Text>
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230', lineHeight: 1.4 }}>
+                    说一本书「靠图片丢失混过了旧护栏」
+                </Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 6, lineHeight: 1.6 }}>
+                    实际 209 张图当年就提取成功了。真实问题是章节结构：首章只有「Cover」二字，打开阅读器首屏一片空白。
+                    前一个结论是只看总字数就推出来的。
+                </Text>
+                <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 6 }}>教训：一个字段异常，可以有很多种原因，推断不等于诊断。</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', paddingTop: 16 }}>
+            <Text style={{ width: 56, fontSize: 28, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif' }}>03</Text>
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230', lineHeight: 1.4 }}>
+                    自己上一轮「修好」的键盘补偿，其实恒等于 0
+                </Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 6, lineHeight: 1.6 }}>
+                    公式多减了一项位移，结果恰好归零。页面不报错、看起来正常，只是输入框照样被键盘挡住。
+                </Text>
+                <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 6 }}>教训：算成 0 和算对，在日志里长得一模一样。</Text>
+            </Box>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 22, height: 56, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 32, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            三条加起来指向同一件事：结论必须能被别人复现。不能复现的结论，先别写给用户看。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>30 / 32</Text>
+    </Box>
+
+</Slide>

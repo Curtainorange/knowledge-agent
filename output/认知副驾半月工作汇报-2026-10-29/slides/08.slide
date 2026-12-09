@@ -1,0 +1,39 @@
+<Slide style={{ width: 1280, height: 720, padding: 56, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Box style={{ width: 4, height: 22, background: '#1E4FA8' }} />
+        <Text style={{ fontSize: 13, color: '#8B97A8', letterSpacing: 1 }}>事三 · 整本书能读也能查</Text>
+    </Box>
+
+    <Text style={{ fontSize: 33, fontWeight: 'bold', color: '#1A2230', marginTop: 12 }}>整本书能读，也能按原话查</Text>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 24, flex: 1 }}>
+
+        <Box style={{ flexDirection: 'column', width: 374 }}>
+
+            <Text style={{ fontSize: 15, color: '#4A5568', lineHeight: 1.75 }}>
+                epub 和 pdf 传上去会自动拆章节，读到哪记到哪，下次打开接着来。字号、行距、纸张底色都能换。
+            </Text>
+
+            <Text style={{ fontSize: 15, color: '#1A2230', marginTop: 16, lineHeight: 1.7 }}>但最实用的不是这些，是原文检索：</Text>
+
+            <Text style={{ fontSize: 14, color: '#4A5568', marginTop: 8, lineHeight: 1.75 }}>
+                问「这本书里提到过多少小时」，它翻出 3420、5301、7401 三个数字 —— 这些只存在于原文，笔记里没有 —— 并且告诉你分别在哪一章。
+            </Text>
+
+            <Box style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid #E5E7EB' }}>
+                <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.7 }}>
+                    这一步的意义：以前它只能拿「入库的笔记」回答问题，答不了「书里原话是怎么说的」。
+                </Text>
+            </Box>
+
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flexShrink: 0 }}>
+            <Image src="assets/reader.png" style={{ width: 752, height: 470, border: '1px solid #E5E7EB', borderRadius: 4 }} />
+            <Text style={{ fontSize: 13, color: "#8B97A8", marginTop: 10 }}>阅读器 ·《高效能人士的七个习惯》第 26 节，共 54 章</Text>
+        </Box>
+
+    </Box>
+
+</Slide>

@@ -1,0 +1,15 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'row', alignItems: 'center', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ width: 5, height: 168, background: '#1E4FA8', marginRight: 40 }} />
+
+    <Box style={{ flexDirection: 'column', flex: 1 }}>
+        <Text style={{ fontSize: 52, fontWeight: 'bold', color: '#1A2230', lineHeight: 1.25 }}>汇报完毕，请指正</Text>
+        <Text style={{ fontSize: 30, color: '#3D7BD9', marginTop: 18, fontFamily: 'Georgia, serif' }}>Thank you</Text>
+        <Box style={{ height: 1, background: '#D6DCE5', width: 520, marginTop: 34, marginBottom: 24 }} />
+        <Text style={{ fontSize: 17, color: '#4A5568', lineHeight: 1.8 }}>
+            认知副驾 · 半月工作纪要 2026.10.13 – 10.28<br />
+            汇报人　周宇航　·　2026 年 10 月 28 日
+        </Text>
+    </Box>
+
+</Slide>

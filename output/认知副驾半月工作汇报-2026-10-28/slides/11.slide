@@ -1,0 +1,82 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>D · 冲突归因：从「你对谈一下」到七项结构化</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>02 · Evidence</Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 24, height: 442 }}>
+
+        <Box style={{ flexDirection: 'column', width: 636, paddingRight: 36, borderRight: '1px solid #D6DCE5' }}>
+
+            <Box style={{ flexDirection: 'column', height: 132, background: '#F7F9FC', border: '1px solid #E5E7EB', borderRadius: 4, padding: 18 }}>
+                <Text style={{ fontSize: 14, color: '#8B97A8', letterSpacing: 1 }}>改前 · 150+ 字</Text>
+                <Text style={{ fontSize: 17, color: '#8B97A8', marginTop: 10, lineHeight: 1.6 }}>
+                    「题面出处为……未提供作者信息……不能补作者生平……从原文看……背景不同……」
+                </Text>
+            </Box>
+
+            <Box style={{ flexDirection: 'row', marginTop: 18, height: 132, background: '#E8EFF8' }}>
+                <Box style={{ width: 4, background: '#1E4FA8' }} />
+                <Box style={{ flexDirection: 'column', flex: 1, padding: 18 }}>
+                    <Text style={{ fontSize: 14, color: '#3D7BD9', letterSpacing: 1 }}>改后 · 38 字</Text>
+                    <Text style={{ fontSize: 18, color: '#1A2230', marginTop: 10, lineHeight: 1.6 }}>
+                        「教材作者面向通用数据库课程，讲索引结构选型时覆盖范围查询、排序等典型访问模式。」
+                    </Text>
+                </Box>
+            </Box>
+
+            <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 20, lineHeight: 1.7 }}>
+                判据也从问句改成了可数的量：不再写「该用哪个索引」，而是问
+                <span style={{ fontWeight: 'bold', color: '#1A2230' }}>「范围 / 排序与单键等值各占多少」</span>。
+            </Text>
+
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flex: 1, paddingLeft: 36 }}>
+
+            <Box style={{ flexDirection: 'column', paddingBottom: 12, borderBottom: '1px solid #E5E7EB' }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>七项结构化，背景必填</Text>
+                <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 6, lineHeight: 1.55 }}>
+                    背景、判据、适用边界、反例信号等七项里缺背景直接校验不过——它是理解冲突的前提。
+                </Text>
+            </Box>
+
+            <Box style={{ flexDirection: 'column', paddingTop: 11, paddingBottom: 12, borderBottom: '1px solid #E5E7EB' }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>长度用代码卡，不靠自觉</Text>
+                <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 6, lineHeight: 1.55 }}>
+                    MAX_BACKGROUND_LEN = 120 硬上限。能判定的规则交代码，提示词只管表达。
+                </Text>
+            </Box>
+
+            <Box style={{ flexDirection: 'column', paddingTop: 11, paddingBottom: 12, borderBottom: '1px solid #E5E7EB' }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>惰性触发，不回填历史</Text>
+                <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 6, lineHeight: 1.55 }}>
+                    用户点开才跑。一次全库回填等于几百次 reasoning 调用，成本与等待都不划算。
+                </Text>
+            </Box>
+
+            <Box style={{ flexDirection: 'column', paddingTop: 11 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>没把握就不说</Text>
+                <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 6, lineHeight: 1.55 }}>
+                    confidence 低于 0.6 直接跳过。给一个错的解释，不如空着让用户自己判断。
+                </Text>
+            </Box>
+
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, height: 54, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 30, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            到此为止不再继续调：判据的「怎么数」仍不够具体，但再改就是拿单次样本过拟合，等攒到反例再定。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>11 / 32</Text>
+    </Box>
+
+</Slide>

@@ -1,0 +1,98 @@
+@startuml
+title 第二次对象模型（R2·AI 按 E01–E06 审查单修订）
+skinparam dpi 200
+skinparam class {
+  BackgroundColor #F4F9F4
+  BorderColor #1E8449
+  FontSize 12
+}
+skinparam note {
+  BackgroundColor #EAFAF1
+  BorderColor #1E8449
+}
+
+class Learner {
+  - userId: String
+  - name: String
+  - role: LearnerRole
+  + triggerScan(): ConflictScan
+  + viewConflicts(): List<Conflict>
+  + giveFeedback(c: Conflict, s: UserState)
+}
+
+class KnowledgeItem {
+  - itemId: String
+  - content: Text
+  - claims: Claim [1..*]
+  + extractClaims(): List<Claim>
+}
+
+class Claim {
+  - claimId: String
+  - text: String
+  - source: KnowledgeItem
+}
+
+class Conflict {
+  - conflictId: String
+  - confidence: Double [0..1]
+  - userState: UserState
+  - createdAt: DateTime
+  - ignoreCount: Integer
+  + evaluate(confidence): Boolean
+  + mark(state: UserState)
+  + isConverged(): Boolean
+  + belongsTo(learner: Learner): Boolean
+}
+
+enum ConflictType {
+  FACT_VS_FACT
+  GOAL_VS_ACTION
+  CONCEPT_OVERLAP
+}
+
+enum UserState {
+  UNSEEN
+  IGNORED
+  ACCEPTED
+}
+
+class ConflictScan {
+  - scanId: String
+  - startedAt: DateTime
+  - status: ScanStatus
+  + run()
+}
+
+interface LLMJudge {
+  + judge(a: Claim, b: Claim): Double
+}
+
+Learner "1" --> "0..*" KnowledgeItem : owns
+Learner "1" --> "0..*" Conflict : owns
+KnowledgeItem "1" *-- "1..*" Claim : 组合(主张依附条目)
+Conflict "0..*" --> "2" Claim : 涉及(claimA,claimB)
+Conflict "0..*" --> "1" ConflictType : 分类
+ConflictScan "1" --> "0..*" Conflict : 产出
+ConflictScan "1" --> "1" Learner : requester
+ConflictScan ..> LLMJudge : 依赖(判定)
+
+note right of Conflict
+  evaluate() 保护 BR-L2-01：
+  confidence < 0.5 不入库，>=0.5 保留。
+  isConverged() 保护 BR-L2-02：
+  ignoreCount >= 3（同类型）则收敛。
+  belongsTo() 支撑 TABLE 8 越权防护。
+end note
+
+note right of KnowledgeItem
+  无修改/删除操作——遵守 OUT-01
+  （L2 只提醒、不写知识条目）。
+  claims 用组合而非外键 ID。
+end note
+
+note bottom of LLMJudge
+  LLM 判定为外部依赖（IN-01 “LLM判定”），
+  建模为接口/依赖，不进入领域实体。
+end note
+@enduml

@@ -1,0 +1,62 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>E · 先探究再诊断：把「没摘录」和「没读懂」分开</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>02 · Evidence</Text>
+    </Box>
+
+    <Box style={{ marginTop: 22, width: 1160, height: 246 }}>
+        <Table
+            style={{ width: 1160, height: 246 }}
+            defaultTextStyle={{ fontSize: 17, textAlign: 'left', color: '#1A2230' }}
+            defaultCellStyle={{
+                border: { bottom: { width: 1, color: '#E5E7EB' } },
+                paddingLeft: 14,
+            }}
+            cells={[
+                [
+                    { text: '探查结果', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#E8EFF8' }, paddingLeft: 14 } },
+                    { text: '判定', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#E8EFF8' }, paddingLeft: 14 } },
+                    { text: '系统接下来做什么', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#E8EFF8' }, paddingLeft: 14 } },
+                ],
+                ['还没有任何探查记录', 'first', '先出接触史 + 判断题，不直接给诊断'],
+                ['判断题答对', 'mastered', '只出提示卡，不诊断——已经懂了就不必再说'],
+                ['答错，且要点覆盖低于 40%', 'gap', '走完整归因，并把探查结果作为反证信号喂进提示词'],
+                ['答错，但说得出关键要点', 'bias', '判为偏差而非空白：概念在，理解偏了'],
+            ]}
+        />
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 24, height: 150 }}>
+
+        <Box style={{ flexDirection: 'column', width: 660, paddingRight: 34, borderRight: '1px solid #D6DCE5' }}>
+            <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1A2230' }}>两轮，且第二轮不调模型</Text>
+            <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 10, lineHeight: 1.65 }}>
+                第一轮是接触史 + 一道判断题；第二轮让用户复述，按 3 条 key_points 的
+                <span style={{ fontWeight: 'bold', color: '#1E4FA8' }}> 2-gram 覆盖率</span>判分——纯字符串计算，不花一次模型调用。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flex: 1, paddingLeft: 34 }}>
+            <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1A2230' }}>顺带补上一个门禁漏洞</Text>
+            <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 10, lineHeight: 1.65 }}>
+                preflight 原来只在有 worker 的异步路径上跑，无 worker 的降级路径可以绕过探查直接诊断。
+                已改成两处都判（幂等）——<span style={{ fontWeight: 'bold', color: '#1E4FA8' }}>门禁不能依赖部署方式</span>。
+            </Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 18, height: 56, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 32, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            「我记得看过」和「我看懂了」是两件事。这个模块只做一件事：把它们分开。新增 26 项测试。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>12 / 32</Text>
+    </Box>
+
+</Slide>

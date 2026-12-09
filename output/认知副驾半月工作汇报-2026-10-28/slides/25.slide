@@ -1,0 +1,70 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>阅读器三件事：页码、排版、原文检索</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>04 · Reader</Text>
+    </Box>
+
+    <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 20, lineHeight: 1.5 }}>
+        拆成 P1 页码映射、R1 排版主题、A1 原文检索三件一起做，并按「用书架已有书跑一次」做了真实验证。
+    </Text>
+
+    <Box style={{ flexDirection: 'row', marginTop: 18, height: 372 }}>
+
+        <Box style={{ flexDirection: 'column', width: 452, paddingRight: 30, borderRight: '1px solid #D6DCE5' }}>
+            <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8' }}>P1 · 页码映射</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 14, lineHeight: 1.75 }}>
+                逐页记下该页在全文里的起点，章节接口返回<span style={{ fontWeight: 'bold', color: '#1A2230' }}>章内相对偏移</span>，前端不用自己减。
+            </Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 12, lineHeight: 1.75 }}>
+                顺手把原本被当页脚剔掉的印刷页码捞回来（- 42 -、「第 42 页」、xiii 都认）。页码行本来就会被删掉，所以顺序必须是<span style={{ fontWeight: 'bold', color: '#1A2230' }}>先捞再剔</span>。
+            </Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 12, lineHeight: 1.75 }}>
+                刻意不在正文插页码标记：所有字符偏移都被高亮、摘录、通读分块引用着，插真字符会把库里每一条记录顶歪。
+            </Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 12, lineHeight: 1.75 }}>
+                标注用区间 P.86–88——拿块起点去查页，会把一个页码贴在横跨三页的正文上。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', width: 380, paddingLeft: 30, paddingRight: 30, borderRight: '1px solid #D6DCE5' }}>
+            <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8' }}>R1 · 排版主题</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 14, lineHeight: 1.75 }}>
+                背景（纸白 / 米黄 / 夜间）× 字号 × 行距 × 字体 × 页宽，全部落到 CSS 变量，样式仍只有一份。
+            </Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 12, lineHeight: 1.75 }}>
+                夜间模式连带重算高亮底色：原来那两个色值是给白底算的，放到深色正文上会亮到刺眼。
+            </Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 12, lineHeight: 1.75 }}>
+                修掉「调字号后阅读位置漂移」：字号一变正文高度就变，不同步按比例回滚就会跳页。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flex: 1, paddingLeft: 30 }}>
+            <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8' }}>A1 · 原文检索</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 14, lineHeight: 1.75 }}>
+                按约 1200 字切块，<span style={{ fontWeight: 'bold', color: '#1A2230' }}>只在章内切</span>、切点尽量落在句末。上传时建索引，讨论前检索 3 段连同章节页码一起进提示词。
+            </Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 12, lineHeight: 1.75 }}>
+                复用现成 BM25：零额外依赖、零 API 成本。一本 20 万字的书 194 块，检索几十毫秒。
+            </Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 12, lineHeight: 1.75 }}>
+                老书首次讨论时懒回填，用 savepoint 包住——索引失败不能阻断讨论。
+            </Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 20, height: 56, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 32, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            三件都落在同一句话上：让「书里的原文」真正能被引用——页码能对上纸书，原文能被检索到。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>25 / 32</Text>
+    </Box>
+
+</Slide>

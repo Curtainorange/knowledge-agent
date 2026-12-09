@@ -1,0 +1,69 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>三条主线：依据、门禁、真机</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>01 · Overview</Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 26, height: 522 }}>
+
+        <Box style={{ flexDirection: 'row', width: 372, paddingRight: 34 }}>
+            <Box style={{ width: 4, background: '#1E4FA8', marginRight: 22 }} />
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 28, fontWeight: 'bold', color: '#1A2230', lineHeight: 1.5 }}>
+                    这半月<span style={{ color: '#3D7BD9' }}>没有加一个新功能</span>。
+                </Text>
+                <Text style={{ fontSize: 20, color: '#4A5568', marginTop: 22, lineHeight: 1.7 }}>
+                    做的是给已有能力补三条腿。三条都缺，能力越多越危险——这是三次「交付即坏」共同指向的问题。
+                </Text>
+                <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 30, lineHeight: 1.7 }}>
+                    10-13 至 10-26 的 67 次代码提交里，有 41 次与这三件事直接相关。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flex: 1, borderLeft: '1px solid #D6DCE5', paddingLeft: 40 }}>
+
+            <Box style={{ flexDirection: 'row', paddingBottom: 22, borderBottom: '1px solid #E5E7EB' }}>
+                <Text style={{ width: 56, fontSize: 30, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif' }}>01</Text>
+                <Box style={{ flexDirection: 'column', flex: 1 }}>
+                    <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#1A2230' }}>依据：无自有内容就不开口</Text>
+                    <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 8, lineHeight: 1.6 }}>
+                        建议从「专家口吻说一句」改成「每条至少挂一条可溯源的自有笔记」。
+                    </Text>
+                    <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 8 }}>改前：五条依据里三条是模型自己总结的　　改后：依据不足直接不调模型</Text>
+                </Box>
+            </Box>
+
+            <Box style={{ flexDirection: 'row', paddingTop: 22, paddingBottom: 22, borderBottom: '1px solid #E5E7EB' }}>
+                <Text style={{ width: 56, fontSize: 30, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif' }}>02</Text>
+                <Box style={{ flexDirection: 'column', flex: 1 }}>
+                    <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#1A2230' }}>门禁：模型能碰什么，一条命令问出来</Text>
+                    <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 8, lineHeight: 1.6 }}>
+                        新增可触达面检查：工具、文件、网络、密钥四类边界与白名单不一致就退出码非 0。
+                    </Text>
+                    <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 8 }}>改前：靠人记得跑测试　　改后：提交钩子 + CI 两处自动触发</Text>
+                </Box>
+            </Box>
+
+            <Box style={{ flexDirection: 'row', paddingTop: 22 }}>
+                <Text style={{ width: 56, fontSize: 30, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif' }}>03</Text>
+                <Box style={{ flexDirection: 'column', flex: 1 }}>
+                    <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#1A2230' }}>真机：从「CSS 里有这段」到「一屏截图」</Text>
+                    <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 8, lineHeight: 1.6 }}>
+                        造 375×812 的真实视口逐页核对，替掉只查字符串的结构断言。
+                    </Text>
+                    <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 8 }}>改前：导航飞天一个月无人发现　　改后：一屏就看出它不在底部</Text>
+                </Box>
+            </Box>
+
+        </Box>
+
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>06 / 32</Text>
+    </Box>
+
+</Slide>

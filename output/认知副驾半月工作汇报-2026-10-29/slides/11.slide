@@ -1,0 +1,53 @@
+<Slide style={{ width: 1280, height: 720, padding: 56, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Box style={{ width: 4, height: 22, background: '#1E4FA8' }} />
+        <Text style={{ fontSize: 13, color: '#8B97A8', letterSpacing: 1 }}>顺带说说翻车</Text>
+    </Box>
+
+    <Text style={{ fontSize: 33, fontWeight: 'bold', color: '#1A2230', marginTop: 12 }}>这半个月，我也推翻了自己三次</Text>
+
+    <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 12, lineHeight: 1.7 }}>
+        下面三条都曾经当成结论报出去过，后来自己查出来是错的。放在这里，是因为「查得出来」比「没出错」更值得说。
+    </Text>
+
+    <Box style={{ flexDirection: 'row', gap: 29, marginTop: 22, flex: 1, alignItems: 'flex-start' }}>
+
+        <Box style={{ flexDirection: 'column', width: 370, minHeight: 214, padding: 26, flexShrink: 0, background: '#F7F9FC', border: '1px solid #E5E7EB', borderRadius: 4 }}>
+            <Text style={{ fontSize: 12, color: '#8B97A8', letterSpacing: 1 }}>我以为</Text>
+            <Text style={{ fontSize: 17, color: '#1A2230', marginTop: 8, lineHeight: 1.5 }}>那三个 PPT 目录被永久删除了</Text>
+            <Box style={{ height: 1, background: '#E5E7EB', width: '100%', marginTop: 14, marginBottom: 14 }} />
+            <Text style={{ fontSize: 12, color: '#8B97A8', letterSpacing: 1 }}>其实</Text>
+            <Text style={{ fontSize: 15, color: "#4A5568", marginTop: 9, lineHeight: 1.75 }}>
+                文件都在回收站里。我去查了 C 盘回收站，但这批文件在 D 盘 —— 回收站是一个盘一个，不通用。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', width: 370, minHeight: 214, padding: 26, flexShrink: 0, background: '#F7F9FC', border: '1px solid #E5E7EB', borderRadius: 4 }}>
+            <Text style={{ fontSize: 12, color: '#8B97A8', letterSpacing: 1 }}>我以为</Text>
+            <Text style={{ fontSize: 17, color: '#1A2230', marginTop: 8, lineHeight: 1.5 }}>那本书是靠图片丢失「混」过了检查</Text>
+            <Box style={{ height: 1, background: '#E5E7EB', width: '100%', marginTop: 14, marginBottom: 14 }} />
+            <Text style={{ fontSize: 12, color: '#8B97A8', letterSpacing: 1 }}>其实</Text>
+            <Text style={{ fontSize: 15, color: "#4A5568", marginTop: 9, lineHeight: 1.75 }}>
+                209 张图早就提取成功了。真正的问题是章节结构错乱 —— 第一章只有「Cover」两个字。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', width: 370, minHeight: 214, padding: 26, flexShrink: 0, background: '#F7F9FC', border: '1px solid #E5E7EB', borderRadius: 4 }}>
+            <Text style={{ fontSize: 12, color: '#8B97A8', letterSpacing: 1 }}>我以为</Text>
+            <Text style={{ fontSize: 17, color: '#1A2230', marginTop: 8, lineHeight: 1.5 }}>手机键盘弹起时的补偿算对了</Text>
+            <Box style={{ height: 1, background: '#E5E7EB', width: '100%', marginTop: 14, marginBottom: 14 }} />
+            <Text style={{ fontSize: 12, color: '#8B97A8', letterSpacing: 1 }}>其实</Text>
+            <Text style={{ fontSize: 15, color: "#4A5568", marginTop: 9, lineHeight: 1.75 }}>
+                公式多减了一项，补偿永远是 0。算出 0 看起来一切正常 —— 这类错误最难查。
+            </Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', gap: 12, alignItems: 'center', marginTop: 26, paddingTop: 18, borderTop: '1px solid #E5E7EB' }}>
+        <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#1E4FA8' }}>结论</Text>
+        <Text style={{ fontSize: 15, color: '#4A5568' }}>报出去的话得能复现。看着对不算 —— 能重跑一遍才算。</Text>
+    </Box>
+
+</Slide>

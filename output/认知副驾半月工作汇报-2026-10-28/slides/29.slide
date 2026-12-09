@@ -1,0 +1,90 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>顺带发现：通读成本一直是瞎的</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>05 · Loop</Text>
+    </Box>
+
+    <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 20, lineHeight: 1.5 }}>
+        第一轮跑完报告里 token 是 0。查下来：gateway 的 session 参数默认 None，而通读的三处调用都没传——
+        record_cost 只打了日志，一行也没写进 cost_logs。
+    </Text>
+
+    <Box style={{ flexDirection: 'row', marginTop: 18, height: 132, alignItems: 'center' }}>
+
+        <Box style={{ flexDirection: 'column', width: 360 }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+                <Text style={{ fontSize: 56, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif', lineHeight: 1 }}>1 238</Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', marginLeft: 8, marginBottom: 6 }}>token</Text>
+            </Box>
+            <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 10 }}>482 输入 + 756 输出</Text>
+        </Box>
+
+        <Box style={{ width: 1, height: 84, background: '#D6DCE5', marginRight: 36 }} />
+
+        <Box style={{ flexDirection: 'column', width: 340 }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+                <Text style={{ fontSize: 56, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif', lineHeight: 1 }}>¥0.0035</Text>
+            </Box>
+            <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 10 }}>可按单价逐项复算出来</Text>
+        </Box>
+
+        <Box style={{ width: 1, height: 84, background: '#D6DCE5', marginRight: 36 }} />
+
+        <Box style={{ flexDirection: 'column', flex: 1 }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+                <Text style={{ fontSize: 56, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif', lineHeight: 1 }}>8.3</Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', marginLeft: 8, marginBottom: 6 }}>秒</Text>
+            </Box>
+            <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 10 }}>一本书一个块的实际耗时</Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 20, height: 164 }}>
+
+        <Box style={{ flexDirection: 'column', width: 620, paddingRight: 34, borderRight: '1px solid #D6DCE5' }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8' }}>口径：cost_logs 的 id 水位线差分</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8, lineHeight: 1.65 }}>
+                每轮开始前记 MAX(id)，结束后统计 id 大于水位线且 task_type 为 book_digest 的记录。
+            </Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8, lineHeight: 1.65 }}>
+                比按时间窗统计可靠：同秒写入不会漏、不受时区影响、也不会混进 worker 的其它任务。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flex: 1, paddingLeft: 34 }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8' }}>先红后绿</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8, lineHeight: 1.65 }}>
+                撤掉修复跑那条测试，红；日志里那句 model cost (no db) 就是证据。恢复后转绿。
+            </Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8, lineHeight: 1.65 }}>
+                顺带验证能力边界：扫描版书在切块前就被拦住，两轮都是 0.0 秒、0 token——一次模型都没调。
+            </Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'column', marginTop: 18, paddingTop: 16, borderTop: '1px solid #D6DCE5' }}>
+        <Text style={{ fontSize: 15, color: '#8B97A8', letterSpacing: 1 }}>用实测校准出的估算公式</Text>
+        <Text style={{ fontSize: 16, color: '#1A2230', marginTop: 8, fontFamily: 'Consolas, monospace', lineHeight: 1.7 }}>
+            块数 = min(ceil(字数 / 12000), 24)　　输入 ≈ 0.65 × 字数 + 500 × 块数　　输出 ≈ 300 × 块数 + 450
+        </Text>
+        <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8 }}>
+            21 万字的书 = 18 块 ≈ 145k token / ¥0.17 / 一轮读完；28 万字以上会截断，需要第二轮续读。
+        </Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10, height: 50, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 28, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            成本从「看不见」变成「跑之前估得出来」——这才是 loop 能被放心批量跑的前提。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>29 / 32</Text>
+    </Box>
+
+</Slide>

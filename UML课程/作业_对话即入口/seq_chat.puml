@@ -1,0 +1,77 @@
+@startuml
+!include ../diagrams/_style.puml
+skinparam dpi 170
+skinparam maxMessageSize 340
+skinparam wrapWidth 340
+skinparam ParticipantPadding 12
+skinparam BoxPadding 8
+
+title 顺序图：对话即入口 —— 一轮提问（chat 能力，含异常分支）
+
+actor "学习者" as U
+participant ":AgentAPI" as API <<boundary>>
+participant ":Copilot" as CP <<control>>
+participant ":ConversationRepo" as REPO <<entity>>
+participant ":CapabilityRouter" as RT <<control>>
+participant ":Orchestrator" as ORC <<control>>
+participant ":KnowledgeRetriever" as RET <<control>>
+participant ":ModelGateway" as GW <<control>>
+participant ":LLMProvider" as P <<interface>>
+
+U -> API : 1. POST /api/v1/agent/chat（message）
+alt message 为空 / 超 4000 字
+  API -[#B03A2E]--> U : 2. :ERR 422（detail=请求不合法）
+end
+
+API -> CP : 3. handle（userId, conversationId, message）
+CP -> REPO : 4. loadOrCreate（conversationId）
+REPO --> CP : 5. :OK（conversation）
+CP -> RT : 6. route（message, history）
+RT -> GW : 7. chat（task=AGENT_ROUTE）
+alt 判定成功
+  GW --> RT : 8. :OK（Completion：route）
+else 判定模型不可用（重试耗尽 / 不可重试）
+  GW -[#B03A2E]--> RT : 9. :ERR（LLMError）
+  RT -> RT : 10. 取本地规则先验，source=fallback
+end
+RT --> CP : 11. :OK（route=chat）
+
+CP -> ORC : 12. chat（userId, conversation, message）
+ORC -> REPO : 13. appendMessage（"user"）
+REPO --> ORC : 14. :OK
+ORC -> RET : 15. retrieve（message, topK=3）
+alt 检索命中
+  RET --> ORC : 16. :OK（context）
+else 无条目 / 向量不可用 / 检索抛异常
+  RET -[#B03A2E]--> ORC : 17. :ERR（Exception）
+  ORC -> ORC : 18. 降级 context=""（本轮继续）
+end
+
+ORC -> GW : 19. chat（multi_turn_dialogue）
+GW -> P : 20. chat（model, messages）
+alt 生成成功
+  P --> GW : 21. :OK（text）
+  GW --> ORC : 22. :OK（Completion）
+else 限流/超时/5xx：重试 → 换供应商 → 仍失败
+  GW -[#B03A2E]--> ORC : 23. :ERR（LLMError）
+  ORC -[#B03A2E]--> CP : 24. :ERR
+  CP -[#B03A2E]--> API : 25. :ERR
+  API -[#B03A2E]--> U : 26. :ERR 502（detail=模型服务不可用）
+end
+
+ORC -> REPO : 27. appendMessage（"assistant"）
+REPO --> ORC : 28. :OK
+ORC --> CP : 29. :OK（conversation, completion）
+CP -> REPO : 30. commit（）
+alt 提交成功
+  REPO --> CP : 31. :OK
+else 提交失败（唯一约束冲突 / 连接中断）
+  REPO -[#B03A2E]--> CP : 32. :ERR（SQLAlchemyError）
+  CP -[#B03A2E]-> REPO : 33. rollback（）
+  CP -[#B03A2E]--> API : 34. :ERR
+  API -[#B03A2E]--> U : 35. :ERR 500（detail=会话保存失败）
+end
+
+CP --> API : 36. :OK（CopilotTurn）
+API --> U : 37. :OK 200 {reply, card, requestId}
+@enduml

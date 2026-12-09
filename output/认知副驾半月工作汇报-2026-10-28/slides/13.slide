@@ -1,0 +1,86 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>F · 模型排任务，代码管约束</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>02 · Evidence</Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 24, height: 444 }}>
+
+        <Box style={{ flexDirection: 'column', width: 736, paddingRight: 36, borderRight: '1px solid #D6DCE5' }}>
+
+            <Box style={{ flexDirection: 'row', paddingBottom: 16, borderBottom: '1px solid #E5E7EB' }}>
+                <Text style={{ width: 52, fontSize: 26, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif' }}>01</Text>
+                <Box style={{ flexDirection: 'column', flex: 1 }}>
+                    <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1A2230' }}>周容量：超了顺延，不丢弃</Text>
+                    <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 6, lineHeight: 1.6 }}>
+                        一周排不下就往后推，而不是悄悄删掉一条——被吞掉的任务用户永远不会知道。
+                    </Text>
+                </Box>
+            </Box>
+
+            <Box style={{ flexDirection: 'row', paddingTop: 14, paddingBottom: 16, borderBottom: '1px solid #E5E7EB' }}>
+                <Text style={{ width: 52, fontSize: 26, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif' }}>02</Text>
+                <Box style={{ flexDirection: 'column', flex: 1 }}>
+                    <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1A2230' }}>新复比：有复习的周要给回看留时间</Text>
+                    <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 6, lineHeight: 1.6 }}>
+                        只按新学内容填满每周，复习就永远排不进去——复习不是剩下的时间做的事。
+                    </Text>
+                </Box>
+            </Box>
+
+            <Box style={{ flexDirection: 'row', paddingTop: 14, paddingBottom: 16, borderBottom: '1px solid #E5E7EB' }}>
+                <Text style={{ width: 52, fontSize: 26, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif' }}>03</Text>
+                <Box style={{ flexDirection: 'column', flex: 1 }}>
+                    <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1A2230' }}>复习点：第 2、4 周插入「回看第 N-2 周」</Text>
+                    <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 6, lineHeight: 1.6 }}>
+                        间隔重复的时间点由代码算，模型不需要记得这件事，也不会忘。
+                    </Text>
+                </Box>
+            </Box>
+
+            <Box style={{ flexDirection: 'row', paddingTop: 14 }}>
+                <Text style={{ width: 52, fontSize: 26, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif' }}>04</Text>
+                <Box style={{ flexDirection: 'column', flex: 1 }}>
+                    <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1A2230' }}>剩余进度：读了一半，不从第一章重排</Text>
+                    <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 6, lineHeight: 1.6 }}>
+                        重排时保留已有进度，否则「继续学」变成「从头再来」，用户第二天就不想开。
+                    </Text>
+                </Box>
+            </Box>
+
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flex: 1, paddingLeft: 36 }}>
+            <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1A2230' }}>十条规则之外，参数也要能改</Text>
+            <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 10, lineHeight: 1.65 }}>
+                原来容量写死在代码里：每周只有两小时的人拿着「每周五小时」的计划，第一天就排不完。
+            </Text>
+
+            <Box style={{ flexDirection: 'column', marginTop: 18, background: '#1E4FA8', borderRadius: 4, padding: 20 }}>
+                <Text style={{ fontSize: 15, color: '#B5D4F4', letterSpacing: 1 }}>USERS.PLAN_PARAMS　·　迁移 0021</Text>
+                <Text style={{ fontSize: 19, color: '#FFFFFF', marginTop: 12, lineHeight: 1.9 }}>
+                    每周可用分钟<br />新学与复习比例<br />复习周位置<br />单次任务时长上下限
+                </Text>
+            </Box>
+
+            <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 16, lineHeight: 1.65 }}>
+                越界夹紧、类型错误丢弃、缺项补默认——<span style={{ fontWeight: 'bold', color: '#1E4FA8' }}>永远返回一个能用的对象</span>，绝不为一个坏参数让计划页报错。
+            </Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, height: 54, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 30, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            每条任务都带「为什么排在这里」。排不完的计划等于没有计划——这是这页唯一要说明的事。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>13 / 32</Text>
+    </Box>
+
+</Slide>

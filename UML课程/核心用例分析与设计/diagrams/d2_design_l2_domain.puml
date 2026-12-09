@@ -1,0 +1,88 @@
+@startuml
+!include _style.puml
+' 设计类图（二）：UC-L2 的仓储接口与领域实体
+' 一行一个「仓储 → 它负责持久化的实体」，四行对齐；
+' 实体之间的两条业务关系（条目拆出主张、冲突涉及双方主张）单独标注。
+skinparam defaultFontSize 13
+skinparam classFontSize 14
+skinparam classAttributeFontSize 12
+skinparam nodesep 26
+skinparam ranksep 46
+
+interface "ConflictRepository" <<repository>> {
+  + findByPair(userId, key) : Conflict
+  + upsertFromRejudge(existing, ...) : Conflict
+  + retract(conflict) : Conflict
+  + setState(conflict, state) : Conflict
+  + ignoredTypeCounts(userId) : Map
+}
+
+interface "ClaimRepository" <<repository>> {
+  + listByUser(userId) : List<Claim>
+  + create(userId, itemId, ...) : Claim
+  + deleteByItem(itemId) : void
+}
+
+interface "KnowledgeRepository" <<repository>> {
+  + listActive(userId) : List<KnowledgeItem>
+}
+
+interface "JudgmentLogRepository" <<repository>> {
+  + existsPair(userId, pairKey) : bool
+  + create(userId, pairKey, ...) : JudgmentLog
+  + markReviewState(row, state) : void
+  + initialForPair(userId, pairKey) : JudgmentLog
+}
+
+class "Conflict" <<entity>> {
+  conflictId : String
+  pairKey : String
+  conflictType : String
+  confidence : Float
+  userState : String
+  retractedAt : DateTime
+}
+
+class "Claim" <<entity>> {
+  claimId : String
+  statement : String
+  topic : String
+  polarity : Int
+  confidence : Float
+  embedding : Vector
+}
+
+class "KnowledgeItem" <<entity>> {
+  itemId : String
+  title : String
+  sourceType : String
+  claimsScannedAt : DateTime
+}
+
+class "JudgmentLog" <<entity>> {
+  pairKey : String
+  relation : String
+  confidence : Float
+  calibratedConfidence : Float
+  detail : String
+  reviewState : String
+}
+
+ConflictRepository -right-> Conflict
+ClaimRepository -right-> Claim
+KnowledgeRepository -right-> KnowledgeItem
+JudgmentLogRepository -right-> JudgmentLog
+
+ConflictRepository -[hidden]down- ClaimRepository
+ClaimRepository -[hidden]down- KnowledgeRepository
+KnowledgeRepository -[hidden]down- JudgmentLogRepository
+Conflict -[hidden]down- Claim
+Claim -[hidden]down- KnowledgeItem
+KnowledgeItem -[hidden]down- JudgmentLog
+
+KnowledgeItem -down-> Claim
+Conflict -up-> Claim
+JudgmentLog -up-> Conflict
+
+
+@enduml

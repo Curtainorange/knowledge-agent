@@ -1,0 +1,74 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>B · 先确认再建议，且每条都挂来源</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>02 · Evidence</Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 24, height: 96 }}>
+        <Box style={{ flexDirection: 'column', width: 250, height: 96, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 4, padding: 16 }}>
+            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>问候</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8, lineHeight: 1.5 }}>不再一上来推五个动作</Text>
+        </Box>
+        <Text style={{ width: 40, fontSize: 20, color: '#3D7BD9', textAlign: 'center' }}>→</Text>
+        <Box style={{ flexDirection: 'column', width: 250, height: 96, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 4, padding: 16 }}>
+            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>确认卡</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8, lineHeight: 1.5 }}>5 项确认压到 3 轮，齐了可跳</Text>
+        </Box>
+        <Text style={{ width: 40, fontSize: 20, color: '#3D7BD9', textAlign: 'center' }}>→</Text>
+        <Box style={{ flexDirection: 'column', width: 250, height: 96, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 4, padding: 16 }}>
+            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>依据判定</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8, lineHeight: 1.5 }}>先判定，再决定要不要调模型</Text>
+        </Box>
+        <Text style={{ width: 40, fontSize: 20, color: '#3D7BD9', textAlign: 'center' }}>→</Text>
+        <Box style={{ flexDirection: 'column', width: 250, height: 96, background: '#1E4FA8', borderRadius: 4, padding: 16 }}>
+            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#FFFFFF' }}>建议卡</Text>
+            <Text style={{ fontSize: 15, color: '#B5D4F4', marginTop: 8, lineHeight: 1.5 }}>每条都能点开依据原文</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'column', marginTop: 26 }}>
+
+        <Box style={{ flexDirection: 'row', paddingBottom: 16, borderBottom: '1px solid #E5E7EB' }}>
+            <Text style={{ width: 220, fontSize: 21, fontWeight: 'bold', color: '#1A2230' }}>先判定后花钱</Text>
+            <Text style={{ flex: 1, fontSize: 17, color: '#4A5568', lineHeight: 1.6 }}>
+                库里没有一条自有内容时，直接判「依据不足」并返回，<span style={{ fontWeight: 'bold', color: '#1E4FA8' }}>不调用模型</span>——那次调用注定会被引用校验全部丢光，纯属浪费。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', paddingTop: 16, paddingBottom: 16, borderBottom: '1px solid #E5E7EB' }}>
+            <Text style={{ width: 220, fontSize: 21, fontWeight: 'bold', color: '#1A2230' }}>引用硬校验</Text>
+            <Text style={{ flex: 1, fontSize: 17, color: '#4A5568', lineHeight: 1.6 }}>
+                每条建议至少挂 1 条 library 级依据。通读笔记（agent_summary）可以引用，但不得单独撑起一条建议——它是整本书的脉络，不是一句原文。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', paddingTop: 16, paddingBottom: 16, borderBottom: '1px solid #E5E7EB' }}>
+            <Text style={{ width: 220, fontSize: 21, fontWeight: 'bold', color: '#1A2230' }}>顺手修两个存量问题</Text>
+            <Text style={{ flex: 1, fontSize: 17, color: '#4A5568', lineHeight: 1.6 }}>
+                apply_action 返回的新卡没写回会话，刷新就回退成旧卡；_replace_card 与既有同名函数冲突，导致 start_action_turn 误判失败。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', paddingTop: 16 }}>
+            <Text style={{ width: 220, fontSize: 21, fontWeight: 'bold', color: '#1A2230' }}>上下文落库</Text>
+            <Text style={{ flex: 1, fontSize: 17, color: '#4A5568', lineHeight: 1.6 }}>
+                本次阅读上下文写进会话（迁移 0016），关掉页面再回来不用重答一遍同样的问题。
+            </Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, height: 52, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 28, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            +50 项测试，是六个模块里改动最大的一块——它动的是一条用户每天都会走的路。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>10 / 32</Text>
+    </Box>
+
+</Slide>

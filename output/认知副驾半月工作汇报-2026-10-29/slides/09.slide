@@ -1,0 +1,66 @@
+<Slide style={{ width: 1280, height: 720, padding: 56, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Box style={{ width: 4, height: 22, background: '#1E4FA8' }} />
+        <Text style={{ fontSize: 13, color: '#8B97A8', letterSpacing: 1 }}>事四 · 让它能自己跑</Text>
+    </Box>
+
+    <Text style={{ fontSize: 33, fontWeight: 'bold', color: '#1A2230', marginTop: 12 }}>读书这套流程，现在一条命令跑完</Text>
+
+    <Box style={{ flexDirection: 'column', flex: 1, justifyContent: 'center' }}>
+
+        <Text style={{ fontSize: 15, color: '#4A5568', lineHeight: 1.7 }}>
+            以前每读一本书，下面这七步全靠人记、靠人判断对不对。现在压成一条命令，而且能中途停、能接着跑。
+        </Text>
+
+        <Box style={{ flexDirection: 'row', gap: 15, marginTop: 26 }}>
+            <Box style={{ flexDirection: 'column', alignItems: 'center', width: 150, paddingTop: 18, paddingBottom: 18, background: '#F7F9FC', border: '1px solid #E5E7EB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 12, color: '#8B97A8' }}>1</Text>
+                <Text style={{ fontSize: 15, color: '#1A2230', marginTop: 6 }}>挑书翻目录</Text>
+            </Box>
+            <Box style={{ flexDirection: 'column', alignItems: 'center', width: 150, paddingTop: 18, paddingBottom: 18, background: '#F7F9FC', border: '1px solid #E5E7EB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 12, color: '#8B97A8' }}>2</Text>
+                <Text style={{ fontSize: 15, color: '#1A2230', marginTop: 6 }}>定读哪几章</Text>
+            </Box>
+            <Box style={{ flexDirection: 'column', alignItems: 'center', width: 150, paddingTop: 18, paddingBottom: 18, background: '#F7F9FC', border: '1px solid #E5E7EB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 12, color: '#8B97A8' }}>3</Text>
+                <Text style={{ fontSize: 15, color: '#1A2230', marginTop: 6 }}>通读全书</Text>
+            </Box>
+            <Box style={{ flexDirection: 'column', alignItems: 'center', width: 150, paddingTop: 18, paddingBottom: 18, background: '#F7F9FC', border: '1px solid #E5E7EB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 12, color: '#8B97A8' }}>4</Text>
+                <Text style={{ fontSize: 15, color: '#1A2230', marginTop: 6 }}>提炼主张</Text>
+            </Box>
+            <Box style={{ flexDirection: 'column', alignItems: 'center', width: 150, paddingTop: 18, paddingBottom: 18, background: '#F7F9FC', border: '1px solid #E5E7EB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 12, color: '#8B97A8' }}>5</Text>
+                <Text style={{ fontSize: 15, color: '#1A2230', marginTop: 6 }}>记进知识库</Text>
+            </Box>
+            <Box style={{ flexDirection: 'column', alignItems: 'center', width: 150, paddingTop: 18, paddingBottom: 18, background: '#F7F9FC', border: '1px solid #E5E7EB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 12, color: '#8B97A8' }}>6</Text>
+                <Text style={{ fontSize: 15, color: '#1A2230', marginTop: 6 }}>人工看结果</Text>
+            </Box>
+            <Box style={{ flexDirection: 'column', alignItems: 'center', width: 150, paddingTop: 18, paddingBottom: 18, background: '#F7F9FC', border: '1px solid #E5E7EB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 12, color: '#8B97A8' }}>7</Text>
+                <Text style={{ fontSize: 15, color: '#1A2230', marginTop: 6 }}>下次接着读</Text>
+            </Box>
+        </Box>
+
+        <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 22 }}>↓　压成一条</Text>
+
+        <Box style={{ flexDirection: 'column', marginTop: 12, padding: 28, background: '#1A2230', borderRadius: 4 }}>
+            <Text style={{ fontSize: 18, color: '#E8EFF8', fontFamily: 'Consolas, monospace' }}>python scripts/run_loop.py --rounds 5</Text>
+            <Box style={{ flexDirection: 'row', gap: 34, marginTop: 16 }}>
+                <Text style={{ fontSize: 13, color: '#8B97A8' }}>想先看看会跑什么：加 <Text style={{ fontSize: 13, color: '#C9D6E8', fontFamily: 'Consolas, monospace' }}>--plan</Text></Text>
+                <Text style={{ fontSize: 13, color: '#8B97A8' }}>某本失败了重来：加 <Text style={{ fontSize: 13, color: '#C9D6E8', fontFamily: 'Consolas, monospace' }}>--book-id … --retry</Text></Text>
+                <Text style={{ fontSize: 13, color: '#8B97A8' }}>结果要不要结构化：加 <Text style={{ fontSize: 13, color: '#C9D6E8', fontFamily: 'Consolas, monospace' }}>--json</Text></Text>
+            </Box>
+        </Box>
+
+        <Box style={{ marginTop: 22, paddingTop: 18, borderTop: '1px solid #E5E7EB' }}>
+            <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.7 }}>
+                顺手查出一个一直没记的东西：通读消耗的 token 从来没写进成本表 —— 也就是说，这块花销一直是瞎的，现在补上了。
+            </Text>
+        </Box>
+
+    </Box>
+
+</Slide>

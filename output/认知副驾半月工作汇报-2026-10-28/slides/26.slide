@@ -1,0 +1,83 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>实测：它终于能答出原文里的数字</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>04 · Reader</Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 20, height: 52, background: '#F7F9FC', border: '1px solid #E5E7EB', paddingLeft: 20 }}>
+        <Text style={{ fontSize: 18, color: '#1A2230' }}>问：《刻意练习》里，一万小时定律是怎么被修正的？</Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 20, height: 250 }}>
+
+        <Box style={{ flexDirection: 'column', width: 500, paddingRight: 36, borderRight: '1px solid #D6DCE5' }}>
+
+            <Box style={{ flexDirection: 'row', paddingBottom: 14, borderBottom: '1px solid #E5E7EB' }}>
+                <Text style={{ width: 78, fontSize: 15, color: '#8B97A8' }}>改前</Text>
+                <Text style={{ flex: 1, fontSize: 16, color: '#4A5568', lineHeight: 1.6 }}>
+                    模型只有一份 363 字的通读摘要。答得出一万小时的来龙去脉，答不出具体数据。
+                </Text>
+            </Box>
+
+            <Box style={{ flexDirection: 'row', paddingTop: 14 }}>
+                <Text style={{ width: 78, fontSize: 15, color: '#3D7BD9' }}>改后</Text>
+                <Box style={{ flexDirection: 'column', flex: 1 }}>
+                    <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.6 }}>
+                        检索命中「第 7 章　超越 1 万小时定律」，原文片段连同章节、页码一起进提示词。
+                    </Text>
+                    <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 10, lineHeight: 1.6 }}>
+                        全书 19.9 万字切成 194 块，检索耗时几十毫秒，零 API 成本。
+                    </Text>
+                </Box>
+            </Box>
+
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flex: 1, paddingLeft: 36 }}>
+            <Text style={{ fontSize: 15, color: '#8B97A8', letterSpacing: 1 }}>模型给出的具体数字（单位：小时）</Text>
+            <Box style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: 14, gap: 26 }}>
+                <Box style={{ flexDirection: 'column' }}>
+                    <Text style={{ fontSize: 44, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif', lineHeight: 1 }}>3 420</Text>
+                    <Text style={{ fontSize: 14, color: '#8B97A8', marginTop: 8 }}>普通小提琴手</Text>
+                </Box>
+                <Box style={{ flexDirection: 'column' }}>
+                    <Text style={{ fontSize: 44, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif', lineHeight: 1 }}>5 301</Text>
+                    <Text style={{ fontSize: 14, color: '#8B97A8', marginTop: 8 }}>优秀者</Text>
+                </Box>
+                <Box style={{ flexDirection: 'column' }}>
+                    <Text style={{ fontSize: 44, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif', lineHeight: 1 }}>7 401</Text>
+                    <Text style={{ fontSize: 14, color: '#8B97A8', marginTop: 8 }}>顶尖者</Text>
+                </Box>
+                <Box style={{ flexDirection: 'column' }}>
+                    <Text style={{ fontSize: 44, fontWeight: 'bold', color: '#D9534F', fontFamily: 'Georgia, serif', lineHeight: 1 }}>200</Text>
+                    <Text style={{ fontSize: 14, color: '#8B97A8', marginTop: 8 }}>真正的分水岭</Text>
+                </Box>
+            </Box>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 18, lineHeight: 1.6 }}>
+                这四个数字只存在于原文片段里，摘要里一个都没有。答对它们，是「检索真的接上了」最硬的证据。
+            </Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'column', marginTop: 22, paddingTop: 16, borderTop: '1px solid #D6DCE5' }}>
+        <Text style={{ fontSize: 15, color: '#8B97A8' }}>书架在用书籍已全部回填块索引</Text>
+        <Text style={{ fontSize: 16, color: '#1A2230', marginTop: 8, lineHeight: 1.6 }}>
+            成长的边界 241 块　·　刻意练习 194　·　把时间当作朋友 203　·　高效能人士的七个习惯 197　·　蛤蟆先生去看心理医生 65　·　世界尽头的咖啡馆 37
+        </Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, height: 54, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 30, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            988 项测试全绿（新增 25 项）。讨论细节的能力，取决于能不能把原句递到模型面前。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>26 / 32</Text>
+    </Box>
+
+</Slide>

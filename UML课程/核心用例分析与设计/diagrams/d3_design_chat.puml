@@ -1,0 +1,65 @@
+@startuml
+!include _style.puml
+' 设计类图（三）：UC-CHAT 对话即入口
+' 一个入口（AgentEndpoint）→ 一个编排（Copilot）→ 三类协作者：
+' 意图路由、回合执行、会话仓储；卡片工厂是横切的产物构造者。
+' 模型网关与后台任务队列见顺序图（图 5-4），此处不重复，避免图面超宽。
+skinparam defaultFontSize 13
+skinparam classFontSize 14
+skinparam classAttributeFontSize 12
+skinparam nodesep 95
+skinparam ranksep 60
+
+class "AgentEndpoint" <<boundary>> {
+  + start(token, conversationId)
+  + chat(token, conversationId, message)
+  + conversation(token, conversationId)
+  + action(token, cardKey, action, value)
+}
+
+class "Copilot" <<control>> {
+  - gateway : ModelGateway
+  - session : Session
+  - router : CapabilityRouter
+  + handle(userId, conversationId, message) : CopilotTurn
+  - handlers() : Map<str, Handler>
+  - runsAsync(capability) : bool
+  - suggestionGate(conversation, ...) : Tuple
+}
+
+class "CapabilityRouter" <<control>> {
+  + route(message, userId, allowModel, history)
+  - modelRoute(text, userId, history, hint)
+}
+
+class "TurnService" <<utility, turns.py>> {
+  + preflight(capability, userId, args)
+  + startTurn(session, userId, conversation, capability)
+  + executeCapability(session, turnId, payload)
+  + finishTurn(session, turnId, card) : void
+  + readConversation(session, userId, conversationId)
+}
+
+class "ConversationRepository" <<repository>> {
+  + loadOrCreate(repo, userId, conversationId)
+  + appendMessage(conversation, role, text, card)
+  + get(conversationId) : Conversation
+}
+
+class "CardFactory" <<factory, cards.py>> {
+  + pendingCard(turnId, capability, label, note)
+  + failedCard(turnId, capability, note)
+  + guideCard(capability) : Card
+  + noticeCard(title, note, href, sends) : Card
+}
+
+AgentEndpoint --> Copilot : 转发
+Copilot -left-> CapabilityRouter : 判定意图
+Copilot --> TurnService : 同步 / 异步执行
+Copilot --> ConversationRepository : 落库并提交
+TurnService --> ConversationRepository : 改写待落地消息
+TurnService ..> CardFactory : 结果卡
+Copilot ..> CardFactory : 引导卡 / 确认卡
+
+
+@enduml

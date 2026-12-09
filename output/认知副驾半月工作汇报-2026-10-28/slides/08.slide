@@ -1,0 +1,67 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>起点：三次「交付即坏」</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>02 · Evidence</Text>
+    </Box>
+
+    <Text style={{ fontSize: 18, color: '#4A5568', marginTop: 22, lineHeight: 1.5 }}>
+        这半月动手之前，最近三次提交都是「本地全绿、上线即坏」。三次的失败方式各不相同，但缺口是同一个。
+    </Text>
+
+    <Box style={{ flexDirection: 'column', marginTop: 22 }}>
+
+        <Box style={{ flexDirection: 'row', paddingBottom: 22, borderBottom: '1px solid #E5E7EB' }}>
+            <Box style={{ flexDirection: 'column', width: 200 }}>
+                <Text style={{ fontSize: 17, color: '#1E4FA8', fontFamily: 'Consolas, monospace' }}>e9886ba</Text>
+                <Text style={{ fontSize: 14, color: '#8B97A8', marginTop: 8 }}>A / B 模块</Text>
+            </Box>
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1A2230', lineHeight: 1.4 }}>跳过按钮完全失效：两处防御叠一起，功能等于不存在</Text>
+                <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 10, lineHeight: 1.6 }}>
+                    前端判空后直接 return，后端把 target_id 定为非空、缺了就 422。单看任何一边都「防御得当」。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', paddingTop: 20, paddingBottom: 22, borderBottom: '1px solid #E5E7EB' }}>
+            <Box style={{ flexDirection: 'column', width: 200 }}>
+                <Text style={{ fontSize: 17, color: '#1E4FA8', fontFamily: 'Consolas, monospace' }}>4ce1605</Text>
+                <Text style={{ fontSize: 14, color: '#8B97A8', marginTop: 8 }}>B 模块 · 召回阈值</Text>
+            </Box>
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1A2230', lineHeight: 1.4 }}>阈值 0.55 与真实模型不匹配，B 模块在真机上永远「依据不足」</Text>
+                <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 10, lineHeight: 1.6 }}>
+                    真实 ONNX 对相关文本只给 0.49–0.51。测试走 Mock，分数分布与真实模型完全不同，700+ 项全绿也测不出来。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', paddingTop: 20 }}>
+            <Box style={{ flexDirection: 'column', width: 200 }}>
+                <Text style={{ fontSize: 17, color: '#1E4FA8', fontFamily: 'Consolas, monospace' }}>probe.level</Text>
+                <Text style={{ fontSize: 14, color: '#8B97A8', marginTop: 8 }}>E 模块 · 接口契约</Text>
+            </Box>
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1A2230', lineHeight: 1.4 }}>前端放 data-target、后端读 value，接触史按钮必 422</Text>
+                <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 10, lineHeight: 1.6 }}>
+                    更要紧的是：当时的端到端测试把参数传反了。测试跑通，业务必坏——它验证的是自己写错的契约。
+                </Text>
+            </Box>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 24, height: 56, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 32, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            三次都不是业务逻辑写错。共同缺口是：没有任何一处能在交付前问出系统现在的实际状态。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>08 / 32</Text>
+    </Box>
+
+</Slide>

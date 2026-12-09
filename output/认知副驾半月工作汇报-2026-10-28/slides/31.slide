@@ -1,0 +1,92 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>局限与下一步</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>05 · Retrospect</Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 22, height: 440 }}>
+
+        <Box style={{ flexDirection: 'column', width: 660, paddingRight: 36, borderRight: '1px solid #D6DCE5' }}>
+            <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1A2230' }}>还没做完的</Text>
+
+            <Box style={{ flexDirection: 'column', marginTop: 18 }}>
+                <Box style={{ flexDirection: 'row', paddingBottom: 12, borderBottom: '1px solid #E5E7EB' }}>
+                    <Box style={{ width: 4, height: 22, background: '#D9534F', marginRight: 14, marginTop: 4 }} />
+                    <Text style={{ flex: 1, fontSize: 16, color: '#4A5568', lineHeight: 1.6 }}>
+                        iOS 那三样仍然空着：安全区真实像素、键盘弹起时的视口取值、加到主屏的图标呈现。只有安卓过了一遍。
+                    </Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', paddingTop: 12, paddingBottom: 12, borderBottom: '1px solid #E5E7EB' }}>
+                    <Box style={{ width: 4, height: 22, background: '#D9534F', marginRight: 14, marginTop: 4 }} />
+                    <Text style={{ flex: 1, fontSize: 16, color: '#4A5568', lineHeight: 1.6 }}>
+                        通读 loop 还在分支上、没合 main；没有 --reset-circuit，熔断之后只能换状态库。
+                    </Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', paddingTop: 12, paddingBottom: 12, borderBottom: '1px solid #E5E7EB' }}>
+                    <Box style={{ width: 4, height: 22, background: '#D9534F', marginRight: 14, marginTop: 4 }} />
+                    <Text style={{ flex: 1, fontSize: 16, color: '#4A5568', lineHeight: 1.6 }}>
+                        loop 只支持「通读」一种任务，任务类型写死在成本过滤里，换个能力就得改代码。
+                    </Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', paddingTop: 12, paddingBottom: 12, borderBottom: '1px solid #E5E7EB' }}>
+                    <Box style={{ width: 4, height: 22, background: '#D9534F', marginRight: 14, marginTop: 4 }} />
+                    <Text style={{ flex: 1, fontSize: 16, color: '#4A5568', lineHeight: 1.6 }}>
+                        排期参数的默认值（每周 300 分钟、新复比 0.7、复习周第 2 与第 4）仍然是拍的，没有真实使用数据支撑。
+                    </Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', paddingTop: 12 }}>
+                    <Box style={{ width: 4, height: 22, background: '#D9534F', marginRight: 14, marginTop: 4 }} />
+                    <Text style={{ flex: 1, fontSize: 16, color: '#4A5568', lineHeight: 1.6 }}>
+                        检索评估集只有 16 条查询，只能充当「不许退步」的护栏，测不出两种打分的高下。
+                    </Text>
+                </Box>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flex: 1, paddingLeft: 36 }}>
+            <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1A2230' }}>按性价比排的下一步</Text>
+
+            <Box style={{ flexDirection: 'column', marginTop: 18, gap: 18 }}>
+                <Box style={{ flexDirection: 'column' }}>
+                    <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#1E4FA8' }}>01　合入 loop 并真跑一本</Text>
+                    <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 6, lineHeight: 1.6 }}>
+                        21 万字约 ¥0.17 / 一轮，跑完就能验证估算公式准不准。
+                    </Text>
+                </Box>
+                <Box style={{ flexDirection: 'column' }}>
+                    <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#1E4FA8' }}>02　补 --reset-circuit</Text>
+                    <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 6, lineHeight: 1.6 }}>
+                        现在熔断等于「这个状态库作废」，实际会被绕过成删库重来——那就等于没有熔断。
+                    </Text>
+                </Box>
+                <Box style={{ flexDirection: 'column' }}>
+                    <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#1E4FA8' }}>03　阅读器换解析引擎</Text>
+                    <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 6, lineHeight: 1.6 }}>
+                        能修双栏串行、标题层级、表格。但要先拿真书跑一遍再决定值不值，效果因书而异。
+                    </Text>
+                </Box>
+                <Box style={{ flexDirection: 'column' }}>
+                    <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#1E4FA8' }}>04　等真实使用再调参数</Text>
+                    <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 6, lineHeight: 1.6 }}>
+                        建议置信度、排期默认值都属于这一类：现在调就是拍脑袋，攒到反例再定。
+                    </Text>
+                </Box>
+            </Box>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, height: 54, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 30, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            这半月的产出不是「做完了」，是「现在能判断哪里没做完」——这一条比功能清单重要。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>31 / 32</Text>
+    </Box>
+
+</Slide>

@@ -1,0 +1,43 @@
+<Slide style={{ width: 1280, height: 720, padding: 56, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Box style={{ width: 4, height: 22, background: '#1E4FA8' }} />
+        <Text style={{ fontSize: 13, color: '#8B97A8', letterSpacing: 1 }}>事一 · 让建议有依据</Text>
+    </Box>
+
+    <Text style={{ fontSize: 33, fontWeight: 'bold', color: '#1A2230', marginTop: 12 }}>建议最后要落成「这周做什么」</Text>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 24, flex: 1 }}>
+
+        <Box style={{ flexDirection: 'column', width: 374 }}>
+
+            <Text style={{ fontSize: 15, color: '#4A5568', lineHeight: 1.75 }}>
+                一张计划表，第 1 周到第 12 周各干什么都写清楚了。但真正有用的不是排期，是每周后面那句「本周必须交出什么」。
+            </Text>
+
+            <Box style={{ flexDirection: 'column', gap: 9, marginTop: 14 }}>
+                <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.6 }}>写 300 字读书笔记 + 一条行动 + 一条复盘</Text>
+                <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.6 }}>做一次 30 分钟实操，记下反馈</Text>
+                <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.6 }}>把一条模糊想法改成可执行的问句</Text>
+            </Box>
+
+            <Text style={{ fontSize: 15, color: '#1A2230', marginTop: 14, lineHeight: 1.7 }}>
+                没有这条，那一周就不算完成 —— 读了、看了、想了，但没留下东西。
+            </Text>
+
+            <Box style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid #E5E7EB' }}>
+                <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.7 }}>
+                    分工是明确的：模型负责「怎么排更合理」，代码负责卡住「必须有输出」。能判定的规则交代码，不指望模型自觉。
+                </Text>
+            </Box>
+
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flexShrink: 0 }}>
+            <Image src="assets/l4.png" style={{ width: 752, height: 470, border: '1px solid #E5E7EB', borderRadius: 4 }} />
+            <Text style={{ fontSize: 13, color: "#8B97A8", marginTop: 10 }}>真实计划 · 目标「高频零闭环」的 12 周排期（第 1–5 周）</Text>
+        </Box>
+
+    </Box>
+
+</Slide>

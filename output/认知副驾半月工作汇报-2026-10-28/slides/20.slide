@@ -1,0 +1,72 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>推送前的干净检出：当场炸出 6 项错误</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>03 · CI</Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 24, height: 420 }}>
+
+        <Box style={{ flexDirection: 'column', width: 496, paddingRight: 36, borderRight: '1px solid #D6DCE5' }}>
+
+            <Text style={{ fontSize: 15, color: '#8B97A8', letterSpacing: 1 }}>本机工作区</Text>
+            <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#4A5568', marginTop: 8 }}>全绿，一直绿</Text>
+            <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 6 }}>1015 passed / 2 skipped</Text>
+
+            <Box style={{ height: 1, background: '#E5E7EB', marginTop: 22, marginBottom: 22 }} />
+
+            <Text style={{ fontSize: 15, color: '#8B97A8', letterSpacing: 1 }}>按 HEAD 干净检出（git worktree）</Text>
+            <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#D9534F', marginTop: 8 }}>6 项 ERROR</Text>
+            <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 6 }}>conftest 加载即失败，六个测试文件根本不存在</Text>
+
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 24, lineHeight: 1.6 }}>修完再跑一次干净检出：1015 passed，原来报 ERROR 的 6 项现在真跑且全过。</Text>
+            <Text style={{ fontSize: 14, color: '#8B97A8', marginTop: 14, lineHeight: 1.6 }}>
+                另：提交信息里的反引号在 bash 双引号中会被当命令执行，长提交信息一律写文件走 git commit -F。
+            </Text>
+
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flex: 1, paddingLeft: 36 }}>
+
+            <Box style={{ flexDirection: 'column', paddingBottom: 16, borderBottom: '1px solid #E5E7EB' }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>根因：data/ 没锚定根目录</Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 8, lineHeight: 1.6 }}>
+                    .gitignore 里写的是 data/，会匹配任意层级的 data 目录，把 tests/data/retrieval_eval.json 一起吞了。
+                    同一个文件里 /models/ 那行注释早就写了「锚定根目录」，data 漏了同一个道理。
+                </Text>
+            </Box>
+
+            <Box style={{ flexDirection: 'column', paddingTop: 14, paddingBottom: 16, borderBottom: '1px solid #E5E7EB' }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>修法要带钉子</Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 8, lineHeight: 1.6 }}>
+                    改成 /data/，并新增「测试夹具必须入库」的检查。判据是
+                    <span style={{ fontFamily: 'Consolas, monospace', color: '#1E4FA8' }}> git ls-files --error-unmatch</span>
+                    ——「文件存在」不算数，本机永远存在。
+                </Text>
+            </Box>
+
+            <Box style={{ flexDirection: 'column', paddingTop: 14 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>顺手拆掉一个报警器</Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 8, lineHeight: 1.6 }}>
+                    原本清单里统计「文件总数」，新增一个普通模块就红一次。这种频繁误报会把人训练成「红了就重新生成文档」，
+                    等于把报警器拆了。已删掉这条口径。
+                </Text>
+            </Box>
+
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 18, height: 56, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 32, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            「本机一直是绿的」不是证据。证据是：从仓库重新拉一份，还能绿。首次推送 56 个提交，CI 第 1 次运行即 run_number 1。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>20 / 32</Text>
+    </Box>
+
+</Slide>

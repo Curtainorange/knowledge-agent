@@ -1,0 +1,101 @@
+@startuml
+title 最终对象模型（R2.1·补回残留不变量，验收通过）
+skinparam dpi 200
+skinparam class {
+  BackgroundColor #F4F9F4
+  BorderColor #1E8449
+  FontSize 12
+}
+skinparam note {
+  BackgroundColor #EAFAF1
+  BorderColor #1E8449
+}
+
+class Learner {
+  - userId: String
+  - name: String
+  - role: LearnerRole
+  + triggerScan(): ConflictScan
+  + viewConflicts(): List<Conflict>
+  + giveFeedback(c: Conflict, s: UserState)
+}
+
+class KnowledgeItem {
+  - itemId: String
+  - content: Text
+  - claims: Claim [1..*]
+  + extractClaims(): List<Claim>
+}
+
+class Claim {
+  - claimId: String
+  - text: String
+  - source: KnowledgeItem
+}
+
+class Conflict {
+  - conflictId: String
+  - confidence: Double [0..1]
+  - userState: UserState
+  - createdAt: DateTime
+  - ignoreCount: Integer
+  + evaluate(confidence): Boolean
+  + mark(state: UserState)
+  + isConverged(): Boolean
+  + belongsTo(learner: Learner): Boolean
+}
+
+enum ConflictType {
+  FACT_VS_FACT
+  GOAL_VS_ACTION
+  CONCEPT_OVERLAP
+}
+
+enum UserState {
+  UNSEEN
+  IGNORED
+  ACCEPTED
+}
+
+class ConflictScan {
+  - scanId: String
+  - startedAt: DateTime
+  - status: ScanStatus
+  + run()
+}
+
+interface LLMJudge {
+  + judge(a: Claim, b: Claim): Double
+}
+
+Learner "1" --> "0..*" KnowledgeItem : owns
+Learner "1" --> "0..*" Conflict : owns
+KnowledgeItem "1" *-- "1..*" Claim : 组合
+Conflict "0..*" --> "2" Claim : 涉及(claimA,claimB)
+Conflict "0..*" --> "1" ConflictType : 分类
+ConflictScan "1" --> "0..*" Conflict : 产出
+ConflictScan "1" --> "1" Learner : requester
+ConflictScan ..> LLMJudge : 依赖(判定)
+
+note right of ConflictScan
+  R2.1 补回的不变量（E07 残留）：
+  run() 只扫描 requester 本人的
+  KnowledgeItem，且产出的每条
+  Conflict.owner == this.requester。
+  由“角色：仅可操作本人资源”
+  与 IN-01 推得，杜绝乙产出/改动
+  甲的冲突（TABLE 8 越权失败例）。
+end note
+
+note bottom of Conflict
+  evaluate(): BR-L2-01(<0.5 丢弃 / >=0.5 保留)
+  isConverged(): BR-L2-02(忽略>=3收敛)
+  belongsTo(): 支撑越权防护
+end note
+
+note bottom of LLMJudge
+  LLM 判定为外部依赖（IN-01），
+  不进入领域实体；无需求依据的
+  类/属性/操作/关系均已删除或待确认。
+end note
+@enduml

@@ -1,0 +1,68 @@
+@startuml
+!include _style.puml
+' 顺序图（一）：UC-L2 扫描 → 判定 → 复核 → 落库
+' 设计级：消息名带参数与返回标注；为控制图幅（一页放得下），
+' 内部步骤与 commit 合并进相邻消息的文字，细节见正文消息清单。
+skinparam dpi 170
+skinparam maxMessageSize 150
+skinparam wrapWidth 150
+skinparam ParticipantPadding 6
+skinparam sequenceArrowFontSize 12
+skinparam ParticipantFontSize 13
+
+actor "学习者" as U
+participant ":L2Endpoint" as API <<boundary>>
+participant ":L2Orchestrator" as ORC <<control>>
+participant ":模型网关" as GW <<gateway>>
+participant ":主张仓储" as CREPO
+participant ":冲突仓储" as XREPO
+participant ":判定日志仓储" as LREPO
+participant ":推送服务" as PUSH <<service>>
+
+U -> API : 1. POST /l2/scan（Bearer）
+API -> ORC : 2. scan(userId)
+ORC -> CREPO : 3. listActive ＋ listByUser
+CREPO --> ORC : 4. :OK(条目与主张)
+ORC -> GW : 5. chat(提取主张)
+alt 提取成功
+  GW --> ORC : 6. :OK(claims)
+  ORC -> CREPO : 7. 替换主张＋写向量
+else 模型不可用
+  GW --> ORC : 8. :ERR(LLMError)
+  ORC -> ORC : 9. 记失败，下轮重试
+end
+
+ORC -> XREPO : 10. ignoredTypeCounts()
+XREPO --> ORC : 11. :OK(已收敛类型)
+ORC -> ORC : 12. candidatePairs()
+
+loop 每个候选对
+  ORC -> LREPO : 13. existsPair(pairKey)
+  LREPO --> ORC : 14. :OK(已判过 → 跳过)
+  ORC -> GW : 15. chat(冲突判定)
+  alt 判定成功
+    GW --> ORC : 16. :OK(judgment)
+    ORC -> ORC : 17. 置信度校准
+    ORC -> LREPO : 18. create(判定行)
+    alt 落入复核区间
+      ORC -> ORC : 19. 入复核队列
+    else 直接落判
+      ORC -> ORC : 20. applyVerdict()
+      ORC -> XREPO : 21. upsert / retract
+      ORC -> PUSH : 22. enqueue(conflict)
+    end
+  else 解析失败
+    GW --> ORC : 23. :ERR(JsonParseError)
+    ORC -> ORC : 24. 不入库，下轮重试
+  end
+end
+
+ORC -> GW : 25. chat(复核判定)
+GW --> ORC : 26. :OK(review)
+ORC -> ORC : 27. mergeReview → 终判
+ORC -> LREPO : 28. create(复核行)
+ORC -> XREPO : 29. upsert / retract
+ORC --> API : 30. :OK(L2ScanResult)
+API --> U : 31. :OK 200（扫描统计）
+
+@enduml

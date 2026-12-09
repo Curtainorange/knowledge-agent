@@ -1,0 +1,50 @@
+<Slide style={{ width: 1280, height: 720, padding: 56, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Box style={{ width: 4, height: 22, background: '#1E4FA8' }} />
+        <Text style={{ fontSize: 13, color: '#8B97A8', letterSpacing: 1 }}>事二 · 手机上真能用</Text>
+    </Box>
+
+    <Text style={{ fontSize: 33, fontWeight: 'bold', color: '#1A2230', marginTop: 12 }}>手机上差点没法用，现在能用了</Text>
+
+    <Box style={{ flexDirection: 'row', marginTop: 22, gap: 22, flex: 1, alignItems: 'center' }}>
+
+        <Box style={{ flexDirection: 'column', width: 400 }}>
+
+            <Text style={{ fontSize: 15, color: '#4A5568', lineHeight: 1.75 }}>
+                真机验收时才发现：底部导航跑到了页面最顶上。它在线上活了一个月，17 个断点检查全都没抓住。
+            </Text>
+
+            <Text style={{ fontSize: 14, color: '#4A5568', marginTop: 12, lineHeight: 1.7 }}>
+                原因是检查方式不对 —— 以前只核对「CSS 里有没有这段规则」，没有一屏真实截图。
+            </Text>
+
+            <Box style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #E5E7EB' }}>
+                <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.7 }}>根因：顶栏那层毛玻璃（backdrop-filter）会让「固定定位」认错参照物，导航就跟着顶栏一起飘了。</Text>
+            </Box>
+
+            <Text style={{ fontSize: 14, color: '#4A5568', marginTop: 12, lineHeight: 1.7 }}>
+                同一批修的还有：横屏时顶栏吃掉四成高度、书架标题被挤成一字一行、输入框把示例文字挡掉。
+            </Text>
+
+        </Box>
+
+        <Box style={{ flexDirection: 'row', gap: 64, flex: 1, justifyContent: 'center' }}>
+
+            <Box style={{ flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
+                <Image src="assets/m_before_marked.png" style={{ width: 214, height: 463, border: '1px solid #E5E7EB', borderRadius: 4 }} />
+                <Text style={{ fontSize: 13, color: '#D9534F', marginTop: 10, fontWeight: 'bold' }}>修之前</Text>
+                <Text style={{ fontSize: 12, color: '#8B97A8', marginTop: 2 }}>导航跑到了页面顶上</Text>
+            </Box>
+
+            <Box style={{ flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
+                <Image src="assets/m_after_marked.png" style={{ width: 214, height: 463, border: '1px solid #E5E7EB', borderRadius: 4 }} />
+                <Text style={{ fontSize: 13, color: '#1E4FA8', marginTop: 10, fontWeight: 'bold' }}>修之后</Text>
+                <Text style={{ fontSize: 12, color: '#8B97A8', marginTop: 2 }}>回到该在的位置，输入框也完整了</Text>
+            </Box>
+
+        </Box>
+
+    </Box>
+
+</Slide>

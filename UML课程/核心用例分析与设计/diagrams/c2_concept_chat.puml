@@ -1,0 +1,68 @@
+@startuml
+!include _style.puml
+' 概念类图（二）：UC-CHAT 对话即入口
+' 概念层：只写业务名词；「卡片」是界面契约，不写 JSON 字段名
+skinparam defaultFontSize 16
+skinparam classFontSize 16
+skinparam classAttributeFontSize 14
+left to right direction
+skinparam nodesep 28
+skinparam ranksep 50
+
+class "学习者" as Learner {
+  学习者标识
+  昵称
+}
+class "会话" as Conversation {
+  标题
+  当前状态（待澄清 / 等复述 / 空闲）
+  创建时间
+  最近活动时间
+}
+class "消息" as Message {
+  角色（学习者 / 副驾）
+  正文
+  来源
+  发出时间
+}
+class "卡片" as Card {
+  卡片类型
+  卡片键
+  当前状态
+  快操作列表
+  慢操作列表
+  目标对象
+  失败时的回滚点
+}
+class "意图" as Intent {
+  建议能力
+  参数
+  置信度
+  判定来源（模型 / 本地 / 回退）
+  判定理由
+}
+class "能力目录项" as Capability {
+  能力名
+  示例话术
+  是否需要前提
+  是否耗时
+  对应功能页
+}
+class "回合" as Turn {
+  回合标识
+  状态（进行中 / 完成 / 失败）
+  开始时间
+  结束时间
+  结果摘要
+}
+
+Learner -right-> Conversation : 开启
+Conversation *-down-> Message : 包含
+Message -right-> Card : 附有
+Conversation -right-> Turn : 发起
+Turn -right-> Card : 占位为
+Turn -right-> Intent : 由之触发
+Intent -right-> Capability : 指向
+Capability -[hidden]down- Card
+
+@enduml

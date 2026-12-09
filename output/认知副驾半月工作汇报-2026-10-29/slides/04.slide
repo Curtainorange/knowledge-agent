@@ -1,0 +1,42 @@
+<Slide style={{ width: 1280, height: 720, padding: 56, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Box style={{ width: 4, height: 22, background: '#1E4FA8' }} />
+        <Text style={{ fontSize: 13, color: '#8B97A8', letterSpacing: 1 }}>事一 · 让建议有依据</Text>
+    </Box>
+
+    <Text style={{ fontSize: 33, fontWeight: 'bold', color: '#1A2230', marginTop: 12 }}>两本书记了打架的话，现在会被摆到一起</Text>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 24, flex: 1 }}>
+
+        <Box style={{ flexDirection: 'column', width: 374 }}>
+
+            <Text style={{ fontSize: 15, color: '#4A5568', lineHeight: 1.75 }}>
+                《高效能人士的七个习惯》说「时间是可以被有效管理的」，《把时间当作朋友》说「时间根本不可管理」。这两句话以前各自躺在库里，谁也碰不到谁。
+            </Text>
+
+            <Text style={{ fontSize: 15, color: '#1A2230', marginTop: 16, lineHeight: 1.7 }}>现在扫描会把它们配成一对，给出四样东西：</Text>
+
+            <Box style={{ flexDirection: 'column', gap: 8, marginTop: 10 }}>
+                <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.6 }}>· 双方原话，不改写、不代你总结</Text>
+                <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.6 }}>· 冲突点在哪：同一问题、立场不可兼容</Text>
+                <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.6 }}>· 一句能执行的建议：先各自说清「管理」指什么</Text>
+                <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.6 }}>· 有多确定：这条 93%，不够的不会主动找你</Text>
+            </Box>
+
+            <Box style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid #E5E7EB' }}>
+                <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.7 }}>
+                    采纳还是驳回，最后仍然由你决定。系统只负责把矛盾摊开，不替你选边。
+                </Text>
+            </Box>
+
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flexShrink: 0 }}>
+            <Image src="assets/conflict.png" style={{ width: 752, height: 470, border: '1px solid #E5E7EB', borderRadius: 4 }} />
+            <Text style={{ fontSize: 13, color: "#8B97A8", marginTop: 10 }}>真实冲突 · 两本书对「时间能不能被管理」各说各话</Text>
+        </Box>
+
+    </Box>
+
+</Slide>

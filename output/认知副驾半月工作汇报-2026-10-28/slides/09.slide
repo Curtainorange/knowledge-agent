@@ -1,0 +1,72 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>A · 三级可用性：库里有，不等于用得上</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>02 · Evidence</Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 22, height: 464 }}>
+
+        <Box style={{ width: 580, height: 420 }}>
+            <svg width={580} height={420} viewBox='0 0 580 420'>
+                <rect x='0' y='6' width='360' height='58' rx='3' fill='#E8EFF8' stroke='#B5D4F4' strokeWidth='1' />
+                <text x='20' y='44' fontSize='20' fontWeight='bold' fill='#1A2230' fontFamily='Microsoft YaHei'>L1　已入库</text>
+                <text x='20' y='94' fontSize='15' fill='#8B97A8' fontFamily='Microsoft YaHei'>数据在表里，但检索时可能永远召不回</text>
+
+                <rect x='0' y='146' width='470' height='58' rx='3' fill='#B5D4F4' stroke='#3D7BD9' strokeWidth='1' />
+                <text x='20' y='184' fontSize='20' fontWeight='bold' fill='#1A2230' fontFamily='Microsoft YaHei'>L2　可召回</text>
+                <text x='20' y='234' fontSize='15' fill='#8B97A8' fontFamily='Microsoft YaHei'>能被检索命中，但定位不到原文的那一句</text>
+
+                <rect x='0' y='286' width='580' height='58' rx='3' fill='#1E4FA8' />
+                <text x='20' y='324' fontSize='20' fontWeight='bold' fill='#FFFFFF' fontFamily='Microsoft YaHei'>L3　可溯源　→　唯一能进依据的一级</text>
+                <text x='20' y='374' fontSize='15' fill='#3D7BD9' fontFamily='Microsoft YaHei'>点得开原文、对得上章节与字符位置</text>
+            </svg>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flex: 1, paddingLeft: 40, borderLeft: '1px solid #D6DCE5' }}>
+
+            <Box style={{ flexDirection: 'column', paddingBottom: 18, borderBottom: '1px solid #E5E7EB' }}>
+                <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1E4FA8' }}>只有 L3 能当依据</Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 8, lineHeight: 1.6 }}>
+                    basis_item_ids 只接受可溯源条目。L1、L2 存在于库里，但不允许出现在建议的引用上。
+                </Text>
+            </Box>
+
+            <Box style={{ flexDirection: 'column', paddingTop: 16, paddingBottom: 18, borderBottom: '1px solid #E5E7EB' }}>
+                <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1E4FA8' }}>来源收成白名单</Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 8, lineHeight: 1.6 }}>
+                    真实只有 manual / book / weread 三种。代码注释里的 notion、obsidian、feishu 全是预留，一条也没实现。
+                </Text>
+            </Box>
+
+            <Box style={{ flexDirection: 'column', paddingTop: 16, paddingBottom: 18, borderBottom: '1px solid #E5E7EB' }}>
+                <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1E4FA8' }}>修掉一处证据池污染</Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 8, lineHeight: 1.6 }}>
+                    同一段文字反复划词会产生几十条记录，按四元组查重后只留一条。
+                </Text>
+            </Box>
+
+            <Box style={{ flexDirection: 'column', paddingTop: 16 }}>
+                <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1E4FA8' }}>把中间态摆到界面上</Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 8, lineHeight: 1.6 }}>
+                    统计接口补 by_book / last_synced_at / not_ready，用户第一次能看见「哪几条还没准备好」。
+                </Text>
+            </Box>
+
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2, height: 54, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 30, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            这个模块的全部价值是一件事：把「我记得存过、为什么搜不到」变成用户看得见的状态。新增 35 项测试。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>09 / 32</Text>
+    </Box>
+
+</Slide>

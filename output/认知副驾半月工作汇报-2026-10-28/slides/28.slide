@@ -1,0 +1,76 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>把人工读书改造成可断点续跑的 loop</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>05 · Loop</Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 20, gap: 32 }}>
+
+        <Box style={{ flexDirection: 'column', width: 564, background: '#F7F9FC', border: '1px solid #E5E7EB', padding: 18 }}>
+            <Text style={{ fontSize: 14, color: '#8B97A8', letterSpacing: 1 }}>改前 · 每本书 7 步手工操作</Text>
+            <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 10, lineHeight: 1.7 }}>
+                查书架挑书 → 判断有没有正文 → 按书名跑脚本 → 超长书反复 --resume → 人工看输出判断 ok 还是 degraded → 失败的标删 → 写日志
+            </Text>
+            <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 8 }}>崩了从头看，也没有任何成本可见性</Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', width: 564, background: '#E8EFF8', padding: 18 }}>
+            <Text style={{ fontSize: 14, color: '#3D7BD9', letterSpacing: 1 }}>改后 · 一条命令</Text>
+            <Text style={{ fontSize: 17, color: '#1E4FA8', marginTop: 10, fontFamily: 'Consolas, monospace' }}>
+                python scripts/run_loop.py --rounds 5
+            </Text>
+            <Text style={{ fontSize: 15, color: '#1A2230', marginTop: 8, lineHeight: 1.6 }}>
+                断点、判定、熔断、每轮成本，全在这一条里。熔断时退出码为 2，调度器能感知。
+            </Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 22, height: 210 }}>
+
+        <Box style={{ flexDirection: 'column', width: 372, paddingRight: 30, borderRight: '1px solid #D6DCE5' }}>
+            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>状态队列</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 10, lineHeight: 1.7 }}>
+                独立 SQLite，不进业务库。状态 pending → running → done / failed / dead / skipped。
+            </Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8, lineHeight: 1.7 }}>
+                断点是 read_upto，落盘；进程被杀后，下次启动把 running 捡回。领取即 attempts+1，毒任务不会无限回收。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', width: 388, paddingLeft: 30, paddingRight: 30, borderRight: '1px solid #D6DCE5' }}>
+            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>独立验证器</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 10, lineHeight: 1.7 }}>
+                只认库里的事实，不 import 编排层，判据与阈值自己写一份。
+            </Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8, lineHeight: 1.7 }}>
+                分 hard / soft 两级：没有记录、块序号空洞、正文过短、失败块过半是 hard；部分失败、没读完是 soft。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flex: 1, paddingLeft: 30 }}>
+            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>停止规则</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 10, lineHeight: 1.7 }}>
+                轮次上限 5、连续失败 3 次熔断、单任务重试 2 次转 dead。
+            </Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8, lineHeight: 1.7 }}>
+                单任务重试上限必须小于全局熔断阈值——两者相等时，一本书读不了就会让整个队列停摆。
+            </Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 20, height: 56, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 32, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            关键不是自动化，是「可续」和「可判定」：崩了能从断点接着跑，跑完有人独立判它对不对。新增 19 项测试。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>28 / 32</Text>
+    </Box>
+
+</Slide>

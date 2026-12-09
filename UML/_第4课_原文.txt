@@ -1,0 +1,785 @@
+# 第4课课件原文提取（共 55 页）
+
+
+===== PDF第1页 =====
+
+面向对象分析与设计
+人工智能学院
+王文乐
+01
+
+===== PDF第2页 =====
+
+第4课  对象模型与Spec
+驱动的AI建模
+
+===== PDF第3页 =====
+
+目 标
+本课学习目标
+学习结果 可观察表现
+理解类与对象 能区分类、对象、属性、操作和作用域
+建立分析对象模型 能从用例证据筛选对象并分配职责
+正确使用类图关系 能解释关联、多重性、组合、泛化和依赖
+审查AI模型 能用Spec指出错误、修订并建立追踪
+02
+
+===== PDF第4页 =====
+
+目 录
+90分钟内容安排
+内容
+从用例Spec进入对象模型；明确人机责任
+类、对象、对象图和分析类图
+属性、操作、可见性和作用域
+候选类、CRC、关系和多重性
+实验室预约Spec与人工对象模型基线
+AI错误模型审查、修订、追踪和项目任务
+03
+
+===== PDF第5页 =====
+
+课程衔接
+第三课交付如何进入对象模型
+已有证据 本课判断 不能机械推导
+范围、角色 系统需保存哪些业务身份 每个参与者都是领域类
+用例事件流 谁承担行为和状态变化 每个动词都是方法
+业务规则、异常 哪些状态、关系和不变量必须
+表达 类图能替代全部文本Spec
+验收样例 模型能否解释正例和反例 图能渲染就算正确
+04
+
+===== PDF第6页 =====
+
+模型定位
+用例模型与对象模型回答不同问题
+用例模型 对象模型
+谁为了什么目标与系统交互 哪些对象共同完成目标
+描述系统外部可观察行为 描述对象的状态、职责、关系和约束
+用例图＋用例描述 类图＋对象图＋必要的文本规则
+验证需求覆盖 约束后续设计、代码和AI实现
+用例≠类；参与者≠类；数据库表≠类。
+05
+
+===== PDF第7页 =====
+
+人机责任
+对象模型阶段的人机责任
+人必须确认 AI可以协助
+术语含义、对象身份和生命周期 提取候选名词、发现遗漏
+职责应属于哪个对象 形成CRC候选、提供反例
+关系、多重性和业务约束 生成类图初稿、检查矛盾
+是否接受模型变更 依据人工审查单修订
+无需求依据的类、属性、操作和关系，只能删除或列为待确认。
+06
+
+===== PDF第8页 =====
+
+对象和类的概念
+类与对象
+一般地，对象是现实世界中实际存在的事物；
+07
+
+===== PDF第9页 =====
+
+对象和类的概念
+类与对象
+一般地，对象是现实世界中实际存在的事物；
+对象是构成世界的一个独立单位，它具有自己
+的静态特征和动态特征；
+可以用某种数据
+来描述的属性
+所表现的行为
+或所具有的功能
+08
+
+===== PDF第10页 =====
+
+对象和类的概念
+类与对象
+类是具有相同属性和行为的一组对象的集合；
+物以类聚
+09
+
+===== PDF第11页 =====
+
+类与对象
+实验室预约中的类与对象
+层次 含义 示例
+类 共同结构、行为和约束 Reservation、Laboratory、TimeSlot
+对象 某个类在某一时刻的具体实例 r1024:Reservation，
+status=PENDING
+错误写法 把具体业务值混进类名 “9月24日A301预约类”
+10
+
+===== PDF第12页 =====
+
+对象图
+用对象图还原一次预约现场
+对象名格式：对象名:类名；下划线表示具体实例。
+提交
+ 预约
+时间
+s2026:Applicant
+applicantId = "S2026"
+role = STUDENT
+r1024:Reservation
+status = PENDING
+createdAt = 09-21 08:30
+labA301:Laboratory
+labId = "A301"
+status = ENABLED
+slot1:TimeSlot
+start = 2026-09-24 10:00
+end = 2026-09-24 11:00
+11
+
+===== PDF第13页 =====
+
+类图表示
+类图的三个区域
+分析阶段可省略无关类型和可见性；业务语义正确优先。
+Reservation
+- reservationId: String
+- status: ReservationStatus
+- createdAt: DateTime
++ approve(admin: Administrator): 
+void
++ cancel(by: Applicant, at: 
+DateTime): void
+类名：领域概念
+不是数据库表名
+属性：对象需要保持的
+状态
+不放外键式ID来替代关
+系
+操作：对象承担的职责
+体现业务语义与状态变
+化
+12
+
+===== PDF第14页 =====
+
+模型层次
+分析类图、设计类图和代码
+分析对象模型 设计类图 Java代码
+领域概念、职责、状态、关
+系和约束
+接口、应用服务、仓储、类
+型和依赖
+字段、方法、框架注解和技
+术实现
+面向业务理解 面向软件结构 面向编译和运行
+不要求写满getter/setter 明确关键接口和协作 按编码规范落地
+本课建立分析对象模型，第53页再进入OOD。
+13
+
+===== PDF第15页 =====
+
+类的属性：语法格式
+类与对象
+[可见性] 属性名 [:类型] ['['多重性[次序]']'][=初始
+值] [{约束特性}]
+属性名 :类型
+：表示该属性的数据类型。• 类型
+：表示属性值的个数。• 多重性
+多重性
+14
+
+===== PDF第16页 =====
+
+类的属性：语法格式
+类与对象
+[可见性] 属性名 [:类型] ['['多重性[次序]']'][=初始
+值] [{约束特性}]
+属性名 :类型
+：描述对属性取值修改的限制。• 约束特性
+多重性
+约束特性
+n changeable（可变的）;
+n addOnly（只可加）;
+n frozen（冻结的）;
+15
+
+===== PDF第17页 =====
+
+类的属性：语法格式
+类与对象
+[可见性] 属性名 [:类型] ['['多重性[次序]']'][=初
+始值] [{约束特性}]
+属性名 :类型 多重性
+约束特性
+n + (公有 Public): 可被其他任何操作查看和使用；
+n -(私有Private): 仅在类内部可见;
+n #(受保护Protected): 供本类及其子类的操作存取;
+n ~(包内可访问package/default): 在本包内可访问;
+16
+
+===== PDF第18页 =====
+
+属性设计
+预约类的属性怎样筛选
+候选属性 处理 理由
+reservationId 保留 预约需要稳定身份
+status: ReservationStatus 保留 BR-03规定有限状态及迁移
+labId、applicantId 不用来替代关系 分析类图用关联表达对象联系
+start/end两个String 合并为TimeSlot值对象 BR-01/02需要合法性和重叠行为
+buttonText、displayColor 删除 属于界面实现，不是领域状态
+17
+
+===== PDF第19页 =====
+
+类的操作
+类与对象
+一个类可以有一个或多个 或者没有操作；
+操作描述对数据
+的具体处理
+类的操作所提供的服务分为两种：
+①一种是操作的结果引起了对象状态的改变；
+如setter方法
+18
+
+===== PDF第20页 =====
+
+类的操作
+类与对象
+一个类可以有一个或多个 或者没有操作；
+类的操作所提供的服务分为两种：
+①一种是操作的结果引起了对象状态的改变；
+②另一种是为服务的请求者提供返回结果；
+19
+
+===== PDF第21页 =====
+
+类的操作：语法格式
+类与对象
+[可见性] 操作名 [(参数列表)] [:返回类型] [{约束
+特性}]
+操作名 参数列表
+：操作被调用时接收传递过来的参数值
+的变量。
+• 参数列表
+：指定了由操作返回的数据类型。• 返回类型
+返回类型
+20
+
+===== PDF第22页 =====
+
+类的操作：语法格式
+类与对象
+：描述该操作是否对于其他类可见。
+n + (公有 Public): 可被其他任何操作查看和使用；
+n -(私有Private): 仅在类内部可见;
+n #(受保护Protected): 供本类及其子类调用;
+[可见性] 操作名 [(参数列表)] [:返回类型] [{约束
+特性}]
+操作名 参数列表 返回类型
+21
+
+===== PDF第23页 =====
+
+操作设计
+操作要保护业务规则
+贫血写法 业务操作 保护的规则
+setStatus("APPROVED") approve(by, at) 当前状态、管理员权限、实验室
+状态和冲突
+setStart()/setEnd() TimeSlot.create(start, end) start < end，创建后保持有效
+service.cancel(id) reservation.cancel(by, at, 
+reason) 本人、开始前、合法状态迁移
+lab.setEnabled(false) lab.disable() 停用不删除或改写历史预约
+22
+
+===== PDF第24页 =====
+
+状态与行为
+预约状态由领域操作改变
+禁止public setStatus(String)绕过状态迁移和权限。
+PENDING
+APPROVED
+REJECTED
+CANCELLED
+approve()
+reject()
+cancel()
+cancel()
+REJECTED与CANCELLED为
+终态；
+禁止public setStatus(String)。
+23
+
+===== PDF第25页 =====
+
+类的作用域：对象作用域和类作用域
+类与对象
+对象作用域指的是此类的每个对象都有一个自己的
+副本，彼此不共享属性值；
+类
+类作用域指的是只有一个副本，类的所有对象共享
+此副本。即共享属性值；
+24
+
+===== PDF第26页 =====
+
+作用域
+对象作用域和类作用域
+内容 作用域 理由
+Reservation.status 对象作用域 每条预约状态不同
+TimeSlot.start/end 对象作用域 每个时间段取值不同
+ReservationStatus.APPR
+OVED 枚举常量/类层次 所有预约共享状态定义
+reservationCount 通常不建静态字段 持久化和并发环境中应查询统计
+25
+
+===== PDF第27页 =====
+
+类的识别
+从Spec的哪些证据识别对象
+证据 发现内容 继续验证
+术语、范围、角色 概念、身份和边界 是否需要保存、是否在范围内
+用例事件流 职责、协作者、输入和结果 职责应归属哪个对象
+业务规则、异常 状态、约束、值对象和策略 能否判真伪、是否跨对象
+验收样例 边界值与失败路径 模型能否解释结果
+26
+
+===== PDF第28页 =====
+
+类的识别
+类与对象的识别
+参考问题域中的术语；
+名词短语；（来自需求陈述）
+常识中的客观实体;（如参与者、事件和作用）
+CRC（类-责任-协作者）方法；（索引卡片）
+27
+
+===== PDF第29页 =====
+
+候选筛选
+名词只产生候选类
+需求词语 候选 筛选结果
+学生、教师 Student、Teacher 当前规则相同，合并为Applicant＋role
+预约申请 Reservation 保留：有身份、状态、生命周期和规则
+实验室 Laboratory 保留：编号、容量、启停状态和职责
+开始时间、结束时间 两个属性 组合为TimeSlot值对象
+审批、冲突检查 Approval、Checker 先作为职责/规则，不急于建类
+系统、页面、数据库 System、Page、Database 移出领域对象模型
+28
+
+===== PDF第30页 =====
+
+对象需要保存的信息；
+属性的识别
+类与对象的识别
+参考系统的职责；
+定语用的词汇；
+常识中的客观实体的特征；
+对象需要区别的状态；
+29
+
+===== PDF第31页 =====
+
+动作的识别
+类与对象的识别
+参考系统的职责；
+动词；
+对象需要保存的信息的处理方法；
+常识中的客观实体的功能；
+需要与其他对象发送的消息；
+30
+
+===== PDF第32页 =====
+
+CRC方法
+CRC：先确定责任与协作者
+Class 类 Responsibilities 责任 Collaborators 协作者
+Reservation 保持生命周期；提交、批准、拒绝、取消；
+判断冲突
+Applicant、Admin、Lab、
+TimeSlot
+TimeSlot 保证start<end；判断时段重叠 Reservation
+Laboratory 维护容量和启停状态；判断是否可接受预约 Reservation、Admin
+Applicant 提供申请人身份和角色 Reservation
+CRC写业务责任，不写“提供全部getter/setter”。
+31
+
+===== PDF第33页 =====
+
+候选对象
+候选对象登记与决定
+候选 决定 依据
+Reservation 实体 REQ-01～03；BR-01～08
+Laboratory 实体 REQ-01/02/04；BR-05/06
+TimeSlot 值对象 BR-01/02；按值相等并负责overlaps
+Applicant 实体/角色对象 REQ-01/03；BR-04
+Administrator 实体 REQ-02/04；BR-04/07
+Notification 删除 OUT-02明确不在范围
+32
+
+===== PDF第34页 =====
+
+类的关系
+类之间的关系要有业务含义
+关联 对象之间长期或业务上的结构联系 申请人 1 — 0..* 预约
+聚合/组合 整体—部分及生命周期语义 预约 ◆— 1 时间段（值对象）
+泛化 特殊类满足一般类契约 规则不同后再考虑学生/教师子类
+依赖 操作参数、返回值或临时使用 应用服务依赖仓储接口
+33
+
+===== PDF第35页 =====
+
+关联与多重性
+用业务语言解释多重性
+多重性标在对端：从一个对象看，对端允许有多少个。
+1 0..*
+提交
+0..* 1
+占用
+Applicant
+applicantId
+name
+role
+ 
+Reservation
+reservationId
+status
+ 
+Laboratory
+labId
+status
+ 
+读法：一条预约恰好属于1名申请人；
+一名申请人可以有0到多条预约。
+34
+
+===== PDF第36页 =====
+
+关联与多重性
+实验室预约的四条主要关联
+关联 多重性 业务含义
+Applicant—Reservation 1 ↔ 0..* 一条预约恰好一个申请人；申请人可有多条预约
+Laboratory—Reservation 1 ↔ 0..* 一条预约恰好一间实验室；实验室保留历史预约
+Reservation—TimeSlot 1 ↔ 1 一条预约恰好拥有一个时间段值
+Administrator—
+Reservation 0..1 ↔ 0..* 处理前可无管理员；处理后按BR-07记录
+35
+
+===== PDF第37页 =====
+
+对象图验证
+用对象图验证类图
+反例：一个Reservation连接两间Laboratory，违反BR-01与“1端”。
+提交
+ 预约
+时间
+s2026:Applicant
+applicantId = "S2026"
+role = STUDENT
+r1024:Reservation
+status = PENDING
+createdAt = 09-21 08:30
+labA301:Laboratory
+labId = "A301"
+status = ENABLED
+slot1:TimeSlot
+start = 2026-09-24 10:00
+end = 2026-09-24 11:00
+36
+
+===== PDF第38页 =====
+
+聚合与组合
+组合不是“关系很强”的装饰
+候选关系 处理 原因
+Laboratory ◆— Reservation 改普通关联 停用实验室不能级联删除预约，BR-
+05/06
+Reservation ◆— TimeSlot 可用组合/值对象 时间段由预约拥有，无独立共享身份
+“系统 ◆— 所有业务类” 删除 系统边界不是拥有全部对象生命周期
+的类
+37
+
+===== PDF第39页 =====
+
+泛化与依赖
+泛化与依赖不要提前设计
+问题 本轮决定
+Student、Teacher是否建子类 当前行为和规则相同，使用Applicant＋role
+何时再建立子类 出现已确认的差异状态或规则，例如教师免审批
+Repository、Controller、Database 属于后续设计/技术层，不进入分析对象模型
+Application Service 后续协调事务和仓储，不吞掉实体业务行为
+38
+
+===== PDF第40页 =====
+
+案例Spec
+实验室预约Spec：范围与非范围
+类型 内容
+范围 提交预约；取消本人预约；管理员审批；维护实验室信息与启停状态
+非范围 排课、门禁、考勤、设备借用、付费、消息推送、信用评价
+参与者 学生、教师（申请人角色）；管理员
+建模主体 校园实验室预约系统；认证和门禁系统不在本轮边界
+本页为教学示范基线；真实项目须记录来源、确认人和版本。
+39
+
+===== PDF第41页 =====
+
+案例Spec
+四项需求保持稳定编号
+需求 目标 用例 规则
+REQ-01 学生/教师提交预约 UC-01 BR-01/02/03/05/08
+REQ-02 管理员审批或拒绝预约 UC-02 BR-02/03/04/05/07/08
+REQ-03 申请人取消本人预约 UC-03 BR-03/04
+REQ-04 管理员维护实验室 UC-04 BR-05/06
+40
+
+===== PDF第42页 =====
+
+案例Spec
+结构、时间与并发规则
+规则 人工确认的业务约束
+BR-01 每个预约恰好关联1名申请人、1间实验室和1个有效时间段；开始时间必须早于
+结束时间。
+BR-02 同一实验室中，状态为PENDING或APPROVED的预约不得时间重叠；提交和审
+批时都要重新检查。相邻时段end=start不算重叠。
+BR-08 冲突检查与预约写入作为一个原子业务操作；并发的重叠申请至多一个成功。
+活动预约=PENDING或APPROVED；相邻时段end=start不重叠。
+41
+
+===== PDF第43页 =====
+
+案例Spec
+状态、权限与实验室规则
+规则 人工确认的业务约束
+BR-03 状态迁移仅允许：PENDING→APPROVED/REJECTED/CANCELLED，
+APPROVED→CANCELLED；REJECTED和CANCELLED为终态。
+BR-04 只有预约申请人可在开始前取消本人的PENDING或APPROVED预约；只有管理员可
+审批或拒绝PENDING预约。
+BR-05 停用实验室不能接受新预约，也不能批准待审批预约；已有历史预约记录必须保留。
+BR-06 实验室编号唯一、容量为正；启用或停用只改变实验室状态，不级联删除预约。
+BR-07 审批或拒绝后记录管理员、处理时间；拒绝必须填写原因。取消记录取消时间，可填
+写原因。
+42
+
+===== PDF第44页 =====
+
+案例Spec
+验收样例检查规则能否判真伪
+ID 条件 预期 规则
+AT-01 同实验室已有PENDING 10:00–11:00，再提交
+10:30–11:30 拒绝，指出时间冲突 BR-02
+AT-02 已有10:00–11:00，再提交11:00–12:00 允许进入后续校验 BR-02
+AT-03 学生尝试审批预约；甲取消乙的预约 均拒绝，状态不变 BR-04
+AT-04 管理员批准停用实验室的待审批预约 拒绝，预约仍为PENDING BR-05
+AT-05 批准、拒绝、取消后检查记录 状态、操作者、时间及原因符
+合规则 BR-03/07
+AT-06 两个并发请求提交同实验室重叠时段 至多一个成功，不产生双重占
+用 BR-08
+43
+
+===== PDF第45页 =====
+
+Spec一致性
+Spec逻辑检查：本轮已明确的决定
+潜在歧义 本轮统一口径
+教师是否免审批 否；学生和教师提交后都进入PENDING
+哪些预约参与冲突判断 PENDING和APPROVED；REJECTED/CANCELLED不占用
+停用实验室如何处理历史预约 禁止新提交和新批准；不删除或改写已有记录
+谁能取消 仅申请人在开始前取消本人的PENDING/APPROVED预约
+并发提交 冲突检查和写入必须原子化，重叠请求至多一个成功
+若真实需求与此不同，应先变更Spec，再修改模型。
+44
+
+===== PDF第46页 =====
+
+AI建模｜R1
+第一轮提示：生成待审查初稿
+输入 范围/非范围、REQ-01～04、BR-01～08、术语和AT-01～06
+输出 候选对象表、CRC、分析类图、关系/多重性说明、对象图正例
+限制 不得新增业务、技术框架或数据库表；缺口列为待确认
+追踪 每个类、属性、操作和关系标明REQ/BR依据
+状态 输出标记为R1待审查初稿，不生成代码
+45
+
+===== PDF第47页 =====
+
+AI建模｜R1
+R1：含对象模型幻觉的AI初稿
+红色E编号是审查标记；该图故意保留典型错误。
+1
+1
+1
+0..*
+全部逻辑
+User
++ id: String
++ role: String
++ get/set...
+Laboratory
++ id: String
++ reservations: List
++ delete()
+Reservation
++ studentId: String
++ teacherId: String
++ adminId: String
++ labId: String
++ start/end: String
++ status: String
++ get/set...
+«singleton»
+ReservationService
+- instance: ReservationService
++ submit()
++ approve()
++ cancel()
++ checkConflict()
++ updateLab()
++ notifyUser()
+E01
+E02 E03
+E04
+E05
+46
+
+===== PDF第48页 =====
+
+人工审查｜H1
+人工审查（1/2）：结构与关系
+ID 证据 问题与修正
+E01 BR-01 User—Reservation 1:1错误；改为Applicant 1↔0..* 
+Reservation
+E02 BR-01/04/07 多个角色ID无法表达关系；改对象关联
+E04 BR-05/06 Lab组合Reservation会误导级联删除；改普通关联
+E05 无需求依据 «singleton»是技术设计且难测试；移出分析模型
+47
+
+===== PDF第49页 =====
+
+人工审查｜H1
+人工审查（2/2）：职责与范围
+ID 证据 问题与修正
+E03 BR-02～08 万能Service导致贫血对象；把规则行为归还实体和值对象
+E06 BR-01/02/03 时间和状态用String；改TimeSlot与枚举
+E07 BR-03/04/05 通用set可绕过规则；改approve/reject/cancel/disable
+E08 OUT-02 notifyUser()臆造消息业务；删除
+E09 BR-07 遗漏审批人关联及处理时间/原因；补齐
+48
+
+===== PDF第50页 =====
+
+AI建模｜R2
+第二轮提示：只按审查单修订
+输入 冻结Spec v0.1＋R1原始输出＋E01～E09审查单
+保持 REQ、BR、AT和用例编号不变
+修订 逐项说明修改前、修改后、依据和影响
+输出 完整分析类图、对象图、CRC、约束说明和追踪矩阵
+边界 新技术建议单列；与Spec冲突时停止并标待确认
+49
+
+===== PDF第51页 =====
+
+AI建模｜R2
+R2：按Spec修订的分析对象模型
+类图是Spec骨架；跨对象冲突和并发仍由BR/AT约束。
+1 0..*提交
+ 0..* 1占用
+0..1
+0..*
+处理
+1
+1时间
+Applicant
+- applicantId: String
+- name: String
+- role: ApplicantRole
+ 
+Administrator
+- adminId: String
+- name: String
+ 
+Reservation
+- reservationId: String
+- status: ReservationStatus
+- createdAt: DateTime
+- reviewedAt: DateTime [0..1]
+- rejectionReason: String [0..1]
+- cancelledAt: DateTime [0..1]
+- cancellationReason: String [0..1]
++ submit()
++ approve(by, at)
++ reject(by, at, reason)
++ cancel(by, at, reason)
++ conflictsWith(other): Boolean
+Laboratory
+- labId: String
+- name: String
+- capacity: Integer
+- status: LabStatus
++ enable()
++ disable()
++ canAccept(): Boolean
+«value object»
+TimeSlot
+- start: DateTime
+- end: DateTime
++ overlaps(other): Boolean
+50
+
+===== PDF第52页 =====
+
+追踪与验收
+模型、规则和验收形成证据链
+需求 对象/职责 关键规则 验收
+REQ-01 Applicant、Reservation、Lab、
+TimeSlot；submit BR-01/02/05/08 AT-01/02/06
+REQ-02 Administrator—Reservation；
+approve/reject BR-03/04/05/07/08 AT-03/04/05/06
+REQ-03 Applicant—Reservation；
+cancel BR-03/04 AT-03/05
+REQ-04 Administrator、Laboratory；
+enable/disable BR-05/06 AT-04
+反向检查 图中每个类、属性、操作和关系 必须有REQ/BR依据 无依据则删除或待确认
+51
+
+===== PDF第53页 =====
+
+OOA → OOD
+从分析对象模型进入设计类图
+AI生成Java前，应输入分析模型、设计职责、文本约束和验收。
+«boundary»
+ReservationA
+PI
+«control»
+ReservationA
+pplication
+«entity»
+Reservation / 
+Laboratory
+«interface»
+ReservationR
+epository
+应用层负责协调；实体与值对象保持业务不变量；仓储负责持久化。
+这一层属于后续OOD，不要反向污染分析类图。
+52
+
+===== PDF第54页 =====
+
+课堂实践
+项目任务：提交可复查的对象模型
+步骤 本组产出
+1 选一个关键用例，写出候选对象及REQ/BR编号
+2 删除或合并一个仅因名词出现而产生的伪类
+3 为核心对象写两个业务职责和一个受保护的不变量
+4 补一条关联及多重性，用一句业务话解释
+5 同伴指出一处缺证据、贫血对象或关系幻觉
+提交物：候选对象表＋CRC＋R1/H1/R2＋追踪矩阵＋人工修改记录。
+53
+
+===== PDF第55页 =====
+
+小 结
+本课结论 退出卡
+对象模型表达身份、状态、职责、关系和约束 为什么Lab与Reservation不应使用组合？
+名词/动词只产生候选，CRC和Spec负责筛选 教师自动批准属于模型修正还是业务变更？
+AI生成R1，人用证据审查，AI按清单生成R2 写出本组一个核心类及其关键业务职责
+完整Spec仍保留文本规则和验收 答案必须引用REQ、BR或AT编号
+模型正确性由提交人负责；AI不能批准业务规则。
+54

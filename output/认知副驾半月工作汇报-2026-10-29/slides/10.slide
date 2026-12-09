@@ -1,0 +1,63 @@
+<Slide style={{ width: 1280, height: 720, padding: 56, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Box style={{ width: 4, height: 22, background: '#1E4FA8' }} />
+        <Text style={{ fontSize: 13, color: '#8B97A8', letterSpacing: 1 }}>事四 · 让它能自己跑</Text>
+    </Box>
+
+    <Text style={{ fontSize: 33, fontWeight: 'bold', color: '#1A2230', marginTop: 12 }}>换台干净机器，它也能跑起来</Text>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 24, flex: 1 }}>
+
+        <Box style={{ flexDirection: 'column', width: 470 }}>
+
+            <Text style={{ fontSize: 15, color: '#4A5568', lineHeight: 1.75 }}>
+                代码推到 GitHub，第一次自动跑就红了。原因很朴素：有两个库一直没写进依赖清单 —— 本机早就装好了，所以从来不报错；换台干净机器，第一次跑就炸。
+            </Text>
+
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 14, lineHeight: 1.75 }}>
+                第三个问题更隐蔽：忽略规则写得太宽，把测试数据一起忽略了。本机天天通过，干净检出直接 6 项报错。
+            </Text>
+
+            <Box style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid #E5E7EB' }}>
+                <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.7 }}>
+                    顺手补了一份「模型能碰什么」的清单：能调哪些工具、读哪些文件、上哪些网站、用哪些密钥，四类边界写死，一条命令能查出来。
+                </Text>
+                <Text style={{ fontSize: 14, color: '#1A2230', marginTop: 10, lineHeight: 1.7 }}>
+                    现在提交前会自动跑一遍，跑不过就提交不了。
+                </Text>
+            </Box>
+
+        </Box>
+
+        <Box style={{ flexDirection: 'column', gap: 14, width: 590, flexShrink: 0 }}>
+
+            <Box style={{ flexDirection: 'row', gap: 14, paddingTop: 22, paddingBottom: 22, paddingLeft: 24, paddingRight: 24, background: '#FDF3F3', border: '1px solid #F1D4D2', borderRadius: 4 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#D9534F' }}>×</Text>
+                <Box style={{ flexDirection: 'column', flex: 1 }}>
+                    <Text style={{ fontSize: 18, fontWeight: "bold", color: "#1A2230" }}>第一次：缺两个依赖</Text>
+                    <Text style={{ fontSize: 13, color: '#4A5568', marginTop: 6 }}>numpy、bs4 从来没写进 pyproject，本机一直有，所以一直没暴露</Text>
+                </Box>
+            </Box>
+
+            <Box style={{ flexDirection: 'row', gap: 14, paddingTop: 22, paddingBottom: 22, paddingLeft: 24, paddingRight: 24, background: '#FDF3F3', border: '1px solid #F1D4D2', borderRadius: 4 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#D9534F' }}>×</Text>
+                <Box style={{ flexDirection: 'column', flex: 1 }}>
+                    <Text style={{ fontSize: 18, fontWeight: "bold", color: "#1A2230" }}>第二次：测试数据被忽略</Text>
+                    <Text style={{ fontSize: 13, color: '#4A5568', marginTop: 6 }}>忽略规则少了个前导斜杠，把测试用的数据文件一起挡在仓库外，干净检出 6 项报错</Text>
+                </Box>
+            </Box>
+
+            <Box style={{ flexDirection: 'row', gap: 14, paddingTop: 22, paddingBottom: 22, paddingLeft: 24, paddingRight: 24, background: '#F2F7FD', border: '1px solid #D3E2F5', borderRadius: 4 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>✓</Text>
+                <Box style={{ flexDirection: 'column', flex: 1 }}>
+                    <Text style={{ fontSize: 18, fontWeight: "bold", color: "#1A2230" }}>第三次：全绿</Text>
+                    <Text style={{ fontSize: 13, color: '#4A5568', marginTop: 6 }}>1036 项测试全部通过，原来报错的 6 项现在真跑且全过</Text>
+                </Box>
+            </Box>
+
+        </Box>
+
+    </Box>
+
+</Slide>

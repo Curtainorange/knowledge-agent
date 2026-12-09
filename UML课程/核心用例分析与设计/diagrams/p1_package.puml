@@ -1,0 +1,30 @@
+@startuml
+!include _style.puml
+' 包图：分层结构与两用例的依赖链
+' 规则：依赖只允许由外向内（web → api → agent → domain / llm / retrieval）；
+' 唯一允许的反向是 workers → agent（后台任务回调，运行期解耦），用红线单独标出。
+' 包内文件清单写在文档的「包职责表」，图上只留包名，避免标签把布局撑散。
+skinparam defaultFontSize 15
+skinparam packageFontSize 15
+skinparam nodesep 26
+skinparam ranksep 50
+
+package "浏览器端 · web" as WEB
+package "接口层 · app/api" as API
+package "应用层 · app/agent" as AGENT
+package "领域层 · app/domain" as DOMAIN
+package "模型访问 · app/llm" as LLM
+package "检索 · app/retrieval" as RET
+package "横切 · feedback / workers / core" as CROSS
+
+WEB ..> API : HTTP / JSON
+API ..> AGENT : 调用用例
+AGENT ..> DOMAIN : 读写领域对象
+AGENT ..> LLM : 判定 / 生成
+AGENT ..> RET : 取上下文
+AGENT -down-> CROSS : 埋事件 / 入队
+DOMAIN ..> CROSS : 配置
+LLM ..> CROSS : 配置 · 密钥
+CROSS -[#B03A2E]up-> AGENT : 后台回调
+
+@enduml

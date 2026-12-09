@@ -1,0 +1,96 @@
+@startuml
+!include _style.puml
+' 概念类图（一）：UC-L2 观点冲突检测与裁定
+' 概念层：只写业务名词与业务规则，不出现仓储 / 网关 / 数据库等技术词汇
+' 业务规则写在文档正文 1.4 节，图上不重复（note 会把布局撑歪）
+skinparam defaultFontSize 16
+skinparam classFontSize 16
+skinparam classAttributeFontSize 14
+skinparam nodesep 30
+skinparam ranksep 52
+
+class "学习者" as Learner {
+  学习者标识
+  昵称
+}
+class "知识条目" as Item {
+  条目标题
+  主题标签
+  来源类型
+  主张提取时间
+}
+class "主张" as Claim {
+  陈述
+  主题
+  极性（赞成 / 中性 / 反对）
+  强度
+  置信度
+}
+class "主张对" as Pair {
+  对键（两主张标识排序拼接）
+  相似度
+}
+class "判定记录" as Judgment {
+  关系结论
+  冲突类型
+  模型置信度
+  校准置信度
+  判定明细
+  判定时间
+}
+class "复核结论" as Review {
+  终判关系
+  维持理由
+  推翻理由
+}
+class "冲突" as Conflict {
+  冲突类型
+  置信度
+  冲突细节
+  建议动作
+  撤回时间
+}
+class "归因" as Attribution {
+  分歧性质
+  前者背景 / 后者背景
+  前者前提 / 后者前提
+  前者边界 / 后者边界
+  场景指引（场景·听谁·理由）
+  自验判据（问题·如何验证）
+  归因时间
+}
+class "反馈事件" as Feedback {
+  原状态
+  新状态
+  发生时间
+}
+enum "关系结论" as Relation {
+  矛盾
+  互补
+  断层
+  无关
+}
+enum "用户状态" as UserState {
+  待处理
+  已忽略
+  已采纳
+}
+
+' 关联名与基数一律不画在图上：
+' 1) ortho 走线下，标签只能落在两个类框之间的窄缝里，必然压住框内文字；
+' 2) 短横边标两端多重性会被叠成「10..*」，读起来反而是错的。
+' 关联含义、基数、导航方向全部列在文档的「基数与导航」表里。
+Learner -down-> Item
+Learner -right-> Conflict
+Item *-down-> Claim
+Claim -right- Pair
+Pair -down-> Judgment
+Judgment -down-> Review
+Judgment -left- Conflict
+Judgment -right-> Relation
+Conflict -right-> Claim
+Conflict -down-> UserState
+Conflict -down-> Attribution
+Conflict -down-> Feedback
+
+@enduml

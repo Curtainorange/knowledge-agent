@@ -1,0 +1,79 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>门禁挂在两个触发点：提交前与推送后</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>03 · Harness</Text>
+    </Box>
+
+    <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 20, lineHeight: 1.5 }}>
+        写进约定文件的东西只有两种结局：有人执行，或者形同不存在。所以同一套检查挂在两处自动触发。
+    </Text>
+
+    <Box style={{ flexDirection: 'row', marginTop: 18, gap: 32 }}>
+
+        <Box style={{ flexDirection: 'column', width: 564, height: 190, border: '1px solid #D6DCE5', borderTop: '3px solid #3D7BD9', padding: 20 }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>提交前 · 本地钩子</Text>
+                <Text style={{ fontSize: 13, color: '#3D7BD9', background: '#E8EFF8', paddingLeft: 8, paddingRight: 8, paddingTop: 3, paddingBottom: 3 }}>约 2 秒</Text>
+            </Box>
+            <Text style={{ fontSize: 14, color: '#8B97A8', marginTop: 8, fontFamily: 'Consolas, monospace' }}>.githooks / pre-commit</Text>
+            <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 12, lineHeight: 1.7 }}>
+                可触达面检查<br />
+                八项 harness 专属测试<br />
+                缺 python 或 pytest 时明确跳过并打印原因
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', width: 564, height: 190, border: '1px solid #D6DCE5', borderTop: '3px solid #1E4FA8', padding: 20 }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>推送后 · CI</Text>
+                <Text style={{ fontSize: 13, color: '#1E4FA8', background: '#E8EFF8', paddingLeft: 8, paddingRight: 8, paddingTop: 3, paddingBottom: 3 }}>38 秒全绿</Text>
+            </Box>
+            <Text style={{ fontSize: 14, color: '#8B97A8', marginTop: 8, fontFamily: 'Consolas, monospace' }}>.github / workflows / ci.yml</Text>
+            <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 12, lineHeight: 1.7 }}>
+                push main · 任何 PR · 手动触发<br />
+                门禁 → 全量 pytest → node --check<br />
+                三个 KEY 显式置空，防止误调真实模型
+            </Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'column', marginTop: 24 }}>
+
+        <Box style={{ flexDirection: 'row', paddingBottom: 10, borderBottom: '1px solid #E5E7EB' }}>
+            <Text style={{ width: 250, fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>行尾也能让钩子坏掉</Text>
+            <Text style={{ flex: 1, fontSize: 16, color: '#4A5568', lineHeight: 1.55 }}>
+                本机 core.autocrlf = true，shell 脚本检出即变 CRLF，sh 会把 \r 当成命令的一部分。已用 .gitattributes 把钩子与 workflow 钉成 LF。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', paddingTop: 10, paddingBottom: 10, borderBottom: '1px solid #E5E7EB' }}>
+            <Text style={{ width: 250, fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>不假装通过</Text>
+            <Text style={{ flex: 1, fontSize: 16, color: '#4A5568', lineHeight: 1.55 }}>
+                找不到解释器就明确跳过并说明原因。把环境问题说成「已检查通过」，比不检查更危险——它会让人以为有保护。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', paddingTop: 13 }}>
+            <Text style={{ width: 250, fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>负向实测过一遍</Text>
+            <Text style={{ flex: 1, fontSize: 16, color: '#4A5568', lineHeight: 1.55 }}>
+                手动塞一个未登记的出网主机进模型层，钩子退出码变 1 并打印修法；删掉后转 0。没做过负向测试的门禁，等于没装。
+            </Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14, height: 50, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 28, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            两处跑的是同一个脚本、同一套测试。本地绿、远端红，先查环境，别急着改代码。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>18 / 32</Text>
+    </Box>
+
+</Slide>

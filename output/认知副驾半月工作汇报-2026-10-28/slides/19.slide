@@ -1,0 +1,80 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>CI 第一次跑，两次失败换来一个真原因</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>03 · CI</Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 22, gap: 24 }}>
+
+        <Box style={{ flexDirection: 'column', width: 304, height: 152, background: '#F7F9FC', border: '1px solid #D6DCE5', padding: 18 }}>
+            <Text style={{ fontSize: 14, color: '#8B97A8', letterSpacing: 1 }}>第 1 次</Text>
+            <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#1A2230', marginTop: 8 }}>exit 4</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8, lineHeight: 1.5 }}>
+                pytest 用法错误。日志接口要 admin 权限，403，拿不到失败原因。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', width: 504, height: 152, background: '#E8EFF8', border: '1px solid #B5D4F4', padding: 18 }}>
+            <Text style={{ fontSize: 14, color: '#3D7BD9', letterSpacing: 1 }}>第 2 次 · 改了 CI 本身</Text>
+            <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#1E4FA8', marginTop: 8 }}>先让 CI 自己把原因说出来</Text>
+            <Text style={{ fontSize: 15, color: '#1A2230', marginTop: 8, lineHeight: 1.5 }}>
+                失败时把 FAILED / ERROR 行与尾部 20 行写成 check-run 注解——注解公开可读，不需要 token 也能看到。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', width: 304, height: 152, background: '#F7F9FC', border: '1px solid #D6DCE5', padding: 18 }}>
+            <Text style={{ fontSize: 14, color: '#8B97A8', letterSpacing: 1 }}>第 3 次</Text>
+            <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#1E4FA8', marginTop: 8 }}>success</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8, lineHeight: 1.5 }}>
+                38 秒，7 步全过，含 Linux 上真跑的 node --check。
+            </Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'column', marginTop: 20, background: '#F7F9FC', border: '1px solid #E5E7EB', padding: 16 }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8', letterSpacing: 1 }}>注解里读到的真实调用链</Text>
+        <Text style={{ fontSize: 15, color: '#1A2230', marginTop: 8, fontFamily: 'Consolas, monospace' }}>
+            conftest → app.main → endpoints.books → books.service → books.parser:20 → from bs4 import BeautifulSoup
+        </Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 18, height: 190 }}>
+
+        <Box style={{ flexDirection: 'column', width: 560, paddingRight: 34, borderRight: '1px solid #D6DCE5' }}>
+            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>根因：声明里从来没有 bs4</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 10, lineHeight: 1.55 }}>
+                beautifulsoup4 一直没写进 pyproject，而 parser.py 的文档字符串还写着「已装依赖 bs4」。
+                本机 anaconda 自带，所以本地永远绿；干净环境 conftest 一加载就 ImportError。
+            </Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 10, lineHeight: 1.55 }}>
+                同一个病根的另一个受害者是 <span style={{ fontFamily: 'Consolas, monospace', color: '#1E4FA8' }}>numpy</span>：embedding.py 顶层就 import，属隐式运行时依赖。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flex: 1, paddingLeft: 34 }}>
+            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>补的检查：依赖也要静态校验</Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 10, lineHeight: 1.55 }}>
+                新增一项测试：app/ 里<span style={{ fontWeight: 'bold', color: '#1E4FA8' }}>顶层</span> import 的第三方包必须在 dependencies 里声明。
+            </Text>
+            <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 10, lineHeight: 1.55 }}>
+                函数内 import 与 try/except ImportError 的跳过——那是有意的可选依赖。模块名到发行包名用 packages_distributions() 反查，按 PEP 503 归一化。
+            </Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10, height: 50, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 28, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            两次失败是同一个病根：本机什么都装了，缺声明暴露不出来。补检查比补依赖更要紧。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>19 / 32</Text>
+    </Box>
+
+</Slide>

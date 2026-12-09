@@ -1,0 +1,66 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>检索：关键词通道从重叠率换成 BM25</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>02 · Evidence</Text>
+    </Box>
+
+    <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 20, lineHeight: 1.5 }}>
+        混合检索 = dense（bge 余弦）+ sparse（BM25）+ RRF 融合。dense 不变，这次换的是 sparse 这一路的打分方式。
+    </Text>
+
+    <Box style={{ marginTop: 18, width: 1160, height: 244 }}>
+        <Table
+            style={{ width: 1160, height: 244 }}
+            defaultTextStyle={{ fontSize: 16, textAlign: 'left', color: '#1A2230' }}
+            defaultCellStyle={{
+                border: { bottom: { width: 1, color: '#E5E7EB' } },
+                paddingLeft: 14,
+            }}
+            cells={[
+                [
+                    { text: '机制', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#E8EFF8' }, paddingLeft: 14 } },
+                    { text: 'overlap（旧）', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#E8EFF8' }, paddingLeft: 14 } },
+                    { text: 'BM25（现）', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#E8EFF8' }, paddingLeft: 14 } },
+                    { text: '修掉的是什么', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#E8EFF8' }, paddingLeft: 14 } },
+                ],
+                ['8 条讲「数据库」+ 1 条讲「索引」', '罕见词条目进不了 top3', '罕见词排第 1', '罕见词权重被显式建模'],
+                ['短卡片 vs 3000 字长文', '并列 0.4，毫无区分', '0.313 vs 0.129', '长文不再被长度稀释'],
+                ['词频 10 次 vs 2 次', '完全不看词频', '1.52 倍（非 5 倍）', '词频饱和，堆关键词不再刷分'],
+            ]}
+        />
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 22, height: 140 }}>
+
+        <Box style={{ flexDirection: 'column', width: 620, paddingRight: 34, borderRight: '1px solid #D6DCE5' }}>
+            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>评估集上一分没涨</Text>
+            <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 8, lineHeight: 1.65 }}>
+                两种打分都是 recall@1 = 0.812、recall@5 = 1.000。16 条查询词面高度重叠，测不出高下。
+                这组数据只负责一件事：<span style={{ fontWeight: 'bold', color: '#1E4FA8' }}>不许退步</span>。区分度在上面那三组构造用例里。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flex: 1, paddingLeft: 34 }}>
+            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>倒排索引有三处要同步维护</Text>
+            <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 8, lineHeight: 1.65 }}>
+                upsert、delete、冷启动回填。回填漏一处，重启之后关键词通道就召空了——而 dense 通道照常工作，
+                看起来「检索还行」，只是悄悄少了一半能力。
+            </Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, height: 54, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 30, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            换 BM25 不是为了提分。是为了让「罕见词、长文稀释、关键词堆砌」这三种错有确定的处理方式。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>15 / 32</Text>
+    </Box>
+
+</Slide>

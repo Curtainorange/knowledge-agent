@@ -1,0 +1,31 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 6 }}>
+        <Box style={{ width: 26, height: 6, background: '#1E4FA8' }} />
+        <Text style={{ fontSize: 15, color: '#1E4FA8', letterSpacing: 3 }}>COGNITIVE COPILOT · 半月工作纪要</Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 58, gap: 26 }}>
+        <Box style={{ width: 5, height: 182, background: '#1E4FA8' }} />
+        <Box style={{ flexDirection: 'column', gap: 16 }}>
+            <Text style={{ fontSize: 62, fontWeight: 'bold', color: '#1A2230', lineHeight: 1.16 }}>认知副驾 · 半月工作纪要</Text>
+            <Text style={{ fontSize: 32, color: '#3D7BD9', fontFamily: 'Georgia, serif', lineHeight: 1.2 }}>Two Weeks of Engineering</Text>
+        </Box>
+    </Box>
+
+    <Text style={{ fontSize: 22, color: '#4A5568', marginTop: 36, lineHeight: 1.5 }}>
+        2026.10.13 – 10.28 ｜ 从功能落地，到依据链、交付门禁与真机验收
+    </Text>
+
+    <Box style={{ marginTop: 'auto' }}>
+        <Box style={{ height: 1, background: '#D6DCE5', width: '100%', marginBottom: 18 }} />
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+            <Box style={{ flexDirection: 'column', gap: 6 }}>
+                <Text style={{ fontSize: 15, color: '#8B97A8' }}>汇报人　周宇航</Text>
+                <Text style={{ fontSize: 15, color: '#8B97A8' }}>汇报对象　指导教师</Text>
+            </Box>
+            <Text style={{ fontSize: 15, color: '#8B97A8' }}>2026 年 10 月 28 日</Text>
+        </Box>
+    </Box>
+
+</Slide>

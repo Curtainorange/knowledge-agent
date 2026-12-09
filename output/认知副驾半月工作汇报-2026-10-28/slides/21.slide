@@ -1,0 +1,13 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'row', alignItems: 'center', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Text style={{ fontSize: 200, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif', lineHeight: 1, width: 250 }}>04</Text>
+
+    <Box style={{ width: 1, height: 168, background: '#D6DCE5', marginLeft: 44, marginRight: 56 }} />
+
+    <Box style={{ flexDirection: 'column', flex: 1 }}>
+        <Text style={{ fontSize: 50, fontWeight: 'bold', color: '#1A2230', lineHeight: 1.2 }}>真机与阅读器</Text>
+        <Text style={{ fontSize: 19, color: '#3D7BD9', marginTop: 16, letterSpacing: 1 }}>Field Verification and Reader</Text>
+        <Text style={{ fontSize: 17, color: '#8B97A8', marginTop: 30 }}>375 视口　·　包含块　·　键盘补偿　·　页码映射　·　排版主题　·　原文检索</Text>
+    </Box>
+
+</Slide>

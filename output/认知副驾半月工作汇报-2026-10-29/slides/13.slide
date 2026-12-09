@@ -1,0 +1,28 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
+        <Box style={{ width: 24, height: 5, background: '#1E4FA8' }} />
+        <Text style={{ fontSize: 14, color: '#1E4FA8', letterSpacing: 3 }}>小结</Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 110, gap: 28 }}>
+        <Box style={{ width: 6, height: 150, background: '#1E4FA8' }} />
+        <Box style={{ flexDirection: 'column', gap: 18 }}>
+            <Text style={{ fontSize: 46, fontWeight: 'bold', color: '#1A2230', lineHeight: 1.25 }}>能拿出依据，才算真的做出来了</Text>
+            <Text style={{ fontSize: 20, color: '#3D7BD9', lineHeight: 1.4 }}>否则只是「看起来能跑」</Text>
+        </Box>
+    </Box>
+
+    <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 46, lineHeight: 1.8 }}>
+        本页所有界面图，都是本地数据库里的真实数据、真实浏览器渲染截出来的，没有画示意图。
+    </Text>
+
+    <Box style={{ marginTop: 'auto' }}>
+        <Box style={{ height: 1, background: '#E5E7EB', width: '100%', marginBottom: 16 }} />
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+            <Text style={{ fontSize: 15, color: '#8B97A8' }}>认知副驾 · 半月工作汇报</Text>
+            <Text style={{ fontSize: 15, color: '#8B97A8' }}>2026 年 10 月 29 日</Text>
+        </Box>
+    </Box>
+
+</Slide>

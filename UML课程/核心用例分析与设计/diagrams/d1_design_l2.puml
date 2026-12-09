@@ -1,0 +1,50 @@
+@startuml
+!include _style.puml
+' 设计类图（一）：UC-L2 的控制类与判定端口
+' 只回答"谁指挥谁"：边界 → 控制 → 模型网关 / 质量工具。
+' 仓储与其余端口见 d2，实体与值对象见 d3（拆图只为一页放得下、字号不糊）
+skinparam defaultFontSize 14
+skinparam classFontSize 15
+skinparam classAttributeFontSize 12
+skinparam nodesep 40
+skinparam ranksep 58
+
+class "L2Endpoint" <<boundary>> {
+  + scan(token, userId) : L2ScanResponse
+  + listConflicts(token, state)
+  + setConflictState(token, id, state)
+  + rejudge(token, pairKey)
+  + attributeConflict(token, id)
+}
+
+class "L2Orchestrator" <<control>> {
+  - gateway : ModelGateway
+  - session : Session
+  - embedding : EmbeddingModel
+  + scan(userId) : L2ScanResult
+  + decideConflict(userId, conflictId, state)
+  + rejudgePair(userId, pairKey) : RejudgeResult
+  - judgePair(a, b, titles) : Judgment
+  - applyVerdict(...) : void
+  - reviewPair(...) : FinalVerdict
+  - runReviews(...) : void
+  - notifyConflict(...) : void
+}
+
+interface "ModelGateway" <<gateway>> {
+  + chat(taskType, messages, jsonModel) : Completion
+}
+
+class "L2JudgeQuality" <<utility>> {
+  + calibrate(raw, signals) : float
+  + needsReview(relation, conf, lo, hi) : bool
+  + mergeReview(...) : FinalVerdict
+}
+
+L2Endpoint --> L2Orchestrator : 转发
+L2Orchestrator --> ModelGateway : 提取 / 判定 / 复核
+L2Orchestrator ..> L2JudgeQuality : 校准与合议
+
+
+
+@enduml

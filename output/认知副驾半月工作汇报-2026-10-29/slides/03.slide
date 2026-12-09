@@ -1,0 +1,54 @@
+<Slide style={{ width: 1280, height: 720, padding: 56, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Box style={{ width: 4, height: 22, background: '#1E4FA8' }} />
+        <Text style={{ fontSize: 13, color: '#8B97A8', letterSpacing: 1 }}>事一 · 让建议有依据</Text>
+    </Box>
+
+    <Text style={{ fontSize: 33, fontWeight: 'bold', color: '#1A2230', marginTop: 12 }}>诊断不再只甩结论，它得先说清「为什么」</Text>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 24, flex: 1 }}>
+
+        <Box style={{ flexDirection: 'column', width: 374 }}>
+
+            <Text style={{ fontSize: 15, color: '#4A5568', lineHeight: 1.75 }}>
+                像「高收藏低完成」这种判断，以前是直接给建议就完了。现在它必须先交代三件事：
+            </Text>
+
+            <Box style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
+                <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#1E4FA8' }}>①</Text>
+                <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.65, flex: 1 }}>
+                    你最近做了什么 —— 两周学了 2 次，比上两周少
+                </Text>
+            </Box>
+
+            <Box style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+                <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#1E4FA8' }}>②</Text>
+                <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.65, flex: 1 }}>
+                    我凭什么这么判 —— 22 条收藏只读完 2 条
+                </Text>
+            </Box>
+
+            <Box style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+                <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#1E4FA8' }}>③</Text>
+                <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.65, flex: 1 }}>
+                    有多大把握 —— 置信度 25%，样本少它就直说少
+                </Text>
+            </Box>
+
+            <Box style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid #E5E7EB' }}>
+                <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.7 }}>
+                    结论下面挂着一条条推理，每条都能对回行为数据。没把握的时候，它宁可不说话 —— 给一个错的解释，不如空着让你自己判断。
+                </Text>
+            </Box>
+
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flexShrink: 0 }}>
+            <Image src="assets/l5.png" style={{ width: 752, height: 470, border: '1px solid #E5E7EB', borderRadius: 4 }} />
+            <Text style={{ fontSize: 13, color: "#8B97A8", marginTop: 10 }}>真实界面 · 学习健康诊断（本地账号数据）</Text>
+        </Box>
+
+    </Box>
+
+</Slide>

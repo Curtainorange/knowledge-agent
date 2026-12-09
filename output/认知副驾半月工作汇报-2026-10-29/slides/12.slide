@@ -1,0 +1,54 @@
+<Slide style={{ width: 1280, height: 720, padding: 56, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Box style={{ width: 4, height: 22, background: '#1E4FA8' }} />
+        <Text style={{ fontSize: 13, color: '#8B97A8', letterSpacing: 1 }}>接下来的事</Text>
+    </Box>
+
+    <Text style={{ fontSize: 33, fontWeight: 'bold', color: '#1A2230', marginTop: 12 }}>还没做完的，四件</Text>
+
+    <Box style={{ flexDirection: 'column', marginTop: 26, flex: 1, justifyContent: 'center' }}>
+
+        <Box style={{ flexDirection: 'row', gap: 18, paddingTop: 22, paddingBottom: 22, borderBottom: '1px solid #E5E7EB' }}>
+            <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#CBD8EC', width: 28 }}>01</Text>
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 18, color: '#1A2230' }}>读书流程还没并进主线</Text>
+                <Text style={{ fontSize: 15, color: "#4A5568", marginTop: 8, lineHeight: 1.75 }}>
+                    分支还挂在外面，《把时间当作朋友》也还没真跑一遍 —— 跑一轮大约 0.17 元，等你说可以再跑。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', gap: 18, paddingTop: 22, paddingBottom: 22, borderBottom: '1px solid #E5E7EB' }}>
+            <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#CBD8EC', width: 28 }}>02</Text>
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 18, color: '#1A2230' }}>熔断之后只能换库重来</Text>
+                <Text style={{ fontSize: 15, color: "#4A5568", marginTop: 8, lineHeight: 1.75 }}>
+                    计数只存在状态库里，重试命令不会清零 —— 缺一个「清零重来」的开关，得补上。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', gap: 18, paddingTop: 22, paddingBottom: 22, borderBottom: '1px solid #E5E7EB' }}>
+            <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#CBD8EC', width: 28 }}>03</Text>
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 18, color: '#1A2230' }}>iPhone 还没真机验过</Text>
+                <Text style={{ fontSize: 15, color: "#4A5568", marginTop: 8, lineHeight: 1.75 }}>
+                    安卓已经验了。iOS 那三样 —— 安全区的真实像素、键盘弹起的实际取值、主屏图标 —— 到现在还是空的。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', gap: 18, paddingTop: 22 }}>
+            <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#CBD8EC', width: 28 }}>04</Text>
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 18, color: '#1A2230' }}>阅读器还有两件待定</Text>
+                <Text style={{ fontSize: 15, color: "#4A5568", marginTop: 8, lineHeight: 1.75 }}>
+                    换一个更稳的解析引擎、把表格还原出来 —— 这两件要不要做，等你拍板。
+                </Text>
+            </Box>
+        </Box>
+
+    </Box>
+
+</Slide>

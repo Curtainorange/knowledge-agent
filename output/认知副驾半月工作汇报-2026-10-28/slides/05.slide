@@ -1,0 +1,76 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>四个维度的量化变化</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>01 · Overview</Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 22, height: 160, alignItems: 'center' }}>
+
+        <Box style={{ flexDirection: 'column', width: 330 }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+                <Text style={{ fontSize: 76, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif', lineHeight: 1 }}>69</Text>
+                <Text style={{ fontSize: 18, color: '#4A5568', marginLeft: 10, marginBottom: 8 }}>次提交</Text>
+            </Box>
+            <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 12 }}>分布在 6 个工作日，非连续推进</Text>
+        </Box>
+
+        <Box style={{ width: 1, height: 108, background: '#D6DCE5', marginRight: 40 }} />
+
+        <Box style={{ flexDirection: 'column', width: 420 }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+                <Text style={{ fontSize: 76, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif', lineHeight: 1 }}>1036</Text>
+                <Text style={{ fontSize: 18, color: '#4A5568', marginLeft: 10, marginBottom: 8 }}>项测试全绿</Text>
+            </Box>
+            <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 12 }}>起点 680 项，净增 <span style={{ fontWeight: 'bold', color: '#1E4FA8' }}>356</span> 项</Text>
+        </Box>
+
+        <Box style={{ width: 1, height: 108, background: '#D6DCE5', marginRight: 40 }} />
+
+        <Box style={{ flexDirection: 'column', flex: 1 }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+                <Text style={{ fontSize: 76, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif', lineHeight: 1 }}>8</Text>
+                <Text style={{ fontSize: 18, color: '#4A5568', marginLeft: 10, marginBottom: 8 }}>个迁移版本</Text>
+            </Box>
+            <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 12 }}>0015 走到 0023，全部带备份</Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ marginTop: 28, width: 1160, height: 246 }}>
+        <Table
+            style={{ width: 1160, height: 246 }}
+            defaultTextStyle={{ fontSize: 17, textAlign: 'left', color: '#1A2230' }}
+            defaultCellStyle={{
+                border: { bottom: { width: 1, color: '#E5E7EB' } },
+                paddingLeft: 14,
+            }}
+            cells={[
+                [
+                    { text: '维度', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#E8EFF8' }, paddingLeft: 14 } },
+                    { text: '10-13 起点', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#E8EFF8' }, paddingLeft: 14 } },
+                    { text: '10-28 现状', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#E8EFF8' }, paddingLeft: 14 } },
+                    { text: '变化与判断', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#E8EFF8' }, paddingLeft: 14 } },
+                ],
+                ['测试用例', '680 项', '1036 项', '净增 356 项，可验证面明显变宽'],
+                ['数据库迁移', '0015', '0023', '8 次结构变更，改库前一律先备份'],
+                ['交付门禁', '无', '脚本 + 提交钩子 + CI', '从「靠记得跑」变成「一定会跑」'],
+                ['对话接入能力', '10 项', '10 项', '本半月不增能力，只补质量与边界'],
+                ['代码内 TODO 标记', '0 处', '0 处', '剩余待办都在文档层，不在代码里'],
+            ]}
+        />
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 20, height: 50, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 30, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            356 项测试是这半月最实的一项产出：它让「改坏了」在合并前被发现，而不是等用户撞上。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>05 / 32</Text>
+    </Box>
+
+</Slide>

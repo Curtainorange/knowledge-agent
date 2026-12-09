@@ -1,0 +1,61 @@
+@startuml
+title 对象图验证：正例（AT-L2-01）与越权反例（TABLE 8 / AT-L2-04）
+skinparam dpi 200
+skinparam object {
+  BackgroundColor #F4F9F4
+  BorderColor #1E8449
+  FontSize 12
+}
+skinparam note {
+  BackgroundColor #EAFAF1
+  BorderColor #1E8449
+}
+
+object "u1:Learner" as u1
+u1 : userId = "u1"
+u1 : role = LEARNER
+
+object "i1:KnowledgeItem" as i1
+i1 : itemId = "i1"
+
+object "c1:Claim" as c1
+c1 : claimId = "c1"
+c1 : text = "每天喝咖啡提神"
+
+object "c2:Claim" as c2
+c2 : claimId = "c2"
+c2 : text = "下午戒断咖啡更专注"
+
+object "s1:ConflictScan" as s1
+s1 : scanId = "s1"
+s1 : requester = u1
+
+object "x:Conflict" as x
+x : conflictId = "x"
+x : owner = u1
+x : type = FACT_VS_FACT
+x : confidence = 0.70
+x : userState = UNSEEN
+x : ignoreCount = 0
+
+u1 --> i1 : owns
+i1 --> c1 : 组合
+i1 --> c2 : 组合
+s1 --> x : 产出
+
+note right of x
+  正例 AT-L2-01：confidence = 0.70 >= 0.5
+  → evaluate() 保留、可查询，符合 BR-L2-01。
+end note
+
+object "u2:Learner" as u2
+u2 : userId = "u2"
+
+note bottom of u2
+  越权反例 AT-L2-04（TABLE 8）：
+  u2 持本人 JWT 调 x.mark(ACCEPTED)
+  → x.belongsTo(u2) = false → 拒绝(404/403)；
+  x.userState 仍为 UNSEEN、ignoreCount 仍为 0，
+  甲(u1) 数据不变，符合“仅可操作本人资源”。
+end note
+@enduml

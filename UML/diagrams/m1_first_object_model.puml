@@ -1,0 +1,101 @@
+@startuml
+title 第一次手工对象模型（R1·手工初稿，含待审查问题 E01–E06）
+skinparam dpi 200
+skinparam class {
+  BackgroundColor #FFF7F2
+  BorderColor #C0392B
+  FontSize 12
+}
+skinparam note {
+  BackgroundColor #FDEDEC
+  BorderColor #C0392B
+}
+
+class Learner {
+  - userId: String
+  - name: String
+  - role: String
+  + triggerScan()
+  + viewConflicts()
+  + giveFeedback()
+}
+
+class KnowledgeItem {
+  - itemId: String
+  - ownerId: String
+  - content: String
+  + extractClaims(): List
+  + autoFix()
+}
+
+class Claim {
+  - claimId: String
+  - text: String
+  + getText()
+}
+
+class Conflict {
+  - conflictId: String
+  - ownerId: String
+  - itemAId: String
+  - itemBId: String
+  - type: String
+  - confidence: Double
+  - userState: String
+  - createdAt: DateTime
+  + setConfidence(c: Double)
+  + setUserState(s: String)
+  + notify()
+}
+
+class L2Service {
+  - instance: L2Service
+  + scan(userId: String)
+  + judge(a: Claim, b: Claim): Double
+  + saveConflict()
+  + pushNotification()
+}
+
+class LLMJudge {
+  + judge(a: Claim, b: Claim): Double
+}
+
+KnowledgeItem "1" --> "0..*" Claim : contains
+L2Service ..> Claim : 调用
+L2Service ..> Conflict : 调用
+L2Service ..> KnowledgeItem : 调用
+L2Service ..> LLMJudge : 调用
+
+note right of L2Service
+  E01 万能服务导致贫血对象：
+  置信度阈值、收敛等规则本应
+  由 Conflict 等实体保护，却
+  全塞进 L2Service。
+  E06 «singleton» 是无需求依据的
+  技术设计，难测试，应移出分析模型。
+end note
+
+note right of Conflict
+  E02 ownerId/itemAId/itemBId 用
+  外键式 String 替代对象关联，
+  无法表达“仅本人”归属与条目配对。
+  E03 type、userState 用 String，
+  BR-L2-01/02 需判别，应改枚举/值对象。
+  E04 setConfidence/setUserState
+  通用 setter 可绕过 <0.5 丢弃与
+  收敛规则。
+  E05 notify() 臆造范围外“推送”业务。
+end note
+
+note bottom of KnowledgeItem
+  E05 autoFix() 臆造 OUT-01 之外的
+  “自动修改用户条目”业务——
+  L2 只提醒、不写知识条目。
+end note
+
+note bottom of Learner
+  缺 Learner—Conflict 归属关联，
+  “仅可操作本人资源”的越权约束
+  在图上不可见（见 TABLE 8 失败例）。
+end note
+@enduml

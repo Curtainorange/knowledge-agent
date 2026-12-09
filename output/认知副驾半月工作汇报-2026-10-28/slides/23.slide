@@ -1,0 +1,48 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>同一轮验收抓出的另外六个缺陷</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>04 · Field</Text>
+    </Box>
+
+    <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 20, lineHeight: 1.5 }}>
+        造出 375×812 的真实视口、灌一个临时登录态之后，逐页（共 10 页）过了一遍。六个问题里没有一个能在桌面端复现。
+    </Text>
+
+    <Box style={{ marginTop: 16, width: 1160, height: 320 }}>
+        <Table
+            style={{ width: 1160, height: 320 }}
+            defaultTextStyle={{ fontSize: 15, textAlign: 'left', color: '#1A2230' }}
+            defaultCellStyle={{
+                border: { bottom: { width: 1, color: '#E5E7EB' } },
+                paddingLeft: 12,
+            }}
+            cells={[
+                [
+                    { text: '缺陷', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#E8EFF8' }, paddingLeft: 12 } },
+                    { text: '根因', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#E8EFF8' }, paddingLeft: 12 } },
+                    { text: '修法', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#E8EFF8' }, paddingLeft: 12 } },
+                ],
+                ['手机上无处退出', 'display:none 漏了 .reader-page 前缀，命中全站；导航 8 项里又没有「我的」', '收窄选择器，补退出入口'],
+                ['真机读不到安全区', '13 页缺 viewport-fit=cover，iOS 的 env() 恒为 0，刘海避让一行都没生效', '全站补齐属性'],
+                ['横屏顶栏吃掉 40% 高', '横屏宽 812/844 > 720 断点，8 项导航折两行、账号折三行', '断点加 (max-height:480px)'],
+                ['卡片标题挤成竖排', '标题是 flex 容器里的匿名项，压缩下限是一个汉字宽', '.card h2 加 flex-wrap'],
+                ['触屏 hover 粘住', '点过的卡片一直浮着，底部导航像有两个选中', '新增 @media(hover:none) 重置块'],
+                ['加到主屏是网页截图', 'iOS 加主屏不读 manifest 的 icons', '生成 apple-touch-icon-180'],
+            ]}
+        />
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 20, height: 56, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 32, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            共同点：它们都不是逻辑错误，是「只在某种设备、某种姿态下才成立」的假设。桌面端没有这种姿态。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>23 / 32</Text>
+    </Box>
+
+</Slide>

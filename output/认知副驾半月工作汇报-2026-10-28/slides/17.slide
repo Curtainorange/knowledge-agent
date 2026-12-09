@@ -1,0 +1,79 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 1160, height: 52, background: '#1E4FA8', paddingLeft: 24, paddingRight: 24 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#FFFFFF' }}>四类边界，一条命令问出来</Text>
+        <Text style={{ fontSize: 15, color: '#B5D4F4' }}>03 · Harness</Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 22, gap: 28 }}>
+        <Box style={{ flexDirection: 'row', width: 566, height: 96, background: '#F7F9FC', border: '1px solid #D6DCE5', padding: 16 }}>
+            <Text style={{ width: 54, fontSize: 28, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif' }}>01</Text>
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>工具</Text>
+                <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 6 }}>业务链 0 个，仅冒烟脚本带 1 个</Text>
+            </Box>
+        </Box>
+        <Box style={{ flexDirection: 'row', width: 566, height: 96, background: '#F7F9FC', border: '1px solid #D6DCE5', padding: 16 }}>
+            <Text style={{ width: 54, fontSize: 28, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif' }}>02</Text>
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>文件</Text>
+                <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 6 }}>模型层 0 处 IO，解析全在业务层</Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', marginTop: 24, gap: 28 }}>
+        <Box style={{ flexDirection: 'row', width: 566, height: 96, background: '#F7F9FC', border: '1px solid #D6DCE5', padding: 16 }}>
+            <Text style={{ width: 54, fontSize: 28, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif' }}>03</Text>
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>网络</Text>
+                <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 6 }}>8 个出网主机全部登记，多一个就红</Text>
+            </Box>
+        </Box>
+        <Box style={{ flexDirection: 'row', width: 566, height: 96, background: '#F7F9FC', border: '1px solid #D6DCE5', padding: 16 }}>
+            <Text style={{ width: 54, fontSize: 28, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif' }}>04</Text>
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1A2230' }}>密钥</Text>
+                <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 6 }}>4 个凭据字段，2 个对模型不可见</Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'column', marginTop: 26 }}>
+
+        <Box style={{ flexDirection: 'row', paddingBottom: 14, borderBottom: '1px solid #E5E7EB' }}>
+            <Text style={{ width: 232, fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>白名单登记事实</Text>
+            <Text style={{ flex: 1, fontSize: 16, color: '#4A5568', lineHeight: 1.55 }}>
+                写成空集会更好看，但会让那条冒烟脚本立刻失效，也会让清单说谎。登记的是「实际能碰什么」，不是「希望它碰什么」。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', paddingTop: 14, paddingBottom: 14, borderBottom: '1px solid #E5E7EB' }}>
+            <Text style={{ width: 232, fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>越权不继承 LLMError</Text>
+            <Text style={{ flex: 1, fontSize: 16, color: '#4A5568', lineHeight: 1.55 }}>
+                否则供应商回退会把它当成网络抖动，换一次模型就把越权悄悄吃掉了。越权必须是独立异常，直接抛到顶。
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', paddingTop: 14 }}>
+            <Text style={{ width: 232, fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>清单是产物，不是文档</Text>
+            <Text style={{ flex: 1, fontSize: 16, color: '#4A5568', lineHeight: 1.55 }}>
+                自动段由 AST 扫描生成，与代码不一致就红。手写清单第二天就过期——「记得更新文档」靠不住，让不一致变成测试失败才靠得住。
+            </Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14, height: 48, background: '#E8EFF8', paddingLeft: 20 }}>
+        <Box style={{ width: 4, height: 28, background: '#1E4FA8', marginRight: 16 }} />
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.4 }}>
+            核心变化：模型现在能碰什么，从「靠人记得」变成「一条命令、退出码非 0 就拦」。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, right: 60, bottom: 32, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>认知副驾 · 半月工作纪要 2026.10.13–10.28</Text>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>17 / 32</Text>
+    </Box>
+
+</Slide>

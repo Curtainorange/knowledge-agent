@@ -1,0 +1,78 @@
+<Slide style={{ width: 1280, height: 720, padding: 56, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Box style={{ width: 4, height: 22, background: '#1E4FA8' }} />
+        <Text style={{ fontSize: 13, color: '#8B97A8', letterSpacing: 1 }}>先看全貌</Text>
+    </Box>
+
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1A2230', marginTop: 12 }}>半个月，主要是四件事</Text>
+
+    <Box style={{ flexDirection: 'row', gap: 20, marginTop: 26 }}>
+
+        <Box style={{ flexDirection: 'row', gap: 14, width: 574, padding: 26, background: '#F7F9FC', border: '1px solid #E5E7EB', borderRadius: 4 }}>
+            <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#CBD8EC' }}>01</Text>
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1A2230' }}>让建议有依据</Text>
+                <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 10, lineHeight: 1.7 }}>
+                    诊断先说「为什么」，冲突把两句话摆到一起，知识分「入库 / 可召回 / 可溯源」三级，计划落到每周要交什么。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', gap: 14, width: 574, padding: 26, background: '#F7F9FC', border: '1px solid #E5E7EB', borderRadius: 4 }}>
+            <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#CBD8EC' }}>02</Text>
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1A2230' }}>手机上真能用</Text>
+                <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 10, lineHeight: 1.7 }}>
+                    底部导航跑到页首、横屏顶栏吃掉四成高度、标题被挤成竖排 —— 一批只有真机才看得见的毛病，逐个修掉。
+                </Text>
+            </Box>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', gap: 20, marginTop: 22 }}>
+
+        <Box style={{ flexDirection: 'row', gap: 14, width: 574, padding: 26, background: '#F7F9FC', border: '1px solid #E5E7EB', borderRadius: 4 }}>
+            <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#CBD8EC' }}>03</Text>
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1A2230' }}>整本书能读也能查</Text>
+                <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 10, lineHeight: 1.7 }}>
+                    阅读器能解析章节、记住读到哪、换排版，还能按原话检索 —— 问「书里提过多少小时」，能翻出第几章第几句。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', gap: 14, width: 574, padding: 26, background: '#F7F9FC', border: '1px solid #E5E7EB', borderRadius: 4 }}>
+            <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#CBD8EC' }}>04</Text>
+            <Box style={{ flexDirection: 'column', flex: 1 }}>
+                <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1A2230' }}>换台机器也能跑</Text>
+                <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 10, lineHeight: 1.7 }}>
+                    代码推到 GitHub，补上「模型能碰什么」的清单和提交前自动检查；读书流程压成一条能断点续跑的命令。
+                </Text>
+            </Box>
+        </Box>
+
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: "auto", paddingTop: 20, borderTop: '1px solid #E5E7EB' }}>
+        <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            <Text style={{ fontSize: 40, fontWeight: 'bold', color: '#1E4FA8', lineHeight: 1 }}>69</Text>
+            <Text style={{ fontSize: 14, color: '#8B97A8', marginBottom: 4 }}>次提交</Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            <Text style={{ fontSize: 40, fontWeight: 'bold', color: '#1E4FA8', lineHeight: 1 }}>6</Text>
+            <Text style={{ fontSize: 14, color: '#8B97A8', marginBottom: 4 }}>个提交日</Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            <Text style={{ fontSize: 40, fontWeight: 'bold', color: '#1E4FA8', lineHeight: 1 }}>1036</Text>
+            <Text style={{ fontSize: 14, color: '#8B97A8', marginBottom: 4 }}>项自动测试</Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            <Text style={{ fontSize: 40, fontWeight: 'bold', color: '#1E4FA8', lineHeight: 1 }}>8</Text>
+            <Text style={{ fontSize: 14, color: '#8B97A8', marginBottom: 4 }}>个数据库迁移</Text>
+        </Box>
+        <Text style={{ fontSize: 13, color: '#8B97A8' }}>10.13 → 10.29</Text>
+    </Box>
+
+</Slide>

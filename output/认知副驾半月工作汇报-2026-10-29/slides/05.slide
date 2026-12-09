@@ -1,0 +1,41 @@
+<Slide style={{ width: 1280, height: 720, padding: 56, background: '#FFFFFF', flexDirection: 'column', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Box style={{ width: 4, height: 22, background: '#1E4FA8' }} />
+        <Text style={{ fontSize: 13, color: '#8B97A8', letterSpacing: 1 }}>事一 · 让建议有依据</Text>
+    </Box>
+
+    <Text style={{ fontSize: 33, fontWeight: 'bold', color: '#1A2230', marginTop: 12 }}>库里有，不等于用得上</Text>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 24, flex: 1 }}>
+
+        <Box style={{ flexDirection: 'column', width: 374 }}>
+
+            <Text style={{ fontSize: 15, color: '#4A5568', lineHeight: 1.75 }}>
+                「入库了」和「用得上」之间，隔着分词、阈值、召回这一层。以前这层没人看，所以会出现一种尴尬：东西明明在库里，检索却永远捞不到。
+            </Text>
+
+            <Text style={{ fontSize: 15, color: '#1A2230', marginTop: 16, lineHeight: 1.7 }}>现在每条知识有三个状态：</Text>
+
+            <Box style={{ flexDirection: 'column', gap: 9, marginTop: 10 }}>
+                <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.6 }}>已入库 —— 写进库了，有向量</Text>
+                <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.6 }}>可召回 —— 换几种问法都搜得到</Text>
+                <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.6 }}>可溯源 —— 能指回原文的哪一段</Text>
+            </Box>
+
+            <Box style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid #E5E7EB' }}>
+                <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.7 }}>
+                    三个数直接摆在页面上。中间那格是 0 不是天生的 —— 它是被算出来、且一直在被检查的。向量化失败会自动退回关键词检索，不会悄悄消失。
+                </Text>
+            </Box>
+
+        </Box>
+
+        <Box style={{ flexDirection: 'column', flexShrink: 0 }}>
+            <Image src="assets/knowledge.png" style={{ width: 752, height: 470, border: '1px solid #E5E7EB', borderRadius: 4 }} />
+            <Text style={{ fontSize: 13, color: "#8B97A8", marginTop: 10 }}>知识库概览 · 24 条知识，24 条已向量化，检索不到 0 条</Text>
+        </Box>
+
+    </Box>
+
+</Slide>

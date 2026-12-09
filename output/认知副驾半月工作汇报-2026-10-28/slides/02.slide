@@ -1,0 +1,61 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'row', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Box style={{ flexDirection: 'column', width: 232, marginTop: 16 }}>
+        <Text style={{ fontSize: 54, fontWeight: 'bold', color: '#1A2230', lineHeight: 1.1 }}>目录</Text>
+        <Text style={{ fontSize: 13, color: '#3D7BD9', letterSpacing: 4, marginTop: 16 }}>CONTENTS</Text>
+        <Box style={{ width: 44, height: 3, background: '#1E4FA8', marginTop: 22 }} />
+        <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 26, lineHeight: 1.7 }}>半月工作纪要<br />2026.10.13 – 10.28</Text>
+    </Box>
+
+    <Box style={{ width: 1, background: '#D6DCE5', marginLeft: 46, marginRight: 58 }} />
+
+    <Box style={{ flexDirection: 'column', flex: 1, marginTop: 30 }}>
+
+        <Box style={{ flexDirection: 'row', alignItems: 'center', height: 100, borderBottom: '1px solid #E5E7EB' }}>
+            <Text style={{ width: 78, fontSize: 30, fontWeight: 'bold', color: '#1E4FA8' }}>01</Text>
+            <Box style={{ flexDirection: 'column', flex: 1, gap: 4 }}>
+                <Text style={{ fontSize: 28, color: '#1A2230' }}>半月概览与量化</Text>
+                <Text style={{ fontSize: 15, color: '#8B97A8' }}>Overview and Metrics</Text>
+            </Box>
+            <Text style={{ fontSize: 16, color: '#8B97A8' }}>P.03 – P.06</Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', alignItems: 'center', height: 100, borderBottom: '1px solid #E5E7EB' }}>
+            <Text style={{ width: 78, fontSize: 30, fontWeight: 'bold', color: '#1E4FA8' }}>02</Text>
+            <Box style={{ flexDirection: 'column', flex: 1, gap: 4 }}>
+                <Text style={{ fontSize: 28, color: '#1A2230' }}>让建议有依据：A–F 六模块</Text>
+                <Text style={{ fontSize: 15, color: '#8B97A8' }}>Evidence Chain: Six Modules</Text>
+            </Box>
+            <Text style={{ fontSize: 16, color: '#8B97A8' }}>P.07 – P.15</Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', alignItems: 'center', height: 100, borderBottom: '1px solid #E5E7EB' }}>
+            <Text style={{ width: 78, fontSize: 30, fontWeight: 'bold', color: '#1E4FA8' }}>03</Text>
+            <Box style={{ flexDirection: 'column', flex: 1, gap: 4 }}>
+                <Text style={{ fontSize: 28, color: '#1A2230' }}>敢交付：Harness 与 CI</Text>
+                <Text style={{ fontSize: 15, color: '#8B97A8' }}>Harness, Gates and CI</Text>
+            </Box>
+            <Text style={{ fontSize: 16, color: '#8B97A8' }}>P.16 – P.20</Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', alignItems: 'center', height: 100, borderBottom: '1px solid #E5E7EB' }}>
+            <Text style={{ width: 78, fontSize: 30, fontWeight: 'bold', color: '#1E4FA8' }}>04</Text>
+            <Box style={{ flexDirection: 'column', flex: 1, gap: 4 }}>
+                <Text style={{ fontSize: 28, color: '#1A2230' }}>真机与阅读器</Text>
+                <Text style={{ fontSize: 15, color: '#8B97A8' }}>Field Verification and Reader</Text>
+            </Box>
+            <Text style={{ fontSize: 16, color: '#8B97A8' }}>P.21 – P.26</Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', alignItems: 'center', height: 100, borderBottom: '1px solid #E5E7EB' }}>
+            <Text style={{ width: 78, fontSize: 30, fontWeight: 'bold', color: '#1E4FA8' }}>05</Text>
+            <Box style={{ flexDirection: 'column', flex: 1, gap: 4 }}>
+                <Text style={{ fontSize: 28, color: '#1A2230' }}>Loop 实践与反思</Text>
+                <Text style={{ fontSize: 15, color: '#8B97A8' }}>Loop Practice and Retrospect</Text>
+            </Box>
+            <Text style={{ fontSize: 16, color: '#8B97A8' }}>P.27 – P.31</Text>
+        </Box>
+
+    </Box>
+
+</Slide>

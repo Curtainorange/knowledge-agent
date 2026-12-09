@@ -1,0 +1,335 @@
+[
+  {
+    "url": "/app.html",
+    "innerW": 375,
+    "innerH": 812,
+    "docScrollW": 375,
+    "docOverflow": 0,
+    "errors": [],
+    "overflowRight": [],
+    "overflowCount": 0,
+    "smallTargets": [],
+    "smallCount": 0,
+    "hasInput": true,
+    "nav": {
+      "cls": "nav",
+      "scrollW": 564,
+      "clientW": 375,
+      "overflow": 189,
+      "top": 751,
+      "bottom": 812,
+      "items": [
+        {
+          "t": "对话",
+          "left": 10,
+          "right": 61
+        },
+        {
+          "t": "知识库",
+          "left": 63,
+          "right": 128
+        },
+        {
+          "t": "书籍",
+          "left": 130,
+          "right": 181
+        },
+        {
+          "t": "冲突检测",
+          "left": 183,
+          "right": 261
+        },
+        {
+          "t": "认知简报",
+          "left": 263,
+          "right": 341
+        },
+        {
+          "t": "路径修正",
+          "left": 343,
+          "right": 421
+        },
+        {
+          "t": "健康诊断",
+          "left": 423,
+          "right": 501
+        },
+        {
+          "t": "通知",
+          "left": 503,
+          "right": 554
+        }
+      ]
+    },
+    "bodyBg": "rgba(0, 0, 0, 0)"
+  },
+  {
+    "url": "/books.html",
+    "innerW": 375,
+    "innerH": 812,
+    "docScrollW": 375,
+    "docOverflow": 0,
+    "errors": [],
+    "overflowRight": [],
+    "overflowCount": 0,
+    "smallTargets": [
+      {
+        "t": "on",
+        "tag": "input",
+        "w": 22,
+        "h": 22
+      },
+      {
+        "t": "on",
+        "tag": "input",
+        "w": 22,
+        "h": 22
+      },
+      {
+        "t": "on",
+        "tag": "input",
+        "w": 22,
+        "h": 22
+      },
+      {
+        "t": "on",
+        "tag": "input",
+        "w": 22,
+        "h": 22
+      },
+      {
+        "t": "on",
+        "tag": "input",
+        "w": 22,
+        "h": 22
+      },
+      {
+        "t": "on",
+        "tag": "input",
+        "w": 22,
+        "h": 22
+      },
+      {
+        "t": "on",
+        "tag": "input",
+        "w": 22,
+        "h": 22
+      },
+      {
+        "t": "on",
+        "tag": "input",
+        "w": 22,
+        "h": 22
+      }
+    ],
+    "smallCount": 8,
+    "hasInput": false,
+    "nav": {
+      "cls": "nav",
+      "scrollW": 632,
+      "clientW": 375,
+      "overflow": 257,
+      "top": 751,
+      "bottom": 812,
+      "items": [
+        {
+          "t": "对话",
+          "left": 10,
+          "right": 61
+        },
+        {
+          "t": "知识库",
+          "left": 63,
+          "right": 128
+        },
+        {
+          "t": "书籍",
+          "left": 130,
+          "right": 181
+        },
+        {
+          "t": "L1 挖掘",
+          "left": 183,
+          "right": 249
+        },
+        {
+          "t": "冲突检测",
+          "left": 251,
+          "right": 329
+        },
+        {
+          "t": "认知简报",
+          "left": 331,
+          "right": 409
+        },
+        {
+          "t": "路径修正",
+          "left": 411,
+          "right": 489
+        },
+        {
+          "t": "健康诊断",
+          "left": 491,
+          "right": 569
+        },
+        {
+          "t": "通知",
+          "left": 571,
+          "right": 622
+        }
+      ]
+    },
+    "bodyBg": "rgba(0, 0, 0, 0)"
+  },
+  {
+    "url": "/knowledge.html",
+    "innerW": 375,
+    "innerH": 812,
+    "docScrollW": 375,
+    "docOverflow": 0,
+    "errors": [],
+    "overflowRight": [],
+    "overflowCount": 0,
+    "smallTargets": [
+      {
+        "t": "‹",
+        "tag": "button",
+        "w": 35,
+        "h": 44
+      },
+      {
+        "t": "›",
+        "tag": "button",
+        "w": 35,
+        "h": 44
+      }
+    ],
+    "smallCount": 2,
+    "hasInput": true,
+    "nav": {
+      "cls": "nav",
+      "scrollW": 632,
+      "clientW": 375,
+      "overflow": 257,
+      "top": 751,
+      "bottom": 812,
+      "items": [
+        {
+          "t": "对话",
+          "left": 10,
+          "right": 61
+        },
+        {
+          "t": "知识库",
+          "left": 63,
+          "right": 128
+        },
+        {
+          "t": "书籍",
+          "left": 130,
+          "right": 181
+        },
+        {
+          "t": "L1 挖掘",
+          "left": 183,
+          "right": 249
+        },
+        {
+          "t": "冲突检测",
+          "left": 251,
+          "right": 329
+        },
+        {
+          "t": "认知简报",
+          "left": 331,
+          "right": 409
+        },
+        {
+          "t": "路径修正",
+          "left": 411,
+          "right": 489
+        },
+        {
+          "t": "健康诊断",
+          "left": 491,
+          "right": 569
+        },
+        {
+          "t": "通知",
+          "left": 571,
+          "right": 622
+        }
+      ]
+    },
+    "bodyBg": "rgba(0, 0, 0, 0)"
+  },
+  {
+    "url": "/l4.html",
+    "innerW": 375,
+    "innerH": 812,
+    "docScrollW": 375,
+    "docOverflow": 0,
+    "errors": [],
+    "overflowRight": [],
+    "overflowCount": 0,
+    "smallTargets": [],
+    "smallCount": 0,
+    "hasInput": true,
+    "nav": {
+      "cls": "nav",
+      "scrollW": 632,
+      "clientW": 375,
+      "overflow": 257,
+      "top": 751,
+      "bottom": 812,
+      "items": [
+        {
+          "t": "对话",
+          "left": -247,
+          "right": -196
+        },
+        {
+          "t": "知识库",
+          "left": -194,
+          "right": -129
+        },
+        {
+          "t": "书籍",
+          "left": -127,
+          "right": -76
+        },
+        {
+          "t": "L1 挖掘",
+          "left": -74,
+          "right": -8
+        },
+        {
+          "t": "冲突检测",
+          "left": -6,
+          "right": 72
+        },
+        {
+          "t": "认知简报",
+          "left": 74,
+          "right": 152
+        },
+        {
+          "t": "路径修正",
+          "left": 154,
+          "right": 232
+        },
+        {
+          "t": "健康诊断",
+          "left": 234,
+          "right": 312
+        },
+        {
+          "t": "通知",
+          "left": 314,
+          "right": 365
+        }
+      ]
+    },
+    "bodyBg": "rgba(0, 0, 0, 0)"
+  }
+]

@@ -1,0 +1,13 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', flexDirection: 'row', alignItems: 'center', fontFamily: 'Microsoft YaHei', position: 'relative' }}>
+
+    <Text style={{ fontSize: 200, fontWeight: 'bold', color: '#1E4FA8', fontFamily: 'Georgia, serif', lineHeight: 1, width: 250 }}>01</Text>
+
+    <Box style={{ width: 1, height: 168, background: '#D6DCE5', marginLeft: 44, marginRight: 56 }} />
+
+    <Box style={{ flexDirection: 'column', flex: 1 }}>
+        <Text style={{ fontSize: 50, fontWeight: 'bold', color: '#1A2230', lineHeight: 1.2 }}>半月概览与量化</Text>
+        <Text style={{ fontSize: 19, color: '#3D7BD9', marginTop: 16, letterSpacing: 1 }}>Overview and Metrics</Text>
+        <Text style={{ fontSize: 17, color: '#8B97A8', marginTop: 30 }}>六个提交日　·　69 次提交　·　1036 项测试　·　8 个迁移</Text>
+    </Box>
+
+</Slide>
