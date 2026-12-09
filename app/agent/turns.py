@@ -31,6 +31,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from collections import Counter
 from uuid import uuid4
 
 from sqlalchemy import select
@@ -89,6 +90,7 @@ from app.agent.l5_orchestrator import L5Orchestrator
 from app.core.config import settings
 from app.feedback import events
 from app.domain.models.task_run import TaskRun
+from app.domain.models.learning_goal import LearningGoal
 from app.domain.repositories.conversation_repository import ConversationRepository
 from app.domain.repositories.learning_plan_repository import LearningGoalRepository, LearningPlanRepository
 from app.llm.gateway import ModelGateway
@@ -119,6 +121,7 @@ _RESEARCH_RESUME = re.compile(
     r"^(?:请(?:帮我)?\s*)?(确认[，,\s]*(?:并)?继续排计划|可以(?:开始|继续)排计划(?:了)?|补找资料|主题是)"
     r"(?:[：:]\s*(.+?))?[。！!]?\s*$", re.DOTALL,
 )
+_PLAN_GOAL_SELECTION = re.compile(r"为《(.+)》生成周计划")
 
 # 耗时长到必须异步的能力。其余能力（L1、知识录入、闲聊）都是秒级，同步更干脆。
 #
@@ -210,8 +213,8 @@ def preflight(
     if capability == "l4_plan":
         if not _goal_arg(args):
             goals = LearningGoalRepository(session, user_id=user_id).list_active(user_id)
-            if not goals:
-                card = no_goal_card()
+            if len(goals) != 1:
+                card = _plan_goal_prompt(goals)
                 return card["note"], card
 
     if capability == "l5":
@@ -352,6 +355,7 @@ def execute_capability(
         reply, card = _execute_l4_plan(
             user_id=user_id, session=session, gateway=gateway, key=key,
             goal_text=goal, request=message, sources=[] if delegated else None,
+            selected_goal_id=(args or {}).get("_selected_goal_id"),
         )
         if delegated and card.get("state") != "ok":
             task = _turn_task(session, user_id=user_id, key=key)
@@ -430,6 +434,41 @@ def plan_delegated(message: str, requested: object) -> bool:
         and not _PLAN_DECLINED.search(message)
         and not _plan_needs_confirmation(message)
     )
+
+
+def _plan_goal_prompt(goals: list[LearningGoal]) -> dict:
+    if not goals:
+        return no_goal_card()
+    counts = Counter(goal.description for goal in goals)
+    choices = [
+        {"label": goal.description, "message": f"为《{goal.description}》生成周计划"}
+        for goal in goals if counts[goal.description] == 1
+    ][:5]
+    note = "你有多个进行中的目标。要为哪个目标排周计划？"
+    if any(count > 1 for count in counts.values()):
+        note += "同名目标可以在目标页区分。"
+    return notice_card(title="选择学习目标", note=note, sends=choices, href="l4.html")
+
+
+def plan_goal_selection(session: Session, *, conversation, message: str) -> tuple[dict, str] | None:
+    """解析选择卡生成的准确目标名，只允许选中当前用户的有效目标。"""
+    text = message.strip()
+    match = _PLAN_GOAL_SELECTION.fullmatch(text)
+    if match is None:
+        return None
+    cards = [item.get("card") or {} for item in conversation.messages or []]
+    if not any(
+        card.get("kind") == "notice" and card.get("title") == "选择学习目标"
+        and any(send.get("message") == text for send in card.get("sends", []))
+        for card in cards
+    ):
+        return None
+    goals = LearningGoalRepository(session, user_id=conversation.user_id).list_active(conversation.user_id)
+    matched = [goal for goal in goals if goal.description == match[1]]
+    if len(matched) != 1:
+        return {}, "这个目标不存在或有同名目标，请到目标页确认后再生成计划。"
+    goal = matched[0]
+    return {"goal": goal.description, "_selected_goal_id": goal.id, "plan_request": message.strip()}, ""
 
 
 def _plan_requested(message: str, requested: object) -> bool:
@@ -971,6 +1010,7 @@ def _execute_l4_goal(*, user_id: str, session: Session, key: str, args: dict | N
 def _execute_l4_plan(
     *, user_id: str, session: Session, gateway: ModelGateway, key: str, goal_text: str = "",
     request: str = "", sources: list[dict] | None = None, plan_id: str | None = None,
+    selected_goal_id: str | None = None,
 ) -> tuple[str, dict]:
     """按本轮明确的目标生成周计划，未指定目标时沿用最近的目标。"""
     repo = LearningGoalRepository(session, user_id=user_id)
@@ -978,6 +1018,11 @@ def _execute_l4_plan(
     existing_plan = LearningPlanRepository(session, user_id=user_id).get(operation) if operation else None
     if existing_plan is not None:
         goal = repo.get(existing_plan.goal_id)
+    elif selected_goal_id is not None:
+        goal = repo.get(selected_goal_id)
+        if goal is None or goal.achieved:
+            note = "这个学习目标已不存在或已完成，请重新选择。"
+            return note, notice_card(title="请重新选目标", note=note, href="l4.html")
     else:
         goals = repo.list_active(user_id)
         if goal_text:
@@ -986,7 +1031,10 @@ def _execute_l4_plan(
                 goal_id = L4Orchestrator(session=session).create_goal(user_id=user_id, description=goal_text)
                 goal = repo.get(goal_id)
         else:
-            goal = goals[0] if goals else None
+            if len(goals) != 1:
+                card = _plan_goal_prompt(goals)
+                return card["note"], card
+            goal = goals[0]
     if goal is None:
         card = no_goal_card()
         return card["note"], card

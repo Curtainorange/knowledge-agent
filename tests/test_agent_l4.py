@@ -260,6 +260,25 @@ def test_explicit_goal_and_plan_are_completed_by_one_send_after_retry(client, se
     assert session.query(LearningPlan).filter_by(user_id=user.user_id).count() == 1
 
 
+def test_plan_asks_which_active_goal_and_uses_the_selected_goal(client, session, provider):
+    user = sign_in(client, "choose_active_goal")
+    stats = _seed_goal(session, user.user_id, "统计推断")
+    _seed_goal(session, user.user_id, "英语口语")
+    provider.rows = [
+        json.dumps({"capability": "l4_plan", "confidence": 0.95}),
+        _plan_payload("练习置信区间"),
+    ]
+    first = _send(client, user.headers, "生成周计划")
+    assert first["card"]["kind"] == "notice"
+    assert "要为哪个目标" in first["reply"]
+    assert session.query(LearningPlan).count() == 0
+    button = next(item for item in first["card"]["sends"] if "统计推断" in item["label"])
+    final = _send(client, user.headers, button["message"], first["conversation_id"])
+    assert final["card"]["goal_description"] == "统计推断"
+    assert session.query(LearningPlan).one().goal_id == stats.id
+    assert provider.task_types.count("capability_routing") == 1
+
+
 def test_l4_plan_attaches_materials(client, session, provider, monkeypatch):
     """拆完计划顺手联网找资料：来源清单附到计划卡上，默认一条都不入库。"""
     from app.agent import research as research_mod

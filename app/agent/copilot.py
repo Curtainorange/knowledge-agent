@@ -273,20 +273,27 @@ class Copilot:
         clarifying = (conversation.state or "") == "clarifying"
         pending = self._pending_prompt(conversation)
         resume = turns.research_plan_resume(self._session, conversation=conversation, message=message)
-        if resume is None:
+        selection = (
+            turns.plan_goal_selection(self._session, conversation=conversation, message=message)
+            if resume is None else None
+        )
+        choice = resume if resume is not None else selection
+        if choice is None:
             route = self._router.route(
                 message, user_id=user_id, allow_model=not clarifying or text_request,
                 history=self._recent_dialogue(conversation),
                 pending=pending,
             )
-            if "_research_resume" in route.args:
+            internal_args = {"_research_resume", "_selected_goal_id"}
+            if internal_args.intersection(route.args):
                 route = route.model_copy(update={"args": {
-                    key: value for key, value in route.args.items() if key != "_research_resume"
+                    key: value for key, value in route.args.items() if key not in internal_args
                 }})
         else:
-            args, clarification = resume
+            args, clarification = choice
             route = CapabilityRoute(
-                capability="research", confidence=1.0, source="local",
+                capability="research" if resume is not None else "l4_plan",
+                confidence=1.0, source="local",
                 args=args, clarification=clarification, answers_pending=False,
             )
         if (
@@ -299,7 +306,7 @@ class Copilot:
         if note_example and not _TEXT_REQUEST.search(text[:note_example.start()]):
             text_request = False
         only_leaving = leave_flow and not text[leave_flow.end():].strip(" ，,。.!！；;\t\n")
-        if resume is None and (only_leaving or (text_request and not route.clarification)):
+        if choice is None and (only_leaving or (text_request and not route.clarification)):
             route = CapabilityRoute(
                 capability=FALLBACK_CAPABILITY, confidence=1.0,
                 reason="用户要求先给文字回复或退出当前流程", source="local",
