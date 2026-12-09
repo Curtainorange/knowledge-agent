@@ -200,7 +200,7 @@ class L4Orchestrator:
             return plan_rules.DEFAULT_PARAMS
         return plan_rules.from_prefs(getattr(user, "plan_params", None))
 
-    def generate_plan(self, *, user_id: str, goal_id: str) -> L4PlanResult | None:
+    def generate_plan(self, *, user_id: str, goal_id: str, request: str = "") -> L4PlanResult | None:
         """为某个目标生成计划。目标不存在返回 None（404）；生成失败返回 degraded。"""
         goal = LearningGoalRepository(self._session, user_id=user_id).get(goal_id)
         if goal is None:
@@ -215,6 +215,8 @@ class L4Orchestrator:
             f"可关联的条目 id 清单：{', '.join(item_ids) if item_ids else '（知识库为空）'}\n\n"
             f"{context}"
         )
+        if request.strip():
+            prompt += f"\n\n本次排期要求及用户提供的参考资料：\n{request.strip()}"
         draft = self._generate_tasks(prompt, user_id=user_id)
         if draft is None:
             existing = self._latest_view(goal_id)

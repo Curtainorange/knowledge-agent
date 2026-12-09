@@ -312,7 +312,7 @@ def recommend_reply(result) -> str:
 # 用户会误以为系统读过、也会误以为冲突检测会把它们算进去。
 
 
-def research_card(*, key: str, result, local_books=None) -> dict:
+def research_card(*, key: str, result, local_books=None, question: str = "") -> dict:
     sources = [
         {
             "title": (item.get("title") or item.get("url") or "")[:200],
@@ -323,10 +323,19 @@ def research_card(*, key: str, result, local_books=None) -> dict:
         if item.get("url")
     ]
     sends = []
-    topic = (getattr(result, "topic", "") or "").strip()
+    topic = (getattr(result, "topic", "") or "").strip()[:256]
     if result.state in ("ok", "no_search") and topic:
-        # 「先拿材料再排计划」是最自然的下一步：这一句发出去就是一次 l4_plan。
-        sends.append(_send("把这些材料排成周计划", f"帮我制定学习计划：{topic}"))
+        lines = [f"请为「{topic}」制定周学习计划，当前只需要排期。"]
+        titles = [source["title"][:160] for source in sources if source["title"]][:6]
+        if titles:
+            lines.append("请使用这次已找到的资料：" + "、".join(titles))
+        request = question.strip()
+        if len(request) > 2200:
+            request = f"{request[:1100]}…{request[-1100:]}"
+        if request:
+            lines.append(f"沿用原请求中的学习目标和排期限制：{request}")
+        label = "把这些材料排成周计划" if titles else "按这个主题排周计划"
+        sends.append(_send(label, "\n".join(lines)))
 
     # 联网给的是「去哪了解」，本地离线书目给的是「去哪拿」。两者落点不同，
     # 所以分两块放，不合并成一份列表——混在一起用户分不清哪条能直接下。

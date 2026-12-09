@@ -328,7 +328,7 @@ def execute_capability(
     if capability == "l4_plan":
         return _execute_l4_plan(
             user_id=user_id, session=session, gateway=gateway, key=key,
-            goal_text=_goal_arg(args),
+            goal_text=_goal_arg(args), request=message,
         )
 
     if capability == "l4_deviation":
@@ -363,7 +363,7 @@ def execute_capability(
             question=question, topic=topic,
         )
         return research_reply(result), research_card(
-            key=key, result=result, local_books=_local_books_for(topic)
+            key=key, result=result, local_books=_local_books_for(topic), question=question,
         )
 
     if capability == "book_find":
@@ -752,29 +752,26 @@ def _execute_l4_goal(*, user_id: str, session: Session, key: str, args: dict | N
 
 
 def _execute_l4_plan(
-    *, user_id: str, session: Session, gateway: ModelGateway, key: str, goal_text: str = ""
+    *, user_id: str, session: Session, gateway: ModelGateway, key: str, goal_text: str = "",
+    request: str = "",
 ) -> tuple[str, dict]:
-    """拆解周计划。作用于**最近创建的那个目标**。
-
-    不做「问用户是哪个目标」：多目标场景下追问一轮的价值远低于直接作用于最新的那个，
-    而卡上带着目标描述，拆错了用户一眼能看出来并重说一句。
-
-    `goal_text` 是这个请求**自带**的目标（「我想学人工智能，帮我排个计划」）。
-    库里一个目标都没有时先用它落库再拆：用户已经把要学什么说清楚了，
-    再回一句「还没有学习目标」等于把他刚说的话丢掉。
-    """
+    """按本轮明确的目标生成周计划，未指定目标时沿用最近的目标。"""
     repo = LearningGoalRepository(session, user_id=user_id)
     goals = repo.list_active(user_id)
-    if not goals and goal_text.strip():
-        # 与 l4_goal 走同一个入口建目标，保证两张入口落库的字段口径一致
-        L4Orchestrator(session=session).create_goal(user_id=user_id, description=goal_text.strip())
-        goals = repo.list_active(user_id)
-    if not goals:
+    if goal_text:
+        goal = next((item for item in goals if item.description.strip().casefold() == goal_text.casefold()), None)
+        if goal is None:
+            goal_id = L4Orchestrator(session=session).create_goal(user_id=user_id, description=goal_text)
+            goal = repo.get(goal_id)
+    else:
+        goal = goals[0] if goals else None
+    if goal is None:
         card = no_goal_card()
         return card["note"], card
 
-    goal = goals[0]
-    result = L4Orchestrator(gateway, session).generate_plan(user_id=user_id, goal_id=goal.id)
+    result = L4Orchestrator(gateway, session).generate_plan(
+        user_id=user_id, goal_id=goal.id, request=request,
+    )
     if result is None:
         card = no_goal_card()
         return card["note"], card

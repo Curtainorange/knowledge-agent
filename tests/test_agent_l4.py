@@ -48,11 +48,14 @@ class ScriptedProvider(LLMProvider):
     def __init__(self) -> None:
         self.rows: list[str] = []
         self.task_types: list[str] = []
+        self.plan_prompt = ""
 
     def chat(
         self, *, model, reasoning, messages, tools=None, response_format=None, task_type="default"
     ) -> Completion:
         self.task_types.append(task_type)
+        if task_type == "plan_generation":
+            self.plan_prompt = messages[-1]["content"]
         if task_type == "capability_routing":
             if self.rows and looks_like_route(self.rows[0]):
                 text = self.rows.pop(0)
@@ -239,6 +242,37 @@ def test_l4_plan_attaches_materials(client, session, provider, monkeypatch):
          "summary": "一段摘要", "saved": False}
     ]
     assert card["materials_note"] == ""
+
+
+def test_research_followup_plans_from_the_requested_materials_and_constraints(
+    client, session, provider, monkeypatch,
+):
+    from app.agent import research
+
+    user = sign_in(client, "l4p_from_research")
+    _seed_goal(session, user.user_id)
+    request = "我想学统计，先找三门课，再用这些课帮我排一个四周计划，每周只有两小时。"
+    sources = [
+        {"title": "概率入门课", "url": "https://example.test/probability", "site": "example.test"},
+        {"title": "数据推断课", "url": "https://example.test/inference", "site": "example.test"},
+    ]
+    monkeypatch.setattr(
+        research, "advise",
+        lambda **kwargs: research.ResearchResult(text="找到课程。", topic="统计", sources=sources),
+    )
+    provider.rows = [json.dumps({"capability": "research", "confidence": 0.95, "args": {"topic": "统计"}})]
+    found = _send(client, user.headers, request)
+    button_message = found["card"]["sends"][0]["message"]
+    provider.rows = [
+        json.dumps({"capability": "l4_plan", "confidence": 0.95, "args": {"goal": "统计"}}),
+        _plan_payload("学习概率入门课"),
+    ]
+    plan = _send(client, user.headers, button_message, found["conversation_id"])
+
+    assert plan["card"]["kind"] == "l4_plan"
+    assert plan["card"]["goal_description"] == "统计"
+    assert "四周计划" in provider.plan_prompt and "每周只有两小时" in provider.plan_prompt
+    assert all(source["title"] in provider.plan_prompt for source in sources)
 
 
 def test_research_save_stores_checked_materials(client, session, provider, monkeypatch):
