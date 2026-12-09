@@ -329,7 +329,7 @@ def test_authorized_research_plan_resumes_once_with_saved_sources(
         ]}),
     ]
     request = {
-        "message": "先找两门统计课，再用这两门课排四周计划，每周最多两小时。暂时别入库。",
+        "message": "先找两门统计课，再用这两门课排四周计划，每周最多两小时。暂时别入库。不用等我确认再排四周计划。",
         "send_id": str(uuid4()),
     }
     url = "/api/v1/agent/chat"
@@ -363,6 +363,8 @@ def test_authorized_research_plan_resumes_once_with_saved_sources(
     ("找两门统计课。", ""),
     ("找两门统计课，先别排四周计划。", ""),
     ("找两门统计课，暂不打算排四周计划。", ""),
+    ("找两门统计课，等我确认后再排四周计划。", ""),
+    ("找两门统计课，先给我看，再排四周计划。", ""),
     ("找两门统计课，然后排四周计划。", "目前找到 1 份"),
 ])
 def test_research_only_and_incomplete_sources_do_not_start_a_plan(

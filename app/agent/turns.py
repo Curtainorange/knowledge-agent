@@ -106,9 +106,14 @@ TASK_KEY_PREFIX = "agent:"
 _PLAN_ACTION = r"(?:排期|(?:(?:制|拟)定|生成|安排|排|做(?:成|个)?|给我一份)[^，。！？；\n]{0,32}计划)"
 _PLAN_REQUEST = re.compile(_PLAN_ACTION)
 _PLAN_DECLINED = re.compile(
-    rf"(?:不要|不用|无需|不必|不需要|先别|别|暂不|先不|不想)\s*"
+    rf"(?:不要|不用|无需|不必|不需要|先别|别|暂不|先不|不想|不)\s*"
     rf"(?:(?:先|马上|直接|自动|再|帮我|给我|去|打算|考虑|需要|想|急着)\s*)*{_PLAN_ACTION}"
 )
+_PLAN_CONFIRMATION = re.compile(
+    rf"(?:等(?:待)?我(?:确认|同意|批准)|经我(?:确认|同意|批准)|先给我看|让我先看)"
+    rf"(?:之后|以后|后|了)?[，,\s]*(?:再|才)\s*{_PLAN_ACTION}"
+)
+_NO_CONFIRMATION = re.compile(r"(?:不用|无需|无须|不必|不要|别|不需要)\s*$")
 
 # 耗时长到必须异步的能力。其余能力（L1、知识录入、闲聊）都是秒级，同步更干脆。
 #
@@ -367,10 +372,7 @@ def execute_capability(
         question = message or str(research_args.get("question") or "")
         topic = str(research_args.get("topic") or "").strip()[:_GOAL_ARG_MAX]
         requested = research_args.get("plan_request")
-        if (
-            isinstance(requested, str) and requested.strip() and requested.strip() in message
-            and _PLAN_REQUEST.search(requested) and not _PLAN_DECLINED.search(message)
-        ):
+        if _research_plan_authorized(message, requested):
             return _execute_research_plan(
                 session, gateway=gateway, user_id=user_id, conversation_id=conversation_id,
                 key=key, question=question, topic=topic, source_count=research_args.get("source_count"),
@@ -389,6 +391,17 @@ def execute_capability(
         )
 
     raise ValueError(f"不支持执行的能力：{capability}")
+
+
+def _research_plan_authorized(message: str, requested: object) -> bool:
+    if not isinstance(requested, str) or not requested.strip() or requested.strip() not in message:
+        return False
+    if not _PLAN_REQUEST.search(requested) or _PLAN_DECLINED.search(message):
+        return False
+    return all(
+        _NO_CONFIRMATION.search(message[:match.start()])
+        for match in _PLAN_CONFIRMATION.finditer(message)
+    )
 
 
 def _research_result(session, *, gateway, user_id, key, question, topic) -> tuple[str, dict]:
@@ -419,7 +432,8 @@ def _execute_research_plan(
             raise RuntimeError("检索失败，等待重试")
         requested_count = source_count if type(source_count) is int and source_count > 0 else None
         unique_sources = {
-            source["url"]: source for source in card["sources"]
+            source["url"]: {**source, "title": source["title"] or source["url"]}
+            for source in card["sources"]
             if source["url"].startswith(("https://", "http://"))
         }
         sources = list(unique_sources.values())[:min(8, requested_count or 8)]
