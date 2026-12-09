@@ -62,6 +62,7 @@ from app.agent.router import (
     FALLBACK_CAPABILITY,
     CapabilityRoute,
     CapabilityRouter,
+    is_note_command,
     is_suggestion_command,
     parse_note,
     strip_suggestion_lead,
@@ -167,7 +168,16 @@ logger = logging.getLogger(__name__)
 
 _TITLE_MAX = 256
 _CLARIFICATION_SOURCE = "agent_clarification"
-_OPTION_LABEL = re.compile(r"^(?:(?:选|方案|选项)\s*)?[A-Z](?=[，,:：、.。\s]|$)[，,:：、.。\s]*", re.I)
+_OPTION_LABEL = re.compile(
+    r"^(?:我\s*)?(?:就\s*)?(?:选择|选|要|用)?\s*(?:(?:方案|选项)\s*)?"
+    r"(?P<label>[A-Z])(?=[，,:：、.。！？!?）)\s]|吧|$)[，,:：、.。！？!?）)\s]*",
+    re.I,
+)
+_LISTED_OPTION = re.compile(
+    r"(?:方案|选项)\s*(?P<named>[A-Z])(?![A-Za-z0-9])|"
+    r"(?:^|[\n；;])\s*(?P<listed>[A-Z])\s*[、.．:：）)]",
+    re.I,
+)
 
 
 @dataclass
@@ -647,22 +657,15 @@ class Copilot:
         example = _NOTE_EXAMPLE.search(message)
         note = self._note_args(message[:example.start()] if example else message, route)
         history = conversation.messages or []
-        selection = message.strip()
-        choice = _OPTION_LABEL.match(selection)
-        if choice and history and history[-1].get("source") == _CLARIFICATION_SOURCE:
-            candidate = route.args.get("content")
-            content = selection[choice.end():].strip(" 。！？!?")
-            if not content and isinstance(candidate, str):
-                content = _OPTION_LABEL.sub("", candidate.strip()).strip(" 。！？!?")
-            # The label selects an existing option, so only save text grounded in the recent exchange.
-            if content and any(content in str(item.get("content") or "") for item in history[-6:]):
-                note["content"] = content
-                note["title"] = content.splitlines()[0][:_TITLE_MAX]
-            else:
-                reply = "我没对上要保存的内容，可以直接发那一条的原文吗？"
+        if history and history[-1].get("source") == _CLARIFICATION_SOURCE and not is_note_command(message):
+            content = self._resolve_note_selection(message, route.args.get("content"), history[-6:-1])
+            if not content:
+                reply = "我没对上要保存的内容。可以回选项字母，或用「记一下：…」发原文。"
                 repo.append_message(conversation, "user", message, source=SOURCE)
                 repo.append_message(conversation, "assistant", reply, source=_CLARIFICATION_SOURCE)
                 return reply, None
+            note["content"] = content
+            note["title"] = content.splitlines()[0][:_TITLE_MAX]
         if not note["content"]:
             card = note_empty_card()
             self._append_exchange(repo, conversation, message, card["note"], card)
@@ -866,6 +869,40 @@ class Copilot:
         messages.insert(at, {"role": "assistant", "content": note, "source": SOURCE})
         conversation.messages = messages
         return visible_reply
+
+    @staticmethod
+    def _resolve_note_selection(message: str, candidate: object, history: list[dict]) -> str:
+        """确认选项时，从提问之前的对话核对待保存原文。"""
+        selection = message.strip()
+        choice = _OPTION_LABEL.match(selection)
+        candidate = candidate.strip() if isinstance(candidate, str) else ""
+        texts = [str(item.get("content") or "") for item in history
+                 if item.get("source") != _CLARIFICATION_SOURCE]
+        if choice is None:
+            if selection and selection == candidate and any(selection in text for text in texts):
+                return selection
+            return ""
+
+        label = choice["label"].upper()
+        content = selection[choice.end():].strip(" 。！？!?")
+        if content in ("", "吧"):
+            candidate_label = _OPTION_LABEL.match(candidate)
+            if candidate_label and candidate_label["label"].upper() != label:
+                return ""
+            content = candidate[candidate_label.end():] if candidate_label else candidate
+            content = content.strip(" 。！？!?")
+        if not content:
+            return ""
+        for text in reversed(texts):
+            options = list(_LISTED_OPTION.finditer(text))
+            if not options:
+                continue
+            for index, option in enumerate(options):
+                end = options[index + 1].start() if index + 1 < len(options) else len(text)
+                if (option["named"] or option["listed"]).upper() == label and content in text[option.end():end]:
+                    return content
+            break
+        return ""
 
     @staticmethod
     def _note_args(message: str, route: CapabilityRoute) -> dict:

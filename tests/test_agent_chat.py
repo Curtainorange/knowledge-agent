@@ -178,8 +178,15 @@ def test_new_question_can_bypass_reading_intake_without_cancel_phrase(client, se
 
 @pytest.mark.parametrize(("selection", "resolved_content", "saved"), [
     ("B", "B，写概念卡。", True),
+    ("就 B。", "方案 B：写概念卡。", True),
+    ("我选方案 B", "写概念卡", True),
+    ("就 B 吧", "写概念卡", True),
+    ("就 B。", "方案 A：做错题。", False),
+    ("选 B", "做错题", False),
+    ("就那个吧", "写概念卡", False),
     ("B", "虚构的内容", False),
     ("B，写概念卡。", "虚构的内容", True),
+    ("记一下：写概念卡", "虚构的内容", True),
 ])
 def test_ambiguous_reference_asks_once_before_writing_and_resumes_after_answer(
     client, session, provider, selection, resolved_content, saved,

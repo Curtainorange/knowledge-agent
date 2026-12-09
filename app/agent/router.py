@@ -384,6 +384,11 @@ def strip_suggestion_lead(text: str) -> str:
     return body
 
 
+def is_note_command(text: str) -> bool:
+    """判断用户是否用了明确的笔记录入引导词。"""
+    return text.strip().startswith(_NOTE_VERBS)
+
+
 def parse_note(text: str) -> dict:
     """把「记一下：XXX #标签」拆成录入知识库需要的 title / content / tags。
 
@@ -444,7 +449,7 @@ def _match_local(text: str) -> CapabilityRoute | None:
         )
 
     # 1. 记一条内容 —— 优先级最高：它带副作用，且开头词就是强信号
-    if text.startswith(_NOTE_VERBS):
+    if is_note_command(text):
         return hit("knowledge_add", "以「记一条」类引导词开头", **_link_args(text))
 
     # 1.1 整句基本就是一个网址 —— **先验**判「用户要存这个链接」。
