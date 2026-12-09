@@ -17,9 +17,12 @@ from threading import Event
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
 
 from app.agent.copilot import Copilot
+from app.agent.router import CapabilityRoute, CapabilityRouter
 from app.api import deps
+from app.domain.db import _ensure_sqlite_columns
 from app.domain.models.book import Book
 from app.domain.models.conversation import Conversation
 from app.domain.models.knowledge_item import KnowledgeItem
@@ -577,6 +580,68 @@ def test_same_send_id_cannot_run_twice_while_processing(client, monkeypatch):
     replay = client.post("/api/v1/agent/chat", json=body, headers=headers)
     assert replay.status_code == 200
     assert replay.json()["card"] == first.result().json()["card"]
+
+
+def test_distinct_concurrent_sends_preserve_history_after_retry(client, monkeypatch):
+    headers = auth_headers(client, "agent_concurrent_distinct")
+    opened = client.post("/api/v1/agent/start", json={}, headers=headers).json()
+    conversation_id = opened["conversation_id"]
+    entered = Event()
+    release = Event()
+
+    def route(self, message, **kwargs):
+        if message == "第一条消息" and not entered.is_set():
+            entered.set()
+            assert release.wait(5)
+        return CapabilityRoute(capability="chat", confidence=1)
+
+    monkeypatch.setattr(CapabilityRouter, "route", route)
+    first = {
+        "conversation_id": conversation_id, "message": "第一条消息",
+        "send_id": "11223344-7c9d-4d87-9a2c-12176fe35058",
+    }
+    second = {
+        "conversation_id": conversation_id, "message": "第二条消息",
+        "send_id": "55667788-7c9d-4d87-9a2c-12176fe35058",
+    }
+    url = "/api/v1/agent/chat"
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending = pool.submit(client.post, url, json=first, headers=headers)
+        try:
+            assert entered.wait(5)
+            accepted = client.post(url, json=second, headers=headers)
+        finally:
+            release.set()
+    assert accepted.status_code == 200, accepted.text
+    conflict = pending.result()
+    assert conflict.status_code == 409, conflict.text
+    assert "请重试" in conflict.json()["detail"]
+    replay = client.post(url, json=first, headers=headers)
+    assert replay.status_code == 200, replay.text
+    history = client.get(f"/api/v1/agent/conversation/{conversation_id}", headers=headers).json()
+    assert [m["content"] for m in history["messages"] if m["role"] == "user"] == [
+        "第二条消息", "第一条消息",
+    ]
+
+
+def test_existing_sqlite_history_gets_a_version_on_startup(monkeypatch):
+    monkeypatch.setattr("app.domain.db.settings.database_url", "sqlite://")
+    engine = create_engine("sqlite://")
+    try:
+        with engine.begin() as connection:
+            connection.execute(text(
+                "CREATE TABLE conversations (id TEXT PRIMARY KEY, user_id TEXT, state TEXT, "
+                "title TEXT, messages JSON, reading_context JSON, created_at DATETIME, updated_at DATETIME)"
+            ))
+            connection.execute(text("INSERT INTO conversations (id, messages) VALUES ('existing', '[]')"))
+        _ensure_sqlite_columns(engine)
+        with engine.connect() as connection:
+            assert connection.execute(text("SELECT id, messages, version FROM conversations")).one() == (
+                "existing", "[]", 1,
+            )
+    finally:
+        engine.dispose()
+
 
 @pytest.mark.parametrize("committed", [False, True])
 def test_chat_retry_observes_whether_the_failed_attempt_committed(client, monkeypatch, committed):

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from sqlalchemy import JSON, String
+from sqlalchemy import JSON, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.domain.models.base import Base, TimestampMixin
@@ -25,6 +25,10 @@ class Conversation(Base, TimestampMixin):
     # 存 JSON 而不是拆 8 个列：这些字段只在确认期使用，不参与查询与索引，
     # 且取值域会随交互迭代——拆成列每改一次就要一次迁移。
     reading_context: Mapped[dict | None] = mapped_column(JSON, default=dict)
+    # 发送消息和后台卡片写回都会更新整列 JSON，用版本号拒绝过期快照。
+    version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
+
+    __mapper_args__ = {"version_id_col": version}
 
 class AgentSendReceipt(Base):
     """已受理的发送 ID 与回执，由数据库主键拒绝并发重复发送。"""

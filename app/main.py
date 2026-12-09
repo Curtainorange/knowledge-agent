@@ -10,6 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.orm.exc import StaleDataError
 
 from app.api.endpoints import (
     agent, auth, book_community, books, chat, doctor, events, health, knowledge, l1, l2, l3, l4, l5, preferences,
@@ -144,6 +145,17 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         status_code=422,
         content={
             "detail": _validation_message(exc.errors()),
+            "request_id": trace.get_request_id() or "",
+        },
+    )
+
+
+@app.exception_handler(StaleDataError)
+async def stale_write_exception_handler(_request: Request, _exc: StaleDataError):
+    return JSONResponse(
+        status_code=409,
+        content={
+            "detail": "记录刚被其他操作更新，请重试",
             "request_id": trace.get_request_id() or "",
         },
     )
