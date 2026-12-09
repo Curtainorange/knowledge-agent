@@ -276,6 +276,8 @@ class L4Orchestrator:
                 state="degraded", view=self._latest_view(goal_id),
                 note=f"{note} 可以缩小学习范围或延长周期后重试。",
             )
+        if plan_id is not None and not normalized:
+            return L4PlanResult(state="degraded", view=None, note="本次没有得到可排期的任务。")
         used_urls = {
             source["url"] for task in normalized for source in task.basis.get("materials", [])
         }

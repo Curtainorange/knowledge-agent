@@ -277,6 +277,12 @@ class Copilot:
             history=self._recent_dialogue(conversation),
             pending=pending,
         )
+        if (
+            route.capability == "l4_goal" and not route.clarification
+            and route.args.get("intent") == "create" and route.args.get("goal")
+            and turns.plan_delegated(message, route.args.get("plan_request"))
+        ):
+            route = route.model_copy(update={"capability": "l4_plan"})
         note_example = _NOTE_EXAMPLE.search(text) if route.capability == "knowledge_add" else None
         if note_example and not _TEXT_REQUEST.search(text[:note_example.start()]):
             text_request = False

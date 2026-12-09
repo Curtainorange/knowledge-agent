@@ -217,6 +217,49 @@ def test_l4_plan_generates_weekly_tasks(client, session, provider):
     assert session.query(PlanTask).count() == 1
 
 
+def test_explicit_goal_and_plan_are_completed_by_one_send_after_retry(client, session, provider, monkeypatch):
+    from app.llm import gateway as gateway_module
+    from app.workers.tasks import run_pending
+    from tests.conftest import _TestingSession
+
+    user = sign_in(client, "goal_then_plan")
+    monkeypatch.setattr(settings, "worker_enabled", True)
+    monkeypatch.setattr(gateway_module, "ModelGateway", lambda: ModelGateway(provider=provider))
+
+    def unexpected_research(**kwargs):
+        pytest.fail("a goal-and-plan request did not authorize web research")
+
+    monkeypatch.setattr(turns.research, "advise", unexpected_research)
+    provider.rows = [
+        json.dumps({"capability": "l4_goal", "confidence": 0.95, "args": {
+            "intent": "create", "goal": "统计推断", "plan_request": "生成四周学习计划",
+        }}),
+        "坏 JSON {",
+        _plan_payload("练习区间估计"),
+    ]
+    request = {
+        "message": "请建立学习统计推断的目标，并直接生成四周学习计划，每周最多两小时。",
+        "send_id": str(uuid4()),
+    }
+    url = "/api/v1/agent/chat"
+    accepted = client.post(url, json=request, headers=user.headers).raise_for_status().json()
+    assert accepted["card"]["kind"] == "pending"
+    with _TestingSession() as worker:
+        assert run_pending(worker).retried == 1
+    assert session.query(LearningGoal).filter_by(user_id=user.user_id).count() == 1
+    assert session.query(LearningPlan).filter_by(user_id=user.user_id).count() == 0
+    with _TestingSession() as worker:
+        assert run_pending(worker).succeeded == 1
+    replay = client.post(url, json=request, headers=user.headers).raise_for_status().json()
+    plan = replay["messages"][-1]["card"]
+    assert plan["kind"] == "l4_plan"
+    assert plan["goal_description"] == "统计推断"
+    assert plan["rules_snapshot"]["max_weeks"] == 4
+    assert plan["rules_snapshot"]["weekly_minutes"] == 120
+    assert session.query(LearningGoal).filter_by(user_id=user.user_id).count() == 1
+    assert session.query(LearningPlan).filter_by(user_id=user.user_id).count() == 1
+
+
 def test_l4_plan_attaches_materials(client, session, provider, monkeypatch):
     """拆完计划顺手联网找资料：来源清单附到计划卡上，默认一条都不入库。"""
     from app.agent import research as research_mod

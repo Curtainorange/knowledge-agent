@@ -338,10 +338,23 @@ def execute_capability(
         return _execute_l4_goal(user_id=user_id, session=session, key=key, args=args)
 
     if capability == "l4_plan":
-        return _execute_l4_plan(
+        goal = _goal_arg(args)
+        requested = (args or {}).get("plan_request")
+        delegated = bool(goal and plan_delegated(message, requested))
+        if requested and not delegated:
+            note = "暂未开始排计划。确认目标和现在是否要排期后，我再继续。"
+            return note, notice_card(title="等待确认排期", note=note)
+        reply, card = _execute_l4_plan(
             user_id=user_id, session=session, gateway=gateway, key=key,
-            goal_text=_goal_arg(args), request=message,
+            goal_text=goal, request=message, sources=[] if delegated else None,
         )
+        if delegated and card.get("state") != "ok":
+            task = _turn_task(session, user_id=user_id, key=key)
+            if task is not None and task.attempts < task.max_attempts:
+                raise RuntimeError("目标已保留，等待重试排期")
+            reply = f"学习目标已保留，计划还没有保存。{reply}"
+            card["note"] = reply
+        return reply, card
 
     if capability == "l4_deviation":
         return _execute_l4_deviation(user_id=user_id, session=session, gateway=gateway, key=key)
@@ -372,7 +385,7 @@ def execute_capability(
         question = message or str(research_args.get("question") or "")
         topic = str(research_args.get("topic") or "").strip()[:_GOAL_ARG_MAX]
         requested = research_args.get("plan_request")
-        if _research_plan_authorized(message, requested):
+        if plan_delegated(message, requested):
             return _execute_research_plan(
                 session, gateway=gateway, user_id=user_id, conversation_id=conversation_id,
                 key=key, question=question, topic=topic, source_count=research_args.get("source_count"),
@@ -393,7 +406,8 @@ def execute_capability(
     raise ValueError(f"不支持执行的能力：{capability}")
 
 
-def _research_plan_authorized(message: str, requested: object) -> bool:
+def plan_delegated(message: str, requested: object) -> bool:
+    """校验分流引用的排期指令确实来自用户，且当前已获授权。"""
     if not isinstance(requested, str) or not requested.strip() or requested.strip() not in message:
         return False
     if not _PLAN_REQUEST.search(requested) or _PLAN_DECLINED.search(message):
@@ -411,14 +425,18 @@ def _research_result(session, *, gateway, user_id, key, question, topic) -> tupl
     )
 
 
+def _turn_task(session: Session, *, user_id: str, key: str) -> TaskRun | None:
+    return session.scalar(select(TaskRun).where(
+        TaskRun.user_id == user_id, TaskRun.idempotency_key == task_key(key),
+    ))
+
+
 def _execute_research_plan(
     session: Session, *, gateway: ModelGateway, user_id: str, conversation_id: str,
     key: str, question: str, topic: str, source_count: object,
 ) -> tuple[str, dict]:
     """检索完成后持久保存资料，再根据该快照排期。"""
-    task = session.scalar(select(TaskRun).where(
-        TaskRun.user_id == user_id, TaskRun.idempotency_key == task_key(key),
-    ))
+    task = _turn_task(session, user_id=user_id, key=key)
     checkpoint = (task.payload or {}).get("research_checkpoint") if task is not None else None
     if task is not None:
         current = _find_card(session, user_id=user_id, conversation_id=conversation_id, card_key=key)
