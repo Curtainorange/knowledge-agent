@@ -20,6 +20,7 @@ from app.agent.router import (
     _history_block,
     _match_local,
 )
+from app.domain.repositories.conversation_repository import ConversationRepository
 from app.llm.completion import Completion
 from app.llm.gateway import ModelGateway
 from app.llm.provider import LLMProvider
@@ -98,25 +99,48 @@ def test_empty_history_behaves_like_none(session):
 # ---------- 预算 ----------
 
 
-def test_only_last_two_turns_are_sent():
-    """条数就是预算：6 条历史只取最近 4 条（两轮）。"""
+def test_only_last_six_turns_are_sent():
+    """条数就是预算：只取最近十二条消息。"""
     history = []
-    for i in range(6):
+    for i in range(13):
         history.append({"role": "user" if i % 2 == 0 else "assistant", "content": f"第{i}句"})
     history.append({"role": "user", "content": "刚才在排周计划"})
 
     block = _history_block(history)
     assert "刚才在排周计划" in block
     assert "第0句" not in block
-    assert "第5句" in block
+    assert "第1句" not in block
+    assert "第2句" in block
 
 
 def test_long_item_is_clipped_with_ellipsis():
-    block = _history_block([{"role": "user", "content": "长" * 500}])
+    block = _history_block([{"role": "user", "content": "开头" + "长" * 500 + "《概率论入门》"}])
     line = block.splitlines()[-1]
-    assert line.startswith("用户：")
-    assert line.endswith("…")
+    assert line.startswith("用户：开头")
+    assert "…" in line
+    assert line.endswith("《概率论入门》")
     assert len(line) <= HISTORY_ITEM_CHARS + len("用户：") + 1
+
+
+def test_book_reference_from_three_turns_ago_reaches_router(session):
+    repository = ConversationRepository(session, user_id="u1")
+    conversation = repository.create("u1")
+    for question, answer in (
+        ("我今天要读《概率论入门》。", "记下这本书了。"),
+        ("顺便聊聊复盘方法。", "可以从时间线开始。"),
+        ("用一句话概括。", "从经历里提炼可执行的改进。"),
+    ):
+        repository.append_message(conversation, "user", question)
+        repository.append_message(conversation, "assistant", answer)
+    provider = RecordingProvider({"capability": "chat", "confidence": 0.9, "clarification": "确认书名？"})
+
+    Copilot(ModelGateway(provider=provider), session).handle(
+        user_id="u1", conversation_id=conversation.id, message="把最开始那本拿来做通读笔记。",
+    )
+
+    prompt = _user_content(provider)
+    assert prompt.index("《概率论入门》") < prompt.index("从经历里提炼可执行的改进")
+    assert "把最开始那本拿来做通读笔记" in prompt
 
 
 # ---------- 本地规则优先 ----------

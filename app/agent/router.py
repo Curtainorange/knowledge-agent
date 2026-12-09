@@ -563,8 +563,8 @@ def _match_local(text: str) -> CapabilityRoute | None:
 # 没有「总字数上限」这一层：条数（≤4）与单条长度（≤120）相乘已经把上界钉死在
 # 480 字左右，再写一个总预算只会得到一条**永远不会触发**的分支——那种代码看着有保护，
 # 实际没有，还让后来的人以为它在生效。
-HISTORY_MAX_TURNS = 2        # 两轮（4 条）足够认出「再来一次」指什么
-HISTORY_ITEM_CHARS = 120     # 单条截断：指代只需要认得「刚才在说哪件事」
+HISTORY_MAX_TURNS = 6
+HISTORY_ITEM_CHARS = 180
 
 
 def _history_block(history: list[dict] | None) -> str:
@@ -582,7 +582,10 @@ def _history_block(history: list[dict] | None) -> str:
         content = str(item.get("content") or "").strip().replace("\n", " ")
         if role not in ("user", "assistant") or not content:
             continue
-        clipped = content[:HISTORY_ITEM_CHARS] + ("…" if len(content) > HISTORY_ITEM_CHARS else "")
+        clipped = content
+        if len(content) > HISTORY_ITEM_CHARS:
+            tail = HISTORY_ITEM_CHARS // 3
+            clipped = f"{content[:HISTORY_ITEM_CHARS - tail]}…{content[-tail:]}"
         kept.append(("用户" if role == "user" else "你", clipped))
 
     if not kept:

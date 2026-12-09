@@ -60,6 +60,7 @@ from app.agent.l1_orchestrator import L1Orchestrator
 from app.agent.orchestrator import Orchestrator
 from app.agent.router import (
     FALLBACK_CAPABILITY,
+    HISTORY_MAX_TURNS,
     CapabilityRoute,
     CapabilityRouter,
     is_note_command,
@@ -762,7 +763,7 @@ class Copilot:
     # ---- 内部 ------------------------------------------------------------
 
     @staticmethod
-    def _recent_dialogue(conversation, *, turns: int = 3) -> list[dict]:
+    def _recent_dialogue(conversation, *, turns: int = HISTORY_MAX_TURNS) -> list[dict]:
         """取最近几轮对话，**只给分流用**。
 
         为什么只给分流：能力需要的是结构化上下文（槽位、卡片、库里的条目），
@@ -770,8 +771,7 @@ class Copilot:
         分流需要的恰恰相反——它只要知道「刚才在说哪件事」，好把
         「再来一次」「那个呢」接住。
 
-        取 3 轮（6 条）再由 `router._history_block` 按预算裁：这里不做二次裁剪，
-        否则同一件事在两处各有一套口径。
+        消息条数由分流预算决定，单条文本由 `router._history_block` 裁剪。
         """
         picked: list[dict] = []
         for raw in reversed(conversation.messages or []):
