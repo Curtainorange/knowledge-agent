@@ -1,7 +1,7 @@
 {
   "agent_route": {
-    "version": "v16",
-    "sha256": "0a559df8198c073cefbc7ffffd0a0d82b9fcc29c82d10c32dd08f13a09624a94"
+    "version": "v17",
+    "sha256": "109b15af037d3a9de7fe44509478753b2767684777bfb7045f0b7e90256ad4a0"
   },
   "l1_route": {
     "version": "v1",

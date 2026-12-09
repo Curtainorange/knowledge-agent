@@ -207,6 +207,19 @@ def test_composite_sentence_goes_to_model(session):
     assert route.args["goal"] == "学习人工智能"
 
 
+def test_research_route_asks_for_explicit_plan_authorization_and_source_count(session):
+    router, provider = _router(
+        session, ['{"capability":"research","confidence":0.95,"args":'
+                  '{"topic":"统计","plan_request":"用这些课排四周计划","source_count":2}}'],
+    )
+    route = router.route("先找两门统计课，再用这些课排四周计划。", user_id="u1")
+    instructions = provider.seen[0][0]["content"]
+    assert all(text in instructions for text in ("plan_request", "原样引用", "不要排计划", "source_count"))
+    assert route.capability == "research"
+    assert route.args["plan_request"] == "用这些课排四周计划"
+    assert route.args["source_count"] == 2
+
+
 def test_command_phrase_also_goes_to_model(session):
     """连「生成周计划」这种整句命令也交给模型——关键词不再一票定输赢。
 
