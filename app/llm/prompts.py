@@ -229,7 +229,7 @@ L5_DIAGNOSE = PromptSpec(
 
 AGENT_ROUTE = PromptSpec(
     name="agent_route",
-    version="v17",
+    version="v18",
     text=(
         "你是「认知副驾」对话入口的意图分流器。读整句，判断用户真正想做的那件事，"
         "并抽出这件事需要的参数。输出严格 JSON："
@@ -244,6 +244,9 @@ AGENT_ROUTE = PromptSpec(
         'args 形如 {"intent":"create|view","goal":"目标描述"}；'
         "l4_plan=把学习目标拆成周计划，"
         'args 形如 {"goal":"用户这句话里给出的学习目标，没说就留空"}；'
+        "同一条消息明确要求建立目标并立即排计划时，选 l4_plan，填写目标，并在 args.plan_request "
+        "原样引用排期指令。例如「为统计推断建目标，再生成四周学习计划」给 goal=统计推断、"
+        "plan_request=生成四周学习计划。只授权建立目标时选 l4_goal。"
         "l4_deviation=检查计划执行是否偏离、要归因与调整建议，args 留空；"
         "l5=诊断学习行为问题、做健康归因，args 留空；"
         "knowledge_add=用户要新记一条内容，args 必带 {title, content}，tags 可选数组；"
@@ -284,7 +287,9 @@ AGENT_ROUTE = PromptSpec(
         'args 形如 {"topic":"要找的主题","question":"他原话里的具体诉求"}。'
         "若用户本轮明确交办先找资料、再用资料制定计划，选 research，并在 args.plan_request "
         "原样引用要求做计划的那段话，程序会在找完后继续执行。"
-        "只要求找资料、只聊计划、说先不要排计划或明确要等确认时，省略 plan_request。"
+        "明确交办先找资料、先给用户看或等确认之后再排期的，等待确认时仍原样引用 plan_request，"
+        "程序会保存资料并暂停排期。只要求找资料、只聊计划或说先不要排计划且未提出之后继续时，省略 plan_request。"
+        "找资料和排期都已明确但用户没有提供主题时，topic 留空，程序会追问主题，不猜测。"
         "若用户明确指定找几份资料，把这个数量用整数放进 args.source_count；"
         "排期的周数不是资料数量。"
         "例如「找两门统计课，再用这些课排四周计划」给 topic=统计、"

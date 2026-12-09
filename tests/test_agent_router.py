@@ -220,6 +220,17 @@ def test_research_route_asks_for_explicit_plan_authorization_and_source_count(se
     assert route.args["source_count"] == 2
 
 
+def test_route_prompt_distinguishes_delegation_from_waiting_for_confirmation(session):
+    router, provider = _router(
+        session, ['{"capability":"l4_plan","confidence":0.95,"args":'
+                  '{"goal":"统计","plan_request":"生成四周计划"}}'],
+    )
+    route = router.route("先替我建立统计学习目标，再生成四周计划。", user_id="u1")
+    instructions = provider.seen[0][0]["content"]
+    assert all(text in instructions for text in ("建立目标并立即排计划", "等待确认时仍原样引用"))
+    assert route.capability == "l4_plan" and route.args["goal"] == "统计"
+
+
 def test_command_phrase_also_goes_to_model(session):
     """连「生成周计划」这种整句命令也交给模型——关键词不再一票定输赢。
 
