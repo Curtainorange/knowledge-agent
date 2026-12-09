@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from uuid import uuid4
 
 from sqlalchemy import select
@@ -89,7 +90,7 @@ from app.core.config import settings
 from app.feedback import events
 from app.domain.models.task_run import TaskRun
 from app.domain.repositories.conversation_repository import ConversationRepository
-from app.domain.repositories.learning_plan_repository import LearningGoalRepository
+from app.domain.repositories.learning_plan_repository import LearningGoalRepository, LearningPlanRepository
 from app.llm.gateway import ModelGateway
 from app.llm import websearch
 
@@ -102,6 +103,12 @@ SOURCE = "agent"
 
 TASK_NAME = "agent_turn"
 TASK_KEY_PREFIX = "agent:"
+_PLAN_ACTION = r"(?:排期|(?:(?:制|拟)定|生成|安排|排|做(?:成|个)?|给我一份)[^，。！？；\n]{0,32}计划)"
+_PLAN_REQUEST = re.compile(_PLAN_ACTION)
+_PLAN_DECLINED = re.compile(
+    rf"(?:不要|不用|无需|不必|不需要|先别|别|暂不|先不|不想)\s*"
+    rf"(?:(?:先|马上|直接|自动|再|帮我|给我|去|打算|考虑|需要|想|急着)\s*)*{_PLAN_ACTION}"
+)
 
 # 耗时长到必须异步的能力。其余能力（L1、知识录入、闲聊）都是秒级，同步更干脆。
 #
@@ -356,15 +363,19 @@ def execute_capability(
         )
 
     if capability == "research":
-        question = message or str((args or {}).get("question") or "")
-        topic = str((args or {}).get("topic") or "")
-        result = research.advise(
-            gateway=gateway, session=session, user_id=user_id,
-            question=question, topic=topic,
-        )
-        return research_reply(result), research_card(
-            key=key, result=result, local_books=_local_books_for(topic), question=question,
-        )
+        research_args = args or {}
+        question = message or str(research_args.get("question") or "")
+        topic = str(research_args.get("topic") or "").strip()[:_GOAL_ARG_MAX]
+        requested = research_args.get("plan_request")
+        if (
+            isinstance(requested, str) and requested.strip() and requested.strip() in message
+            and _PLAN_REQUEST.search(requested) and not _PLAN_DECLINED.search(message)
+        ):
+            return _execute_research_plan(
+                session, gateway=gateway, user_id=user_id, conversation_id=conversation_id,
+                key=key, question=question, topic=topic, source_count=research_args.get("source_count"),
+            )
+        return _research_result(session, gateway=gateway, user_id=user_id, key=key, question=question, topic=topic)
 
     if capability == "book_find":
         return _book_find(
@@ -378,6 +389,71 @@ def execute_capability(
         )
 
     raise ValueError(f"不支持执行的能力：{capability}")
+
+
+def _research_result(session, *, gateway, user_id, key, question, topic) -> tuple[str, dict]:
+    result = research.advise(gateway=gateway, session=session, user_id=user_id, question=question, topic=topic)
+    return research_reply(result), research_card(
+        key=key, result=result, local_books=_local_books_for(topic), question=question,
+    )
+
+
+def _execute_research_plan(
+    session: Session, *, gateway: ModelGateway, user_id: str, conversation_id: str,
+    key: str, question: str, topic: str, source_count: object,
+) -> tuple[str, dict]:
+    """检索完成后持久保存资料，再根据该快照排期。"""
+    task = session.scalar(select(TaskRun).where(
+        TaskRun.user_id == user_id, TaskRun.idempotency_key == task_key(key),
+    ))
+    checkpoint = (task.payload or {}).get("research_checkpoint") if task is not None else None
+    if task is not None:
+        current = _find_card(session, user_id=user_id, conversation_id=conversation_id, card_key=key)
+        if not current or current.get("kind") != "pending" or current.get("turn_id") != key:
+            return "", {}
+    if checkpoint is None:
+        reply, card = _research_result(
+            session, gateway=gateway, user_id=user_id, key=key, question=question, topic=topic,
+        )
+        if card["state"] == "failed" and task is not None:
+            raise RuntimeError("检索失败，等待重试")
+        requested_count = source_count if type(source_count) is int and source_count > 0 else None
+        unique_sources = {
+            source["url"]: source for source in card["sources"]
+            if source["url"].startswith(("https://", "http://"))
+        }
+        sources = list(unique_sources.values())[:min(8, requested_count or 8)]
+        if not sources or not topic or (requested_count is not None and len(sources) < requested_count):
+            if not topic:
+                note = "还缺明确的学习主题，暂未生成计划。"
+            elif requested_count is not None:
+                note = f"需要 {requested_count} 份资料，目前找到 {len(sources)} 份，暂未生成计划。"
+            else:
+                note = "目前没有可核对的外部来源，暂未生成计划。"
+            return f"{reply}\n\n{note}", {**card, "note": note, "sends": []}
+        checkpoint = {"card": card, "sources": sources, "topic": topic}
+        if task is not None:
+            task.payload = {**(task.payload or {}), "research_checkpoint": checkpoint}
+            note = f"已找到 {len(sources)} 份资料，正在安排周计划。"
+            pending = pending_card(turn_id=key, capability="l4_plan", label="正在排计划", note=note)
+            pending["restore"] = card
+            if not finish_turn(
+                session, user_id=user_id, conversation_id=conversation_id, turn_id=key,
+                reply=note, card=pending,
+            ):
+                session.rollback()
+                return "", {}
+
+    reply, plan = _execute_l4_plan(
+        user_id=user_id, session=session, gateway=gateway, key=key,
+        goal_text=checkpoint["topic"], request=question, sources=checkpoint["sources"],
+    )
+    if plan.get("state") != "ok":
+        if task is not None and task.attempts < task.max_attempts:
+            raise RuntimeError("计划尚未通过校验，等待重试")
+        note = f"资料已经找到，但计划没有保存。{reply}"
+        return note, {**checkpoint["card"], "note": note}
+    return reply, plan
 
 
 def _execute_suggestion(
@@ -753,24 +829,29 @@ def _execute_l4_goal(*, user_id: str, session: Session, key: str, args: dict | N
 
 def _execute_l4_plan(
     *, user_id: str, session: Session, gateway: ModelGateway, key: str, goal_text: str = "",
-    request: str = "",
+    request: str = "", sources: list[dict] | None = None,
 ) -> tuple[str, dict]:
     """按本轮明确的目标生成周计划，未指定目标时沿用最近的目标。"""
     repo = LearningGoalRepository(session, user_id=user_id)
-    goals = repo.list_active(user_id)
-    if goal_text:
-        goal = next((item for item in goals if item.description.strip().casefold() == goal_text.casefold()), None)
-        if goal is None:
-            goal_id = L4Orchestrator(session=session).create_goal(user_id=user_id, description=goal_text)
-            goal = repo.get(goal_id)
+    existing_plan = LearningPlanRepository(session, user_id=user_id).get(key) if sources is not None else None
+    if existing_plan is not None:
+        goal = repo.get(existing_plan.goal_id)
     else:
-        goal = goals[0] if goals else None
+        goals = repo.list_active(user_id)
+        if goal_text:
+            goal = next((item for item in goals if item.description.strip().casefold() == goal_text.casefold()), None)
+            if goal is None:
+                goal_id = L4Orchestrator(session=session).create_goal(user_id=user_id, description=goal_text)
+                goal = repo.get(goal_id)
+        else:
+            goal = goals[0] if goals else None
     if goal is None:
         card = no_goal_card()
         return card["note"], card
 
     result = L4Orchestrator(gateway, session).generate_plan(
         user_id=user_id, goal_id=goal.id, request=request,
+        plan_id=key if sources is not None else None, sources=sources,
     )
     if result is None:
         card = no_goal_card()
@@ -786,9 +867,12 @@ def _execute_l4_plan(
     # 拆完计划后主动联网找一圈资料（用目标描述当检索主题），把来源附到计划卡上。
     # 这不是"用户点了才找"：计划刚成形时最需要资料，也最省用户再去说一句"帮我找"。
     # 失败（没配 Key / 没搜到 / 模型挂了）都只清空清单，绝不让计划本身跟着失败。
-    materials, materials_note = _collect_plan_materials(
-        gateway=gateway, session=session, user_id=user_id, topic=goal.description
-    )
+    if sources is None:
+        materials, materials_note = _collect_plan_materials(
+            gateway=gateway, session=session, user_id=user_id, topic=goal.description,
+        )
+    else:
+        materials, materials_note = sources, ""
 
     card = l4_plan_card(
         key=key, state=result.state, goal_description=view.goal_description,
@@ -797,7 +881,20 @@ def _execute_l4_plan(
         rules_snapshot=getattr(view, "rules_snapshot", {}) or {},
         materials=materials, materials_note=materials_note,
     )
-    return plan_reply(result.state, tasks=view.tasks, progress=view.progress, note=result.note), card
+    reply = plan_reply(result.state, tasks=view.tasks, progress=view.progress, note=result.note)
+    if sources and result.state == "ok":
+        weeks_by_url: dict[str, set[int]] = {}
+        for task in view.tasks:
+            for source in task.get("basis", {}).get("materials", []):
+                weeks_by_url.setdefault(source["url"], set()).add(task["week_index"])
+        usage = [
+            f"《{source['title']}》安排在第 {'、'.join(map(str, sorted(weeks_by_url[source['url']])))} 周"
+            for source in sources
+        ]
+        reply += "\n\n" + "\n".join(usage)
+        if result.note:
+            reply += "\n\n" + result.note
+    return reply, card
 
 
 def _collect_plan_materials(
@@ -1228,6 +1325,8 @@ def _refresh_pending(session: Session, *, user_id: str, card: dict) -> dict:
     restore = card.get("restore")
     if isinstance(restore, dict) and restore:
         restored = dict(restore)
+        if restored.get("kind") == "research" and card.get("capability") == "l4_plan":
+            note = "资料已经找到，计划未能完成。可以从这批资料重新排期。"
         restored["note"] = note          # 让卡片自己把失败原因说出来
         return restored
 

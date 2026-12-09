@@ -319,6 +319,7 @@ def research_card(*, key: str, result, local_books=None, question: str = "") -> 
             "title": (item.get("title") or item.get("url") or "")[:200],
             "url": item.get("url") or "",
             "site": (item.get("site") or "")[:60],
+            "summary": str(item.get("summary") or item.get("snippet") or "")[:300],
         }
         for item in (result.sources or [])
         if item.get("url")

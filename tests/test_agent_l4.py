@@ -14,6 +14,7 @@ L4 被拆成三个能力（`l4_goal` / `l4_plan` / `l4_deviation`），因为**�
 from __future__ import annotations
 
 import json
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import select
@@ -273,6 +274,117 @@ def test_research_followup_plans_from_the_requested_materials_and_constraints(
     assert plan["card"]["goal_description"] == "统计"
     assert "四周计划" in provider.plan_prompt and "每周只有两小时" in provider.plan_prompt
     assert all(source["title"] in provider.plan_prompt for source in sources)
+
+
+@pytest.mark.parametrize("failure", ["before_plan", "after_plan"])
+def test_authorized_research_plan_resumes_once_with_saved_sources(
+    client, session, provider, monkeypatch, failure,
+):
+    from app.agent import research
+    from app.agent.l4_orchestrator import L4Orchestrator
+    from app.llm import gateway as gateway_module
+    from app.workers.tasks import run_pending
+    from tests.conftest import _TestingSession
+
+    user = sign_in(client, f"research_chain_{failure}")
+    monkeypatch.setattr(settings, "worker_enabled", True)
+    monkeypatch.setattr(turns.websearch, "available", lambda: True)
+    monkeypatch.setattr(gateway_module, "ModelGateway", lambda: ModelGateway(provider=provider))
+    sources = [
+        {"title": "概率课", "url": "https://example.test/probability", "site": "example.test"},
+        {"title": "推断课", "url": "https://example.test/inference", "site": "example.test"},
+    ]
+    searches = []
+
+    def advise(**kwargs):
+        searches.append(kwargs["topic"])
+        return research.ResearchResult(text="找到了两门课程。", topic="统计", sources=sources)
+
+    monkeypatch.setattr(research, "advise", advise)
+    original_generate = L4Orchestrator.generate_plan
+    original_finish = turns.finish_turn
+
+    def generate(self, **kwargs):
+        if failure == "before_plan" and not failed:
+            failed.append(True)
+            raise RuntimeError("temporary planning failure")
+        return original_generate(self, **kwargs)
+
+    def finish(*args, **kwargs):
+        if failure == "after_plan" and kwargs["card"]["kind"] == "l4_plan" and not failed:
+            failed.append(True)
+            raise RuntimeError("interrupted before writing back")
+        return original_finish(*args, **kwargs)
+
+    failed = []
+    monkeypatch.setattr(L4Orchestrator, "generate_plan", generate)
+    monkeypatch.setattr(turns, "finish_turn", finish)
+    provider.rows = [
+        json.dumps({"capability": "research", "confidence": 0.95, "args": {
+            "topic": "统计", "plan_request": "用这两门课排四周计划", "source_count": 2,
+        }}),
+        json.dumps({"tasks": [
+            {"week_index": 1, "subject": "学习概率", "source_ids": ["S1"]},
+            {"week_index": 2, "subject": "学习推断", "source_ids": ["S2"]},
+        ]}),
+    ]
+    request = {
+        "message": "先找两门统计课，再用这两门课排四周计划，每周最多两小时。暂时别入库。",
+        "send_id": str(uuid4()),
+    }
+    url = "/api/v1/agent/chat"
+    first = client.post(url, json=request, headers=user.headers).raise_for_status().json()
+    cid = first["conversation_id"]
+    assert first["card"]["kind"] == "pending"
+    with _TestingSession() as worker:
+        assert run_pending(worker).retried == 1
+    pending = _read(client, user.headers, cid)["messages"][-1]["card"]
+    assert pending["capability"] == "l4_plan"
+    assert pending["restore"]["kind"] == "research"
+    with _TestingSession() as worker:
+        assert run_pending(worker).succeeded == 1
+
+    replay = client.post(url, json=request, headers=user.headers).raise_for_status().json()
+    result = replay["messages"][-1]
+    plan = result["card"]
+    assert plan["kind"] == "l4_plan"
+    assert plan["rules_snapshot"]["weekly_minutes"] == 120
+    assert plan["rules_snapshot"]["max_weeks"] == 4
+    assert [material["url"] for material in plan["materials"]] == [source["url"] for source in sources]
+    assert all(not material["saved"] for material in plan["materials"])
+    assert "概率课" in result["content"] and "第 1 周" in result["content"]
+    assert "推断课" in result["content"] and "第 2 周" in result["content"]
+    assert searches == ["统计"]
+    assert provider.task_types.count("plan_generation") == 1
+    assert session.query(LearningPlan).filter_by(user_id=user.user_id).count() == 1
+
+
+@pytest.mark.parametrize(("message", "expected_note"), [
+    ("找两门统计课。", ""),
+    ("找两门统计课，先别排四周计划。", ""),
+    ("找两门统计课，暂不打算排四周计划。", ""),
+    ("找两门统计课，然后排四周计划。", "目前找到 1 份"),
+])
+def test_research_only_and_incomplete_sources_do_not_start_a_plan(
+    client, session, provider, monkeypatch, message, expected_note,
+):
+    from app.agent import research
+
+    headers = auth_headers(client, "research_chain_partial")
+    monkeypatch.setattr(research, "advise", lambda **kwargs: research.ResearchResult(
+        text="找到一门。", topic="统计",
+        sources=[{"title": "统计课", "url": "https://example.test/stats"}],
+    ))
+    provider.rows = [json.dumps({"capability": "research", "confidence": 0.95, "args": {
+        "topic": "统计", "plan_request": "排四周计划", "source_count": 2,
+    }})]
+    result = _send(client, headers, message)
+    assert result["card"]["kind"] == "research"
+    assert bool(result["card"]["sends"]) == (not expected_note)
+    if expected_note:
+        assert expected_note in result["reply"] and "暂未生成计划" in result["reply"]
+    assert "plan_generation" not in provider.task_types
+    assert session.query(LearningGoal).count() == session.query(LearningPlan).count() == 0
 
 
 @pytest.mark.parametrize(("duration", "weekly", "minutes"), [
