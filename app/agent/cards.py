@@ -18,6 +18,7 @@ from __future__ import annotations
 from app.agent.l1_orchestrator import L1Result
 from app.agent.l3_orchestrator import L3Brief
 from app.agent.l5_orchestrator import L5Result
+from app.agent.plan_rules import PLAN_REQUEST_CONTEXT
 from app.agent.router import capability_spec
 
 PENDING_KIND = "pending"
@@ -333,7 +334,7 @@ def research_card(*, key: str, result, local_books=None, question: str = "") -> 
         if len(request) > 2200:
             request = f"{request[:1100]}…{request[-1100:]}"
         if request:
-            lines.append(f"沿用原请求中的学习目标和排期限制：{request}")
+            lines.append(f"{PLAN_REQUEST_CONTEXT}{request}")
         label = "把这些材料排成周计划" if titles else "按这个主题排周计划"
         sends.append(_send(label, "\n".join(lines)))
 

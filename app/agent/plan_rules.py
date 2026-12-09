@@ -27,11 +27,13 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+import re
+from dataclasses import dataclass, field, replace
+from decimal import Decimal
 from typing import Any
 
 # 参数版本：改了默认值或算法就 bump，快照里会记下来，便于回溯"当时为什么这么排"
-RULES_VERSION = "v1"
+RULES_VERSION = "v2"
 
 # 任务类型
 TYPE_NEW = "new"
@@ -75,6 +77,57 @@ PARAM_BOUNDS: dict[str, tuple[float, float]] = {
 }
 DEFAULT_REVIEW_WEEKS = (2, 4)
 MAX_REVIEW_WEEKS = 3
+
+PLAN_REQUEST_CONTEXT = "沿用原请求中的学习目标和排期限制："
+_CN_DIGITS = {digit: value for value, digit in enumerate("零一二三四五六七八九")} | {"两": 2}
+_CN_NUMBER = r"(?:[一二两三四五六七八九]?十[一二三四五六七八九]?|[一二两三四五六七八九])"
+_NUMBER = rf"(?:[0-9]{{1,4}}|{_CN_NUMBER})"
+_HOURS = rf"(?:[0-9]{{1,4}}(?:[.．][0-9]{{1,2}})?|{_CN_NUMBER})"
+_REQUEST_WEEKS = re.compile(rf"(?<![第0-9])({_NUMBER})\s*周\s*(?:的\s*)?(?:学习)?计划")
+_REQUEST_WEEKLY = re.compile(
+    rf"每周\s*(?:只有|最多|至多|不超过|可用|可投入|只能|能学|能投入|有)?\s*"
+    rf"(?:(?P<hours>{_HOURS})\s*(?:个\s*)?小时"
+    rf"(?:\s*(?:(?P<half>半)|(?P<extra>{_NUMBER})\s*分钟))?"
+    rf"|(?P<minutes>{_NUMBER})\s*分钟)"
+)
+
+
+def _requested_number(value: str) -> int:
+    if value.isascii():
+        return int(value)
+    tens, marker, ones = value.partition("十")
+    if marker:
+        return _CN_DIGITS.get(tens, int(not tens)) * 10 + _CN_DIGITS.get(ones, 0)
+    return _CN_DIGITS.get(value, 0)
+
+
+def _requested_minutes(match: re.Match) -> int:
+    if match["minutes"]:
+        return _requested_number(match["minutes"])
+    hours = match["hours"].replace("．", ".")
+    total = int(Decimal(hours) * 60) if hours.isascii() else _requested_number(hours) * 60
+    if match["half"]:
+        return total + 30
+    return total + _requested_number(match["extra"] or "0")
+
+
+def limits_for_request(params: PlanParams, request: str) -> tuple[PlanParams, int | None]:
+    """读明确的计划周数和每周时长，用于这次排期。"""
+    _, marker, original = request.partition(f"\n{PLAN_REQUEST_CONTEXT}")
+    text = original if marker else request
+    week_counts = [_requested_number(match[1]) for match in _REQUEST_WEEKS.finditer(text)]
+    weeks = next((value for value in reversed(week_counts) if 1 <= value <= 52), None)
+    weekly_minutes = [_requested_minutes(match) for match in _REQUEST_WEEKLY.finditer(text)]
+    requested = next((value for value in reversed(weekly_minutes) if value > 0), None)
+    if requested is not None and requested < params.weekly_minutes:
+        params = replace(
+            params, weekly_minutes=requested,
+            min_task_minutes=min(params.min_task_minutes, requested),
+            max_task_minutes=min(params.max_task_minutes, requested),
+        )
+    if weeks is not None:
+        params = replace(params, review_weeks=tuple(week for week in params.review_weeks if week <= weeks))
+    return params, weeks
 
 
 def _clamp(value, bounds: tuple[float, float], *, default, cast=float):
@@ -307,6 +360,7 @@ def normalize(
     *,
     params: PlanParams | None = None,
     remaining_ratio: float = 1.0,
+    max_weeks: int | None = None,
 ) -> tuple[list[NormalizedTask], dict[str, Any]]:
     """把模型给的任务列表变成可执行的排期。
 
@@ -333,6 +387,7 @@ def normalize(
     # 不管"推到的那周还有没有空位"，等于把超载往后挪了一格。
     week_load: dict[int, int] = {}
     deferred = 0
+    unscheduled = 0
 
     def _week_with_room(start: int, need: int) -> int:
         """从 start+1 起找第一个还有空位的周。"""
@@ -345,6 +400,9 @@ def normalize(
 
     for week in sorted(by_week):
         items = by_week[week]
+        if max_weeks is not None and week > max_weeks:
+            unscheduled += len(items)
+            continue
         # 复习留出固定比例的时间；本周没东西可复习时（第 1 周）全部给新学
         has_review_week = week in params.review_weeks
         budget = int(params.weekly_minutes * (params.new_ratio if has_review_week else 1.0))
@@ -354,6 +412,9 @@ def normalize(
             target = week
             if week_load.get(target, 0) + minutes > params.weekly_minutes:
                 target = _week_with_room(week, minutes)
+                if max_weeks is not None and target > max_weeks:
+                    unscheduled += 1
+                    continue
                 deferred += 1
             week_load[target] = week_load.get(target, 0) + minutes
             subject = str(task.get("subject") or "").strip()[:256]
@@ -397,6 +458,8 @@ def normalize(
         "deferred": deferred,
         "notes": notes,
     }
+    if max_weeks is not None:
+        snapshot.update(max_weeks=max_weeks, unscheduled=unscheduled)
     return normalized, snapshot
 
 

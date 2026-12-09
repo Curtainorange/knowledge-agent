@@ -202,6 +202,8 @@ class L4Orchestrator:
 
     def generate_plan(self, *, user_id: str, goal_id: str, request: str = "") -> L4PlanResult | None:
         """为某个目标生成计划。目标不存在返回 None（404）；生成失败返回 degraded。"""
+        from app.agent import plan_rules
+
         goal = LearningGoalRepository(self._session, user_id=user_id).get(goal_id)
         if goal is None:
             return None
@@ -215,8 +217,12 @@ class L4Orchestrator:
             f"可关联的条目 id 清单：{', '.join(item_ids) if item_ids else '（知识库为空）'}\n\n"
             f"{context}"
         )
+        params, max_weeks = plan_rules.limits_for_request(self._plan_params(user_id), request)
         if request.strip():
             prompt += f"\n\n本次排期要求及用户提供的参考资料：\n{request.strip()}"
+            prompt += f"\n排期时每周最多 {params.weekly_minutes} 分钟。"
+            if max_weeks is not None:
+                prompt += f"所有任务必须在第 {max_weeks} 周或之前完成。"
         draft = self._generate_tasks(prompt, user_id=user_id)
         if draft is None:
             existing = self._latest_view(goal_id)
@@ -228,13 +234,19 @@ class L4Orchestrator:
 
         # F 模块：模型只负责「学什么」，排期约束交给规则引擎。
         # 模型排得再漂亮，装不进每周 5 小时也是废纸；复习点也必须真的落在日历上。
-        from app.agent import plan_rules
-
         normalized, snapshot = plan_rules.normalize(
             [t.model_dump() for t in draft.tasks[: settings.l4_max_tasks]],
-            params=self._plan_params(user_id),
+            params=params,
             remaining_ratio=self._remaining_ratio(user_id),
+            max_weeks=max_weeks,
         )
+        unscheduled = snapshot.get("unscheduled", 0)
+        note = f"有 {unscheduled} 个任务未能排入 {max_weeks} 周内。" if unscheduled else ""
+        if unscheduled and not normalized:
+            return L4PlanResult(
+                state="degraded", view=self._latest_view(goal_id),
+                note=f"{note} 可以缩小学习范围或延长周期后重试。",
+            )
         plan = self._apply_plan_change(
             user_id=user_id, goal_id=goal_id,
             content={"rationale": draft.rationale, "rules_snapshot": snapshot},
@@ -249,7 +261,7 @@ class L4Orchestrator:
                 "deferred": snapshot.get("deferred", 0),
             },
         )
-        return L4PlanResult(state="ok", view=self._view(goal_id, plan))
+        return L4PlanResult(state="ok", view=self._view(goal_id, plan), note=note)
 
     # ---- UC-L4-02 偏离监测 → 归因 -----------------------------------------
 

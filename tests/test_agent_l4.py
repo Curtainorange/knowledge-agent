@@ -275,6 +275,35 @@ def test_research_followup_plans_from_the_requested_materials_and_constraints(
     assert all(source["title"] in provider.plan_prompt for source in sources)
 
 
+@pytest.mark.parametrize(("duration", "weekly", "minutes"), [
+    ("四周", "只有两小时", 120),
+    ("4 周的", "最多 90 分钟", 90),
+    ("四周", "可用 1.5 小时", 90),
+    ("四周", "可投入一小时十五分钟", 75),
+    ("四周", "只能一个小时半", 90),
+])
+def test_plan_enforces_conversation_limits_after_model_drafting(
+    client, session, provider, duration, weekly, minutes,
+):
+    user = sign_in(client, f"l4p_limits_{minutes}")
+    _seed_goal(session, user.user_id)
+    provider.rows = [
+        json.dumps({"capability": "l4_plan", "confidence": 0.95}),
+        json.dumps({"tasks": [{"week_index": week, "subject": f"第 {week} 周学习任务"}
+                              for week in (1, 2, 3, 4, 5)]}),
+    ]
+
+    plan = _send(client, user.headers, f"帮我制定一个{duration}学习计划，每周{weekly}。")["card"]
+
+    assert plan["kind"] == "l4_plan"
+    assert plan["rules_snapshot"]["weekly_minutes"] == minutes
+    assert plan["rules_snapshot"]["max_weeks"] == 4
+    for week in range(1, 5):
+        assert sum(task["minutes"] for task in plan["tasks"] if task["week_index"] == week) <= minutes
+    assert all(task["week_index"] <= 4 for task in plan["tasks"])
+    assert "1 个任务" in plan["note"]
+
+
 def test_research_save_stores_checked_materials(client, session, provider, monkeypatch):
     """勾选入库：只存用户勾中的来源，其余保持未入库；抓取失败的跳过并计数。"""
     from app.agent import research as research_mod
