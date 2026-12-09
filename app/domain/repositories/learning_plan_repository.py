@@ -63,9 +63,12 @@ class LearningPlanRepository(BaseRepository[LearningPlan]):
         super().__init__(session, user_id)
 
     def create(
-        self, *, user_id: str, goal_id: str, content: dict, version: int = 1
+        self, *, user_id: str, goal_id: str, content: dict, version: int = 1,
+        plan_id: str | None = None,
     ) -> LearningPlan:
         plan = LearningPlan(user_id=user_id, goal_id=goal_id, content=content, version=version)
+        if plan_id is not None:
+            plan.id = plan_id
         self._session.add(plan)
         self._session.flush()
         return plan

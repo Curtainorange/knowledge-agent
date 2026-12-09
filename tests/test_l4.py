@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timedelta, timezone
+from uuid import uuid4
 
 from sqlalchemy import select
 
@@ -99,6 +100,37 @@ def test_create_goal_and_generate_plan(session):
 
 def test_generate_plan_for_unknown_goal(session):
     assert _orch(session, PLAN_ROWS).generate_plan(user_id="u1", goal_id="不存在") is None
+
+
+def test_sourced_plan_is_verified_and_reused_by_operation_id(session):
+    sources = [
+        {"url": "https://example.test/a", "title": "概率课"},
+        {"url": "https://example.test/b", "title": "推断课"},
+    ]
+    provider = FakeProvider({"plan_generation": [
+        {"tasks": [{"week_index": 1, "subject": "概率", "source_ids": ["S1", "S9"]}]},
+        {"tasks": [
+            {"week_index": 1, "subject": "概率", "source_ids": ["S1"]},
+            {"week_index": 2, "subject": "推断", "source_ids": ["S2"]},
+        ]},
+    ]})
+    orch = _orch(session, provider=provider)
+    goal_id = orch.create_goal(user_id="u1", description="统计推断")
+    operation_id = str(uuid4())
+    kwargs = {"user_id": "u1", "goal_id": goal_id, "plan_id": operation_id, "sources": sources}
+
+    blocked = orch.generate_plan(**kwargs)
+    assert blocked.state == "degraded"
+    assert "推断课" in blocked.note
+    assert session.query(LearningPlan).count() == 0
+
+    result = orch.generate_plan(**kwargs)
+    assert result.state == "ok" and result.view.plan_id == operation_id
+    new_tasks = [task for task in result.view.tasks if task["task_type"] == "new"]
+    assert [task["basis"]["materials"] for task in new_tasks] == [[sources[0]], [sources[1]]]
+    assert orch.generate_plan(**kwargs).view.plan_id == operation_id
+    assert provider.calls == ["plan_generation", "plan_generation"]
+    assert session.query(LearningPlan).count() == 1
 
 
 def test_plan_generation_failure_is_reported(session):
