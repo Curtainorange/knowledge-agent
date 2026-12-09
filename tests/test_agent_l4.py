@@ -402,16 +402,16 @@ def test_authorized_research_plan_resumes_once_with_saved_sources(
     assert session.query(LearningPlan).filter_by(user_id=user.user_id).count() == 1
 
 
-@pytest.mark.parametrize(("message", "expected_note"), [
-    ("找两门统计课。", ""),
-    ("找两门统计课，先别排四周计划。", ""),
-    ("找两门统计课，暂不打算排四周计划。", ""),
-    ("找两门统计课，等我确认后再排四周计划。", ""),
-    ("找两门统计课，先给我看，再排四周计划。", ""),
-    ("找两门统计课，然后排四周计划。", "目前找到 1 份"),
+@pytest.mark.parametrize(("message", "paused"), [
+    ("找两门统计课。", False),
+    ("找两门统计课，先别排四周计划。", False),
+    ("找两门统计课，暂不打算排四周计划。", False),
+    ("找两门统计课，等我确认后再排四周计划。", True),
+    ("找两门统计课，先给我看，再排四周计划。", True),
+    ("找两门统计课，然后排四周计划。", True),
 ])
 def test_research_only_and_incomplete_sources_do_not_start_a_plan(
-    client, session, provider, monkeypatch, message, expected_note,
+    client, session, provider, monkeypatch, message, paused,
 ):
     from app.agent import research
 
@@ -425,11 +425,135 @@ def test_research_only_and_incomplete_sources_do_not_start_a_plan(
     }})]
     result = _send(client, headers, message)
     assert result["card"]["kind"] == "research"
-    assert bool(result["card"]["sends"]) == (not expected_note)
-    if expected_note:
-        assert expected_note in result["reply"] and "暂未生成计划" in result["reply"]
+    assert bool(result["card"]["sends"]) == (not paused)
+    if paused:
+        assert result["card"]["research_plan"]["phase"] == "missing_source"
+        assert "目前找到 1 份" in result["reply"] and "暂未生成计划" in result["reply"]
     assert "plan_generation" not in provider.task_types
     assert session.query(LearningGoal).count() == session.query(LearningPlan).count() == 0
+
+
+@pytest.mark.parametrize("pause", ["confirmation", "missing_source", "both"])
+@pytest.mark.parametrize("worker_enabled", [False, True])
+def test_research_plan_resumes_from_conversation_with_prior_sources(
+    client, session, provider, monkeypatch, pause, worker_enabled,
+):
+    from app.agent import research
+    from app.llm import gateway as gateway_module
+    from app.workers.tasks import run_pending
+    from tests.conftest import _TestingSession
+
+    user = sign_in(client, f"research_resume_{pause}_{worker_enabled}")
+    monkeypatch.setattr(settings, "worker_enabled", worker_enabled)
+    monkeypatch.setattr(turns.websearch, "available", lambda: True)
+    monkeypatch.setattr(gateway_module, "ModelGateway", lambda: ModelGateway(provider=provider))
+    sources = [
+        {"title": "概率课", "url": "https://example.test/probability"},
+        {"title": "推断课", "url": "https://example.test/inference"},
+    ]
+    searches = []
+
+    def advise(**kwargs):
+        searches.append(kwargs["question"])
+        found = sources if pause == "confirmation" else [sources[len(searches) - 1]]
+        return research.ResearchResult(text="找到了课程。", topic="统计", sources=found)
+
+    monkeypatch.setattr(research, "advise", advise)
+    provider.rows = [
+        json.dumps({"capability": "research", "confidence": 0.95, "args": {
+            "topic": "统计", "plan_request": "排四周计划", "source_count": 2,
+        }}),
+        json.dumps({"tasks": [
+            {"week_index": 1, "subject": "学习概率", "source_ids": ["S1"]},
+            {"week_index": 2, "subject": "学习推断", "source_ids": ["S2"]},
+        ]}),
+    ]
+    condition = "用找到的课程排四周计划" if pause == "missing_source" else "等我确认后再排四周计划"
+    first = _send(client, user.headers, f"找两门统计课，{condition}，每周最多两小时。")
+    cid = first["conversation_id"]
+    def complete_if_queued(response):
+        if response["card"] and response["card"]["kind"] == "pending":
+            with _TestingSession() as worker:
+                assert run_pending(worker).succeeded == 1
+        return _read(client, user.headers, cid)["messages"][-1]
+
+    complete_if_queued(first)
+    history = _read(client, user.headers, cid)
+    paused = history["messages"][-1]["card"]
+    assert paused["kind"] == "research"
+    assert paused["research_plan"]["phase"] == ("missing_source" if pause == "both" else pause)
+    assert session.query(LearningPlan).count() == 0
+    followup = "确认，继续排计划" if pause == "confirmation" else "补找资料：优先中文课程"
+    resumed = complete_if_queued(_send(client, user.headers, followup, cid))
+    if pause == "both":
+        assert resumed["card"]["research_plan"]["phase"] == "confirmation"
+        assert session.query(LearningPlan).count() == 0
+        resumed = complete_if_queued(_send(client, user.headers, "可以开始排计划了", cid))
+    assert resumed["card"]["kind"] == "l4_plan"
+    assert resumed["card"]["rules_snapshot"]["weekly_minutes"] == 120
+    assert resumed["card"]["rules_snapshot"]["max_weeks"] == 4
+    assert [item["url"] for item in resumed["card"]["materials"]] == [item["url"] for item in sources]
+    assert len(searches) == (1 if pause == "confirmation" else 2)
+    if pause != "confirmation":
+        assert "优先中文课程" in searches[1] and "概率课" in searches[1]
+    assert session.query(LearningPlan).count() == 1
+    repeated = _send(client, user.headers, "确认继续排计划", cid)
+    assert "没有等待" in repeated["reply"]
+    assert session.query(LearningPlan).count() == 1
+
+
+def test_research_plan_asks_which_paused_topic_before_saving(client, session, provider, monkeypatch):
+    from app.agent import research
+
+    headers = auth_headers(client, "research_resume_choose")
+    monkeypatch.setattr(research, "advise", lambda **kwargs: research.ResearchResult(
+        text="找到资料。", topic=kwargs["topic"],
+        sources=[{"title": kwargs["topic"], "url": "https://example.test/course"}],
+    ))
+    provider.rows = [
+        *[json.dumps({"capability": "research", "confidence": 0.95, "args": {
+            "topic": topic, "plan_request": "排四周计划", "source_count": 1,
+        }}) for topic in ("统计", "英语")],
+        json.dumps({"tasks": [{"week_index": 1, "subject": "学习课程", "source_ids": ["S1"]}]}),
+    ]
+    first = _send(client, headers, "找一门统计课，等我确认再排四周计划。")
+    cid = first["conversation_id"]
+    _send(client, headers, "找一门英语课，等我确认再排四周计划。", cid)
+    question = _send(client, headers, "确认继续排计划", cid)
+    assert "统计" in question["reply"] and "英语" in question["reply"]
+    assert session.query(LearningPlan).count() == 0
+    result = _send(client, headers, "确认继续排计划：统计", cid)
+    assert result["card"]["goal_description"] == "统计"
+    assert session.query(LearningPlan).count() == 1
+
+
+def test_research_plan_asks_for_missing_topic_then_uses_the_answer(client, session, provider, monkeypatch):
+    from app.agent import research
+
+    headers = auth_headers(client, "research_resume_topic")
+    topics = []
+
+    def advise(**kwargs):
+        topics.append(kwargs["topic"])
+        return research.ResearchResult(
+            text="找到课程。", topic=kwargs["topic"],
+            sources=[{"title": "统计课", "url": "https://example.test/stats"}],
+        )
+
+    monkeypatch.setattr(research, "advise", advise)
+    provider.rows = [
+        json.dumps({"capability": "research", "confidence": 0.95, "args": {
+            "plan_request": "排四周计划", "source_count": 1,
+        }}),
+        json.dumps({"tasks": [{"week_index": 1, "subject": "学习课程", "source_ids": ["S1"]}]}),
+    ]
+    first = _send(client, headers, "先找一门课，再排四周计划，每周最多两小时。")
+    assert "主题是" in first["reply"] and topics == []
+    assert session.query(LearningGoal).count() == 0
+    result = _send(client, headers, "主题是：统计", first["conversation_id"])
+    assert topics == ["统计"]
+    assert result["card"]["goal_description"] == "统计"
+    assert result["card"]["rules_snapshot"]["weekly_minutes"] == 120
 
 
 @pytest.mark.parametrize(("duration", "weekly", "minutes"), [

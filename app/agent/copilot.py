@@ -272,11 +272,23 @@ class Copilot:
         # 再花一次调用猜意图既费钱又可能把澄清打断（命令式规则仍然生效）。
         clarifying = (conversation.state or "") == "clarifying"
         pending = self._pending_prompt(conversation)
-        route = self._router.route(
-            message, user_id=user_id, allow_model=not clarifying or text_request,
-            history=self._recent_dialogue(conversation),
-            pending=pending,
-        )
+        resume = turns.research_plan_resume(self._session, conversation=conversation, message=message)
+        if resume is None:
+            route = self._router.route(
+                message, user_id=user_id, allow_model=not clarifying or text_request,
+                history=self._recent_dialogue(conversation),
+                pending=pending,
+            )
+            if "_research_resume" in route.args:
+                route = route.model_copy(update={"args": {
+                    key: value for key, value in route.args.items() if key != "_research_resume"
+                }})
+        else:
+            args, clarification = resume
+            route = CapabilityRoute(
+                capability="research", confidence=1.0, source="local",
+                args=args, clarification=clarification, answers_pending=False,
+            )
         if (
             route.capability == "l4_goal" and not route.clarification
             and route.args.get("intent") == "create" and route.args.get("goal")
@@ -287,7 +299,7 @@ class Copilot:
         if note_example and not _TEXT_REQUEST.search(text[:note_example.start()]):
             text_request = False
         only_leaving = leave_flow and not text[leave_flow.end():].strip(" ，,。.!！；;\t\n")
-        if only_leaving or (text_request and not route.clarification):
+        if resume is None and (only_leaving or (text_request and not route.clarification)):
             route = CapabilityRoute(
                 capability=FALLBACK_CAPABILITY, confidence=1.0,
                 reason="用户要求先给文字回复或退出当前流程", source="local",

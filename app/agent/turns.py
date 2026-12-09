@@ -111,9 +111,14 @@ _PLAN_DECLINED = re.compile(
 )
 _PLAN_CONFIRMATION = re.compile(
     rf"(?:等(?:待)?我(?:确认|同意|批准)|经我(?:确认|同意|批准)|先给我看|让我先看)"
-    rf"(?:之后|以后|后|了)?[，,\s]*(?:再|才)\s*{_PLAN_ACTION}"
+    rf"(?:之后|以后|后|了)?[，,\s]*(?:再|才)\s*"
+    rf"(?:(?:用|按|根据|拿)[^，。！？；\n]{{1,24}})?{_PLAN_ACTION}"
 )
 _NO_CONFIRMATION = re.compile(r"(?:不用|无需|无须|不必|不要|别|不需要)\s*$")
+_RESEARCH_RESUME = re.compile(
+    r"^(?:请(?:帮我)?\s*)?(确认[，,\s]*(?:并)?继续排计划|可以(?:开始|继续)排计划(?:了)?|补找资料|主题是)"
+    r"(?:[：:]\s*(.+?))?[。！!]?\s*$", re.DOTALL,
+)
 
 # 耗时长到必须异步的能力。其余能力（L1、知识录入、闲聊）都是秒级，同步更干脆。
 #
@@ -190,7 +195,7 @@ def preflight(
             card = weread_not_configured_card()
             return card["note"], card
 
-    if capability == "research":
+    if capability == "research" and not (args or {}).get("_research_resume"):
         # 没有 Key 就搜不了。不先发 pending 卡：让用户等一个轮询周期才发现「没配好」
         # 比直接说清楚更糟，而且这时也不能退化成「让模型凭记忆列书单」。
         from app.llm import websearch
@@ -382,13 +387,25 @@ def execute_capability(
 
     if capability == "research":
         research_args = args or {}
+        resume = research_args.get("_research_resume")
+        if resume is not None:
+            previous = resume["card"]
+            state = previous["research_plan"]
+            return _execute_research_plan(
+                session, gateway=gateway, user_id=user_id, conversation_id=conversation_id,
+                key=key, question=state["question"], topic=resume["topic"],
+                source_count=state["source_count"], previous=previous, detail=resume["detail"],
+                wait_for_confirmation=state["wait_for_confirmation"] and state["phase"] != "confirmation",
+            )
         question = message or str(research_args.get("question") or "")
         topic = str(research_args.get("topic") or "").strip()[:_GOAL_ARG_MAX]
         requested = research_args.get("plan_request")
-        if plan_delegated(message, requested):
+        wait = _plan_needs_confirmation(message)
+        if _plan_requested(message, requested) and (wait or plan_delegated(message, requested)):
             return _execute_research_plan(
                 session, gateway=gateway, user_id=user_id, conversation_id=conversation_id,
                 key=key, question=question, topic=topic, source_count=research_args.get("source_count"),
+                wait_for_confirmation=wait,
             )
         return _research_result(session, gateway=gateway, user_id=user_id, key=key, question=question, topic=topic)
 
@@ -408,14 +425,71 @@ def execute_capability(
 
 def plan_delegated(message: str, requested: object) -> bool:
     """校验分流引用的排期指令确实来自用户，且当前已获授权。"""
-    if not isinstance(requested, str) or not requested.strip() or requested.strip() not in message:
-        return False
-    if not _PLAN_REQUEST.search(requested) or _PLAN_DECLINED.search(message):
-        return False
-    return all(
-        _NO_CONFIRMATION.search(message[:match.start()])
+    return (
+        _plan_requested(message, requested)
+        and not _PLAN_DECLINED.search(message)
+        and not _plan_needs_confirmation(message)
+    )
+
+
+def _plan_requested(message: str, requested: object) -> bool:
+    return bool(
+        isinstance(requested, str) and requested.strip() and requested.strip() in message
+        and _PLAN_REQUEST.search(requested)
+    )
+
+
+def _plan_needs_confirmation(message: str) -> bool:
+    return any(
+        not _NO_CONFIRMATION.search(message[:match.start()])
         for match in _PLAN_CONFIRMATION.finditer(message)
     )
+
+
+def research_plan_resume(session: Session, *, conversation, message: str) -> tuple[dict, str] | None:
+    """只接受明确的继续指令，并从当前用户的会话快照中选择暂停任务。"""
+    match = _RESEARCH_RESUME.fullmatch(message.strip())
+    if match is None:
+        return None
+    command, value = match[1], (match[2] or "").strip()
+    phases = (
+        {"missing_source"} if command == "补找资料" else
+        {"missing_topic"} if command == "主题是" else
+        {"confirmation", "retry"}
+    )
+    candidates = []
+    for item in conversation.messages or []:
+        card = item.get("card") or {}
+        if card.get("kind") == "pending" and (card.get("restore") or {}).get("research_plan"):
+            card = refresh_card(session, user_id=conversation.user_id, card=card)
+        state = card.get("research_plan") or {}
+        if card.get("kind") == "research" and state.get("phase") in phases:
+            candidates.append(card)
+    if not candidates:
+        return {}, "当前会话没有等待这项操作的资料计划。"
+    topic_filter, detail = "", value
+    if command == "补找资料" and "｜" in value:
+        topic_filter, _, detail = value.partition("｜")
+    elif command not in {"补找资料", "主题是"}:
+        topic_filter, detail = value, ""
+    if topic_filter:
+        candidates = [card for card in candidates if card["research_plan"]["topic"] == topic_filter.strip()]
+    if len(candidates) != 1:
+        topics = "、".join(dict.fromkeys(card["research_plan"]["topic"] or "未指定主题" for card in candidates))
+        hint = "可以说「补找资料：主题｜补充条件」或「确认继续排计划：主题」。"
+        return {}, f"需要确认要继续哪项资料计划。{topics + '。' if topics else ''}{hint}"
+    card = candidates[0]
+    topic = (value if command == "主题是" else card["research_plan"]["topic"])[:_GOAL_ARG_MAX]
+    if not topic:
+        return {}, "请用「主题是：统计推断」这样的格式补充学习主题。"
+    if command == "主题是":
+        detail = ""
+    consumed = {**card, "research_plan": None, "note": "已接着处理这项任务。", "sends": []}
+    _replace_card(
+        session, user_id=conversation.user_id, conversation_id=conversation.id,
+        card_key=card["key"], card=consumed,
+    )
+    return {"_research_resume": {"card": card, "topic": topic, "detail": detail}}, ""
 
 
 def _research_result(session, *, gateway, user_id, key, question, topic) -> tuple[str, dict]:
@@ -434,6 +508,7 @@ def _turn_task(session: Session, *, user_id: str, key: str) -> TaskRun | None:
 def _execute_research_plan(
     session: Session, *, gateway: ModelGateway, user_id: str, conversation_id: str,
     key: str, question: str, topic: str, source_count: object,
+    previous: dict | None = None, detail: str = "", wait_for_confirmation: bool = False,
 ) -> tuple[str, dict]:
     """检索完成后持久保存资料，再根据该快照排期。"""
     task = _turn_task(session, user_id=user_id, key=key)
@@ -443,32 +518,65 @@ def _execute_research_plan(
         if not current or current.get("kind") != "pending" or current.get("turn_id") != key:
             return "", {}
     if checkpoint is None:
-        reply, card = _research_result(
-            session, gateway=gateway, user_id=user_id, key=key, question=question, topic=topic,
-        )
+        old = previous or {}
+        state = old.get("research_plan") or {}
+        plan_id = state.get("plan_id") or key
+        previous_sources = old.get("sources") or []
+        if state.get("phase") in {"confirmation", "retry"}:
+            reply, card = "", {**old, "key": key}
+        elif topic:
+            search_question = question
+            if previous_sources:
+                titles = "、".join(source["title"] for source in previous_sources)
+                search_question += f"\n已有资料：{titles}。请补找不同的来源。"
+            if detail:
+                search_question += f"\n补充检索条件：{detail}"
+            reply, card = _research_result(
+                session, gateway=gateway, user_id=user_id, key=key, question=search_question, topic=topic,
+            )
+        else:
+            reply, card = "", research_card(
+                key=key, result=research.ResearchResult(text="", state="no_search"),
+            )
         if card["state"] == "failed" and task is not None:
             raise RuntimeError("检索失败，等待重试")
         requested_count = source_count if type(source_count) is int and source_count > 0 else None
-        unique_sources = {
-            source["url"]: {**source, "title": source["title"] or source["url"]}
-            for source in card["sources"]
-            if source["url"].startswith(("https://", "http://"))
-        }
+        unique_sources = {}
+        for source in [*previous_sources, *card["sources"]]:
+            url = source["url"]
+            if url.startswith(("https://", "http://")):
+                unique_sources.setdefault(url, {**source, "title": source["title"] or url})
         sources = list(unique_sources.values())[:min(8, requested_count or 8)]
+        card = {**card, "sources": sources}
+        state = {
+            "plan_id": plan_id, "topic": topic, "question": question, "source_count": requested_count,
+            "wait_for_confirmation": wait_for_confirmation,
+        }
         if not sources or not topic or (requested_count is not None and len(sources) < requested_count):
             if not topic:
-                note = "还缺明确的学习主题，暂未生成计划。"
+                phase = "missing_topic"
+                note = "还缺明确的学习主题，暂未生成计划。请回复「主题是：…」。"
             elif requested_count is not None:
-                note = f"需要 {requested_count} 份资料，目前找到 {len(sources)} 份，暂未生成计划。"
+                phase = "missing_source"
+                note = f"需要 {requested_count} 份资料，目前找到 {len(sources)} 份，暂未生成计划。可回复「补找资料」。"
             else:
-                note = "目前没有可核对的外部来源，暂未生成计划。"
-            return f"{reply}\n\n{note}", {**card, "note": note, "sends": []}
-        checkpoint = {"card": card, "sources": sources, "topic": topic}
+                phase = "missing_source"
+                note = "目前没有可核对的外部来源，暂未生成计划。可回复「补找资料」。"
+            return "\n\n".join(filter(None, (reply, note))), {
+                **card, "note": note, "sends": [], "research_plan": {**state, "phase": phase},
+            }
+        if wait_for_confirmation:
+            note = "资料已保留，等待你确认。可回复「确认继续排计划」。"
+            return "\n\n".join(filter(None, (reply, note))), {
+                **card, "note": note, "sends": [], "research_plan": {**state, "phase": "confirmation"},
+            }
+        restore = {**card, "sends": [], "research_plan": {**state, "phase": "retry"}}
+        checkpoint = {"card": restore, "sources": sources, "topic": topic, "plan_id": plan_id}
         if task is not None:
             task.payload = {**(task.payload or {}), "research_checkpoint": checkpoint}
             note = f"已找到 {len(sources)} 份资料，正在安排周计划。"
             pending = pending_card(turn_id=key, capability="l4_plan", label="正在排计划", note=note)
-            pending["restore"] = card
+            pending["restore"] = restore
             if not finish_turn(
                 session, user_id=user_id, conversation_id=conversation_id, turn_id=key,
                 reply=note, card=pending,
@@ -479,11 +587,12 @@ def _execute_research_plan(
     reply, plan = _execute_l4_plan(
         user_id=user_id, session=session, gateway=gateway, key=key,
         goal_text=checkpoint["topic"], request=question, sources=checkpoint["sources"],
+        plan_id=checkpoint.get("plan_id"),
     )
     if plan.get("state") != "ok":
         if task is not None and task.attempts < task.max_attempts:
             raise RuntimeError("计划尚未通过校验，等待重试")
-        note = f"资料已经找到，但计划没有保存。{reply}"
+        note = f"资料已经找到，但计划没有保存。{reply} 可回复「确认继续排计划」重试。"
         return note, {**checkpoint["card"], "note": note}
     return reply, plan
 
@@ -861,11 +970,12 @@ def _execute_l4_goal(*, user_id: str, session: Session, key: str, args: dict | N
 
 def _execute_l4_plan(
     *, user_id: str, session: Session, gateway: ModelGateway, key: str, goal_text: str = "",
-    request: str = "", sources: list[dict] | None = None,
+    request: str = "", sources: list[dict] | None = None, plan_id: str | None = None,
 ) -> tuple[str, dict]:
     """按本轮明确的目标生成周计划，未指定目标时沿用最近的目标。"""
     repo = LearningGoalRepository(session, user_id=user_id)
-    existing_plan = LearningPlanRepository(session, user_id=user_id).get(key) if sources is not None else None
+    operation = (plan_id or key) if sources is not None else None
+    existing_plan = LearningPlanRepository(session, user_id=user_id).get(operation) if operation else None
     if existing_plan is not None:
         goal = repo.get(existing_plan.goal_id)
     else:
@@ -883,7 +993,7 @@ def _execute_l4_plan(
 
     result = L4Orchestrator(gateway, session).generate_plan(
         user_id=user_id, goal_id=goal.id, request=request,
-        plan_id=key if sources is not None else None, sources=sources,
+        plan_id=operation, sources=sources,
     )
     if result is None:
         card = no_goal_card()
@@ -1125,6 +1235,9 @@ def start_turn(
     turn_id = str(uuid4())
     label, note = _PENDING_COPY.get(capability, ("正在处理", "结果稍后出现。"))
     card = pending_card(turn_id=turn_id, capability=capability, label=label, note=note)
+    resume = (args or {}).get("_research_resume")
+    if resume:
+        card["restore"] = {**resume["card"], "key": turn_id}
 
     repo = ConversationRepository(session, user_id=user_id)
     repo.append_message(conversation, "user", message, source=SOURCE)
@@ -1358,7 +1471,7 @@ def _refresh_pending(session: Session, *, user_id: str, card: dict) -> dict:
     if isinstance(restore, dict) and restore:
         restored = dict(restore)
         if restored.get("kind") == "research" and card.get("capability") == "l4_plan":
-            note = "资料已经找到，计划未能完成。可以从这批资料重新排期。"
+            note = "资料已经找到，计划未能完成。可回复「确认继续排计划」重试。"
         restored["note"] = note          # 让卡片自己把失败原因说出来
         return restored
 
