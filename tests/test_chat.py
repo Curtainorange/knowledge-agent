@@ -7,6 +7,7 @@ from app.domain.models.cost_log import CostLog
 from app.domain.models.conversation import Conversation
 from app.domain.repositories.conversation_repository import ConversationRepository
 from app.domain.repositories.user_repository import UserRepository
+from app.llm.gateway import ModelGateway
 from tests.helpers import auth_headers
 
 
@@ -53,6 +54,41 @@ def test_chat_multi_turn_reuses_conversation(client, session):
     assert len(conv.messages) == 4
     assert conv.messages[0]["content"] == "第一句"
     assert conv.messages[2]["content"] == "第二句"
+
+
+def test_long_chat_sends_recent_complete_turns_and_keeps_full_history(client, session, monkeypatch):
+    headers = auth_headers(client, "chat_long")
+    url = "/api/v1/chat"
+    first = client.post(url, json={"message": "最早的消息"}, headers=headers)
+    assert first.status_code == 200
+    conversation_id = first.json()["conversation_id"]
+    conversation = session.get(Conversation, conversation_id)
+    repo = ConversationRepository(session, user_id=conversation.user_id)
+    for index in range(8):
+        repo.append_message(conversation, "user", f"旧问题 {index} " + "甲" * 4000)
+        repo.append_message(conversation, "assistant", f"旧回复 {index} " + "乙" * 4000)
+    repo.append_message(conversation, "user", "最近的问题")
+    repo.append_message(conversation, "assistant", "最近的回答")
+    session.commit()
+    original_history = list(conversation.messages)
+
+    calls = []
+    original_chat = ModelGateway.chat
+
+    def record_chat(self, *, messages, **kwargs):
+        calls.append(messages)
+        return original_chat(self, messages=messages, **kwargs)
+
+    monkeypatch.setattr(ModelGateway, "chat", record_chat)
+    current = "问" * 4000
+    response = client.post(url, json={"conversation_id": conversation_id, "message": current}, headers=headers)
+    assert response.status_code == 200, response.text
+    sent = [message for message in calls[0] if message["role"] != "system"]
+    assert sum(len(message["content"].encode("utf-8")) for message in sent) <= 48 * 1024
+    assert sent[0]["role"] == "user"
+    assert [message["content"] for message in sent[-3:]] == ["最近的问题", "最近的回答", current]
+    session.refresh(conversation)
+    assert conversation.messages[:-2] == original_history
 
 
 def test_user_repo_enforces_scope(client, session):

@@ -27,6 +27,8 @@ logger = logging.getLogger(__name__)
 _CHAT_CONTEXT_TOP_K = 3
 # 每条注入上下文的正文截断长度（字符）
 _CHAT_CONTEXT_SNIPPET = 160
+# 按 UTF-8 字节限制聊天历史，给提示词、知识摘要和模型回复预留空间。
+_CHAT_HISTORY_BYTES = 48 * 1024
 _SENTENCE_COUNT = re.compile(r"(?<![不别勿])(?:用|只说|只写)\s*([一二两三123])\s*句")
 _CHAR_LIMIT = re.compile(r"(?:不超过|最多)\s*(\d{1,4})\s*个?字|(\d{1,4})\s*个?字以内")
 _RESTATEMENT = re.compile(r"(?:^|[，,。！？；;])\s*(?:请|你)?\s*(?:先|只)(?:帮我)?复述")
@@ -107,16 +109,21 @@ class Orchestrator:
 
     @staticmethod
     def _clean_history(history: list[dict]) -> list[dict]:
-        """只保留 role/content 给模型。
-
-        会话历史里可能混着能力卡片（card）、来源标记（source）等展示字段，
-        把它们原样发给模型既是噪音、又可能让 OpenAI 兼容协议报未知字段——
-        这里收敛成模型真正需要的两种字段。
-        """
-        return [
-            {"role": m.get("role", "user"), "content": m.get("content", "") or ""}
-            for m in (history or [])
-        ]
+        """只发送 role/content，超出预算时从最近的完整轮次开始。"""
+        remaining = _CHAT_HISTORY_BYTES
+        newest_first = []
+        complete = 0
+        for message in reversed(history or []):
+            role = message.get("role", "user")
+            content = message.get("content", "") or ""
+            size = len(content.encode("utf-8")) + 16  # 为每条消息的角色和边界留余量
+            if newest_first and size > remaining:
+                return newest_first[:complete][::-1]
+            newest_first.append({"role": role, "content": content})
+            remaining -= size
+            if role == "user":
+                complete = len(newest_first)
+        return newest_first[::-1]
 
     def _knowledge_context(self, user_id: str, message: str) -> str:
         """检索用户知识库中与当前话题相关的条目，拼成一段简短上下文。
